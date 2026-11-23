@@ -1,0 +1,40 @@
+"use client";
+
+import { motion } from "motion/react";
+import { BookOpenText, LockKeyhole, ShieldCheck, Sparkles, X } from "lucide-react";
+import { UploadCard } from "./upload-card";
+
+type WelcomeViewProps = {
+  error: string;
+  isDragging: boolean;
+  isLoading: boolean;
+  onBrowse: () => void;
+  onDrop: (file: File) => void;
+  onDismissError: () => void;
+};
+
+export function WelcomeView({ error, isDragging, isLoading, onBrowse, onDrop, onDismissError }: WelcomeViewProps) {
+  return (
+    <motion.section
+      key="welcome"
+      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: .25 }}
+      className="welcome-view"
+    >
+      <div className="welcome-heading">
+        <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[.19em] text-violet-200/65"><span className="h-px w-5 bg-violet-300/60" /> A calmer way to work with PDFs</div>
+        <h2>Make room for <span>good work.</span></h2>
+        <p>Your documents deserve a workspace that feels as clear as your thinking.</p>
+      </div>
+      <UploadCard onBrowse={onBrowse} onDrop={onDrop} isDragging={isDragging} />
+      {error && <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={onDismissError} aria-label="Dismiss error"><X size={14} /></button></motion.div>}
+      {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Reading your PDF locally…</div>}
+      <div className="feature-row">
+        <div className="feature-card"><span className="feature-icon feature-icon-violet"><BookOpenText size={17} /></span><div><p>Read without friction</p><span>Pages, zoom, and easy navigation</span></div></div>
+        <div className="feature-card"><span className="feature-icon feature-icon-blue"><ShieldCheck size={17} /></span><div><p>Stay in control</p><span>Your file stays right here</span></div></div>
+        <div className="feature-card"><span className="feature-icon feature-icon-rose"><Sparkles size={17} /></span><div><p>More tools, soon</p><span>Editing is on its way</span></div></div>
+      </div>
+      <footer className="welcome-footer"><span>EGOTECH · PDF STUDIO</span><span><LockKeyhole size={12} /> Files are processed on this device</span><span className="hidden sm:inline">A thoughtful little PDF workspace</span></footer>
+    </motion.section>
+  );
+}
