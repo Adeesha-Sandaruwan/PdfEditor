@@ -3,6 +3,12 @@
 # dependencies
 /node_modules
 /pdf-editor-starter/
+/public/file.svg
+/public/globe.svg
+/public/next.svg
+/public/vercel.svg
+/public/window.svg
+/src/app/favicon.ico
 /.pnp
 .pnp.*
 .yarn/*
