@@ -1,0 +1,153 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { FilePlus2, FileText, X } from "lucide-react";
+import type { PDFPageProxy } from "pdfjs-dist";
+import { PdfViewer } from "./pdf-viewer";
+import { WorkspaceSidebar } from "./workspace-sidebar";
+import { WorkspaceTopbar } from "./workspace-topbar";
+import { WelcomeView } from "./welcome-view";
+import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
+import { formatFileSize, type OpenPdf } from "@/lib/pdf/types";
+
+const MAX_FILE_SIZE = 250 * 1024 * 1024;
+
+export function PdfWorkspace() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
+  const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
+  const [activePage, setActivePage] = useState(1);
+  const [loadedPage, setLoadedPage] = useState<{ documentId: OpenPdf["document"]; number: number; page: PDFPageProxy } | null>(null);
+  const page = loadedPage && loadedPage.documentId === openPdf?.document && loadedPage.number === activePage ? loadedPage.page : null;
+  const [zoom, setZoom] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const openFile = useCallback(async (file: File) => {
+    setError("");
+    if (file.size > MAX_FILE_SIZE) {
+      setError("This PDF is larger than 250 MB. Try a smaller file for this early preview release.");
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const document = await loadPdf(file);
+      if (openPdf) await openPdf.document.cleanup();
+      setOpenPdf({ file, document, pageCount: document.numPages, openedAt: Date.now() });
+      setActivePage(1);
+      setZoom(1);
+      setSidebarOpen(false);
+    } catch (reason) {
+      setError(reason instanceof PdfOpenError ? reason.message : "Something went wrong while opening this PDF.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [openPdf]);
+
+  useEffect(() => {
+    let current = true;
+    if (!openPdf) return;
+    openPdf.document.getPage(activePage).then((nextPage) => {
+      if (current) setLoadedPage({ documentId: openPdf.document, number: activePage, page: nextPage });
+    }).catch(() => {
+      if (current) setError(`Page ${activePage} could not be opened.`);
+    });
+    return () => { current = false; };
+  }, [openPdf, activePage]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "o") {
+        event.preventDefault();
+        inputRef.current?.click();
+      }
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  const closeDocument = useCallback(() => {
+    void openPdf?.document.cleanup();
+    setOpenPdf(null);
+    setActivePage(1);
+    setZoom(1);
+    setError("");
+  }, [openPdf]);
+
+  const downloadOriginal = useCallback(() => {
+    if (!openPdf) return;
+    const url = URL.createObjectURL(openPdf.file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = openPdf.file.name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [openPdf]);
+
+  const handleDrop = useCallback((file: File) => {
+    setIsDragging(false);
+    void openFile(file);
+  }, [openFile]);
+
+  const changePage = (nextPage: number) => {
+    if (!openPdf) return;
+    setActivePage(Math.min(openPdf.pageCount, Math.max(1, nextPage)));
+  };
+
+  const handleDragEnter = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    dragDepth.current += 1;
+    if (event.dataTransfer.types.includes("Files")) setIsDragging(true);
+  };
+  const handleDragLeave = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    dragDepth.current -= 1;
+    if (dragDepth.current <= 0) {
+      dragDepth.current = 0;
+      setIsDragging(false);
+    }
+  };
+  const handleDropOnApp = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    dragDepth.current = 0;
+    const file = event.dataTransfer.files.item(0);
+    if (file) handleDrop(file);
+    else setIsDragging(false);
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="app-backdrop" aria-hidden="true" />
+      <div className="app-frame relative z-[1] flex min-h-dvh w-full" onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={(event) => event.preventDefault()} onDrop={handleDropOnApp}>
+        <input ref={inputRef} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="Choose a PDF from your device" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void openFile(file); event.currentTarget.value = ""; }} />
+        <AnimatePresence>
+          {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
+        </AnimatePresence>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} /></aside>
+        <main className="app-main min-w-0 flex-1">
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onToggleSidebar={() => setSidebarOpen(true)} />
+          <div className="workspace-content">
+            <AnimatePresence mode="wait" initial={false}>
+              {openPdf ? (
+                <motion.section key="document" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .24, ease: "easeOut" }} className="document-workspace" aria-label="PDF preview workspace">
+                  <div className="document-meta-row">
+                    <div className="flex min-w-0 items-center gap-2"><span className="file-icon-tile"><FileText size={15} /></span><div className="min-w-0"><p className="truncate text-[12px] font-medium text-slate-200">{openPdf.file.name}</p><p className="mt-0.5 text-[10px] text-slate-500">{formatFileSize(openPdf.file.size)} <span className="px-1 text-slate-700">·</span> {openPdf.pageCount} {openPdf.pageCount === 1 ? "page" : "pages"}</p></div></div>
+                    <button onClick={closeDocument} className="focus-ring close-document-button"><X size={14} /><span className="hidden sm:inline">Close document</span></button>
+                  </div>
+                  {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
+                  {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
+                  <PdfViewer document={openPdf.document} page={page} pageCount={openPdf.pageCount} activePage={activePage} zoom={zoom} onPageChange={changePage} onZoomChange={setZoom} />
+                </motion.section>
+              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
+            </AnimatePresence>
+          </div>
+          {isDragging && <div className="drop-overlay" aria-live="polite"><div className="drop-overlay-card"><FilePlus2 size={24} /><span>Drop your PDF to open it</span></div></div>}
+        </main>
+      </div>
+    </MotionConfig>
+  );
+}
