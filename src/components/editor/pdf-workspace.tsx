@@ -10,6 +10,10 @@ import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
 import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
 import { formatFileSize, type OpenPdf } from "@/lib/pdf/types";
+import { DEFAULT_TEXT_ANNOTATION } from "@/lib/pdf/annotations";
+import { useTextAnnotations } from "./use-text-annotations";
+import { downloadPdf } from "@/lib/pdf/download-pdf";
+import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -25,6 +29,12 @@ export function PdfWorkspace() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [tool, setTool] = useState<"select" | "text">("select");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState("");
+  const { annotations, canUndo, canRedo, add, update, remove, begin, end, undo, redo, reset } = useTextAnnotations();
+  const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
 
   const openFile = useCallback(async (file: File) => {
     setError("");
@@ -32,6 +42,7 @@ export function PdfWorkspace() {
       setError("This PDF is larger than 250 MB. Try a smaller file for this early preview release.");
       return;
     }
+    if (annotations.length > 0 && !window.confirm("Opening another PDF will clear the text edits in this workspace. Continue?")) return;
     setIsLoading(true);
     try {
       const document = await loadPdf(file);
@@ -40,12 +51,16 @@ export function PdfWorkspace() {
       setActivePage(1);
       setZoom(1);
       setSidebarOpen(false);
+      setSelectedId(null);
+      setTool("select");
+      reset();
+      setExportMessage("");
     } catch (reason) {
       setError(reason instanceof PdfOpenError ? reason.message : "Something went wrong while opening this PDF.");
     } finally {
       setIsLoading(false);
     }
-  }, [openPdf]);
+  }, [annotations.length, openPdf, reset]);
 
   useEffect(() => {
     let current = true;
@@ -71,12 +86,16 @@ export function PdfWorkspace() {
   }, []);
 
   const closeDocument = useCallback(() => {
+    if (annotations.length > 0 && !window.confirm("Close this PDF and clear its text edits from the workspace?")) return;
     void openPdf?.document.cleanup();
     setOpenPdf(null);
     setActivePage(1);
     setZoom(1);
+    setSelectedId(null);
+    setTool("select");
+    reset();
     setError("");
-  }, [openPdf]);
+  }, [annotations.length, openPdf, reset]);
 
   const downloadOriginal = useCallback(() => {
     if (!openPdf) return;
