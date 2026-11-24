@@ -79,11 +79,26 @@ export function PdfWorkspace() {
         event.preventDefault();
         inputRef.current?.click();
       }
-      if (event.key === "Escape") setSidebarOpen(false);
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+        setSelectedId(null);
+        setTool("select");
+      }
+      const target = event.target;
+      const isEditingText = target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+      if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      }
+      if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        redo();
+      }
     };
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, []);
+  }, [redo, undo]);
 
   const closeDocument = useCallback(() => {
     if (annotations.length > 0 && !window.confirm("Close this PDF and clear its text edits from the workspace?")) return;
@@ -114,7 +129,42 @@ export function PdfWorkspace() {
 
   const changePage = (nextPage: number) => {
     if (!openPdf) return;
-    setActivePage(Math.min(openPdf.pageCount, Math.max(1, nextPage)));
+    const pageNumber = Math.min(openPdf.pageCount, Math.max(1, nextPage));
+    setActivePage(pageNumber);
+    setSelectedId(null);
+    setTool("select");
+  };
+
+  const createText = (x: number, y: number) => {
+    const id = crypto.randomUUID();
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION });
+    setSelectedId(id);
+    setTool("select");
+  };
+
+  const deleteSelected = () => {
+    if (!selectedId) return;
+    remove(selectedId);
+    setSelectedId(null);
+  };
+
+  const exportPdf = async () => {
+    if (!openPdf || annotations.length === 0 || isExporting) return;
+    setIsExporting(true);
+    setError("");
+    try {
+      const bytes = await exportAnnotatedPdf(openPdf.file, annotations);
+      downloadPdf(bytes, makeEditedFilename(openPdf.file.name));
+      setExportMessage("Your edited PDF is ready in your downloads.");
+      window.setTimeout(() => setExportMessage(""), 5000);
+    } catch (reason) {
+      const detail = reason instanceof Error ? reason.message : "Unknown export error";
+      setError(/WinAnsi|encode|glyph|character/i.test(detail)
+        ? "This font can’t export one or more characters in your text yet. Try basic Latin characters."
+        : "This PDF could not be exported with the current text edit. The original file is still unchanged.");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleDragEnter = (event: DragEvent<HTMLElement>) => {
@@ -146,9 +196,9 @@ export function PdfWorkspace() {
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setTool("text"); setSelectedId(null); setSidebarOpen(false); }} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onToggleSidebar={() => setSidebarOpen(true)} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} hasEdits={annotations.length > 0} isExporting={isExporting} onToggleSidebar={() => setSidebarOpen(true)} />
           <div className="workspace-content">
             <AnimatePresence mode="wait" initial={false}>
               {openPdf ? (
