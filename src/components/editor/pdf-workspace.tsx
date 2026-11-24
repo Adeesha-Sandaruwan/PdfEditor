@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { FilePlus2, FileText, X } from "lucide-react";
+import { FilePlus2, FileText, ShieldCheck, X } from "lucide-react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PdfViewer } from "./pdf-viewer";
 import { WorkspaceSidebar } from "./workspace-sidebar";
@@ -210,7 +210,31 @@ export function PdfWorkspace() {
                   {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
                   {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
-                  <PdfViewer document={openPdf.document} page={page} pageCount={openPdf.pageCount} activePage={activePage} zoom={zoom} onPageChange={changePage} onZoomChange={setZoom} />
+                  <PdfViewer
+                    document={openPdf.document}
+                    page={page}
+                    pageCount={openPdf.pageCount}
+                    activePage={activePage}
+                    zoom={zoom}
+                    tool={tool}
+                    annotations={annotations}
+                    selectedAnnotation={selectedAnnotation}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    onPageChange={changePage}
+                    onZoomChange={setZoom}
+                    onToolChange={setTool}
+                    onUndo={undo}
+                    onRedo={redo}
+                    onCreateText={createText}
+                    onSelectAnnotation={setSelectedId}
+                    onMoveAnnotation={(id, x, y) => update(id, { x, y })}
+                    onAnnotationChange={update}
+                    onAnnotationDelete={deleteSelected}
+                    onEditStart={begin}
+                    onEditEnd={end}
+                    onCloseProperties={() => setSelectedId(null)}
+                  />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
             </AnimatePresence>
