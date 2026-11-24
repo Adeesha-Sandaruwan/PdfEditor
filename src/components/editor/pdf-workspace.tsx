@@ -204,10 +204,11 @@ export function PdfWorkspace() {
               {openPdf ? (
                 <motion.section key="document" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .24, ease: "easeOut" }} className="document-workspace" aria-label="PDF preview workspace">
                   <div className="document-meta-row">
-                    <div className="flex min-w-0 items-center gap-2"><span className="file-icon-tile"><FileText size={15} /></span><div className="min-w-0"><p className="truncate text-[12px] font-medium text-slate-200">{openPdf.file.name}</p><p className="mt-0.5 text-[10px] text-slate-500">{formatFileSize(openPdf.file.size)} <span className="px-1 text-slate-700">·</span> {openPdf.pageCount} {openPdf.pageCount === 1 ? "page" : "pages"}</p></div></div>
+                    <div className="flex min-w-0 items-center gap-2"><span className="file-icon-tile"><FileText size={15} /></span><div className="min-w-0"><p className="truncate text-[12px] font-medium text-slate-200">{openPdf.file.name}</p><p className="mt-0.5 text-[10px] text-slate-500">{formatFileSize(openPdf.file.size)} <span className="px-1 text-slate-700">·</span> {openPdf.pageCount} {openPdf.pageCount === 1 ? "page" : "pages"}</p></div>{annotations.length > 0 && <span className="unsaved-chip">{annotations.length} text edit{annotations.length === 1 ? "" : "s"}</span>}</div>
                     <button onClick={closeDocument} className="focus-ring close-document-button"><X size={14} /><span className="hidden sm:inline">Close document</span></button>
                   </div>
                   {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
+                  {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
                   <PdfViewer document={openPdf.document} page={page} pageCount={openPdf.pageCount} activePage={activePage} zoom={zoom} onPageChange={changePage} onZoomChange={setZoom} />
                 </motion.section>
