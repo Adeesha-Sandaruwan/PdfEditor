@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { FilePlus2, FileText, X } from "lucide-react";
+import { FilePlus2, FileText, ShieldCheck, X } from "lucide-react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PdfViewer } from "./pdf-viewer";
 import { WorkspaceSidebar } from "./workspace-sidebar";
@@ -10,6 +10,10 @@ import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
 import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
 import { formatFileSize, type OpenPdf } from "@/lib/pdf/types";
+import { DEFAULT_TEXT_ANNOTATION, MAX_TEXT_ANNOTATIONS } from "@/lib/pdf/annotations";
+import { useTextAnnotations } from "./use-text-annotations";
+import { downloadPdf } from "@/lib/pdf/download-pdf";
+import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -25,6 +29,12 @@ export function PdfWorkspace() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [tool, setTool] = useState<"select" | "text">("select");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState("");
+  const { annotations, canUndo, canRedo, add, update, remove, begin, end, undo, redo, reset } = useTextAnnotations();
+  const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
 
   const openFile = useCallback(async (file: File) => {
     setError("");
@@ -32,6 +42,7 @@ export function PdfWorkspace() {
       setError("This PDF is larger than 250 MB. Try a smaller file for this early preview release.");
       return;
     }
+    if (annotations.length > 0 && !window.confirm("Opening another PDF will clear the text edits in this workspace. Continue?")) return;
     setIsLoading(true);
     try {
       const document = await loadPdf(file);
@@ -40,12 +51,16 @@ export function PdfWorkspace() {
       setActivePage(1);
       setZoom(1);
       setSidebarOpen(false);
+      setSelectedId(null);
+      setTool("select");
+      reset();
+      setExportMessage("");
     } catch (reason) {
       setError(reason instanceof PdfOpenError ? reason.message : "Something went wrong while opening this PDF.");
     } finally {
       setIsLoading(false);
     }
-  }, [openPdf]);
+  }, [annotations.length, openPdf, reset]);
 
   useEffect(() => {
     let current = true;
@@ -64,19 +79,43 @@ export function PdfWorkspace() {
         event.preventDefault();
         inputRef.current?.click();
       }
-      if (event.key === "Escape") setSidebarOpen(false);
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+        setSelectedId(null);
+        setTool("select");
+      }
+      const target = event.target;
+      const isEditingText = target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+      if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      }
+      if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        redo();
+      }
+      if (!isEditingText && selectedId && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        remove(selectedId);
+        setSelectedId(null);
+      }
     };
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, []);
+  }, [redo, remove, selectedId, undo]);
 
   const closeDocument = useCallback(() => {
+    if (annotations.length > 0 && !window.confirm("Close this PDF and clear its text edits from the workspace?")) return;
     void openPdf?.document.cleanup();
     setOpenPdf(null);
     setActivePage(1);
     setZoom(1);
+    setSelectedId(null);
+    setTool("select");
+    reset();
     setError("");
-  }, [openPdf]);
+  }, [annotations.length, openPdf, reset]);
 
   const downloadOriginal = useCallback(() => {
     if (!openPdf) return;
@@ -95,7 +134,46 @@ export function PdfWorkspace() {
 
   const changePage = (nextPage: number) => {
     if (!openPdf) return;
-    setActivePage(Math.min(openPdf.pageCount, Math.max(1, nextPage)));
+    const pageNumber = Math.min(openPdf.pageCount, Math.max(1, nextPage));
+    setActivePage(pageNumber);
+    setSelectedId(null);
+    setTool("select");
+  };
+
+  const createText = (x: number, y: number) => {
+    if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_TEXT_ANNOTATIONS} text edits per document.`);
+      return;
+    }
+    const id = crypto.randomUUID();
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION });
+    setSelectedId(id);
+    setTool("select");
+  };
+
+  const deleteSelected = () => {
+    if (!selectedId) return;
+    remove(selectedId);
+    setSelectedId(null);
+  };
+
+  const exportPdf = async () => {
+    if (!openPdf || annotations.length === 0 || isExporting) return;
+    setIsExporting(true);
+    setError("");
+    try {
+      const bytes = await exportAnnotatedPdf(openPdf.file, annotations);
+      downloadPdf(bytes, makeEditedFilename(openPdf.file.name));
+      setExportMessage("Your edited PDF is ready in your downloads.");
+      window.setTimeout(() => setExportMessage(""), 5000);
+    } catch (reason) {
+      const detail = reason instanceof Error ? reason.message : "Unknown export error";
+      setError(/WinAnsi|encode|glyph|character/i.test(detail)
+        ? "This font can’t export one or more characters in your text yet. Try basic Latin characters."
+        : "This PDF could not be exported with the current text edit. The original file is still unchanged.");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleDragEnter = (event: DragEvent<HTMLElement>) => {
@@ -127,20 +205,45 @@ export function PdfWorkspace() {
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setTool("text"); setSelectedId(null); setSidebarOpen(false); }} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onToggleSidebar={() => setSidebarOpen(true)} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} hasEdits={annotations.length > 0} isExporting={isExporting} onToggleSidebar={() => setSidebarOpen(true)} />
           <div className="workspace-content">
             <AnimatePresence mode="wait" initial={false}>
               {openPdf ? (
                 <motion.section key="document" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .24, ease: "easeOut" }} className="document-workspace" aria-label="PDF preview workspace">
                   <div className="document-meta-row">
-                    <div className="flex min-w-0 items-center gap-2"><span className="file-icon-tile"><FileText size={15} /></span><div className="min-w-0"><p className="truncate text-[12px] font-medium text-slate-200">{openPdf.file.name}</p><p className="mt-0.5 text-[10px] text-slate-500">{formatFileSize(openPdf.file.size)} <span className="px-1 text-slate-700">·</span> {openPdf.pageCount} {openPdf.pageCount === 1 ? "page" : "pages"}</p></div></div>
+                    <div className="flex min-w-0 items-center gap-2"><span className="file-icon-tile"><FileText size={15} /></span><div className="min-w-0"><p className="truncate text-[12px] font-medium text-slate-200">{openPdf.file.name}</p><p className="mt-0.5 text-[10px] text-slate-500">{formatFileSize(openPdf.file.size)} <span className="px-1 text-slate-700">·</span> {openPdf.pageCount} {openPdf.pageCount === 1 ? "page" : "pages"}</p></div>{annotations.length > 0 && <span className="unsaved-chip">{annotations.length} text edit{annotations.length === 1 ? "" : "s"}</span>}</div>
                     <button onClick={closeDocument} className="focus-ring close-document-button"><X size={14} /><span className="hidden sm:inline">Close document</span></button>
                   </div>
                   {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
+                  {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
-                  <PdfViewer document={openPdf.document} page={page} pageCount={openPdf.pageCount} activePage={activePage} zoom={zoom} onPageChange={changePage} onZoomChange={setZoom} />
+                  <PdfViewer
+                    document={openPdf.document}
+                    page={page}
+                    pageCount={openPdf.pageCount}
+                    activePage={activePage}
+                    zoom={zoom}
+                    tool={tool}
+                    annotations={annotations}
+                    selectedAnnotation={selectedAnnotation}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    onPageChange={changePage}
+                    onZoomChange={setZoom}
+                    onToolChange={setTool}
+                    onUndo={undo}
+                    onRedo={redo}
+                    onCreateText={createText}
+                    onSelectAnnotation={setSelectedId}
+                    onMoveAnnotation={(id, x, y) => update(id, { x, y })}
+                    onAnnotationChange={update}
+                    onAnnotationDelete={deleteSelected}
+                    onEditStart={begin}
+                    onEditEnd={end}
+                    onCloseProperties={() => setSelectedId(null)}
+                  />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
             </AnimatePresence>

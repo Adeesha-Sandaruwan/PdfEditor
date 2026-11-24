@@ -6,6 +6,8 @@ import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { PageStrip } from "./page-strip";
 import { PdfCanvas } from "./pdf-canvas";
 import { ViewerToolbar } from "./viewer-toolbar";
+import { TextPropertiesPanel } from "./text-properties-panel";
+import type { TextAnnotation } from "@/lib/pdf/annotations";
 
 type PdfViewerProps = {
   document: PDFDocumentProxy;
@@ -13,28 +15,58 @@ type PdfViewerProps = {
   pageCount: number;
   activePage: number;
   zoom: number;
+  tool: "select" | "text";
+  annotations: TextAnnotation[];
+  selectedAnnotation: TextAnnotation | null;
+  canUndo: boolean;
+  canRedo: boolean;
   onPageChange: (page: number) => void;
   onZoomChange: (zoom: number) => void;
+  onToolChange: (tool: "select" | "text") => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  onCreateText: (x: number, y: number) => void;
+  onSelectAnnotation: (id: string) => void;
+  onMoveAnnotation: (id: string, x: number, y: number) => void;
+  onAnnotationChange: (id: string, changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic">>) => void;
+  onAnnotationDelete: () => void;
+  onEditStart: () => void;
+  onEditEnd: () => void;
+  onCloseProperties: () => void;
 };
 
-export function PdfViewer({ document, page, pageCount, activePage, zoom, onPageChange, onZoomChange }: PdfViewerProps) {
+export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties }: PdfViewerProps) {
   return (
     <div className="viewer-shell glass-panel">
-      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} onPageChange={onPageChange} onZoomChange={onZoomChange} />
-      <div className="viewer-body">
+      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} />
+      <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} onSelect={onPageChange} />
         <div className="pdf-stage custom-scrollbar">
           <div className="pdf-stage-note"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> Private preview <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
           <AnimatePresence mode="wait">
             {page ? (
               <motion.div key={activePage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .16 }}>
-                <PdfCanvas page={page} scale={zoom} label={`Page ${activePage} of ${pageCount}`} />
+                <PdfCanvas
+                  page={page}
+                  scale={zoom}
+                  label={`Page ${activePage} of ${pageCount}`}
+                  pageIndex={activePage - 1}
+                  annotations={annotations}
+                  selectedId={selectedAnnotation?.id ?? null}
+                  tool={tool}
+                  onCreateText={onCreateText}
+                  onSelectAnnotation={onSelectAnnotation}
+                  onMoveAnnotation={(id, x, y) => onMoveAnnotation(id, x, y)}
+                  onMoveStart={onEditStart}
+                  onMoveEnd={onEditEnd}
+                />
               </motion.div>
             ) : <div className="pdf-loading"><span className="loading-ring" /><span>Preparing page…</span></div>}
           </AnimatePresence>
         </div>
+        {selectedAnnotation && <TextPropertiesPanel annotation={selectedAnnotation} onChange={(changes) => onAnnotationChange(selectedAnnotation.id, changes)} onDelete={onAnnotationDelete} onClose={onCloseProperties} onEditStart={onEditStart} onEditEnd={onEditEnd} />}
       </div>
-      <div className="viewer-footer"><span><ShieldCheck size={13} /> Processed locally in your browser</span><span className="footer-hint hidden sm:inline">Editing tools are the next build milestone</span></div>
+      <div className="viewer-footer"><span><ShieldCheck size={13} /> Processed locally in your browser</span><span className="footer-hint hidden sm:inline">Added text stays searchable in the exported PDF</span></div>
     </div>
   );
 }

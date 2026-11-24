@@ -1,6 +1,6 @@
 # EgoTECH PDF Studio
 
-A browser-first PDF workspace built with Next.js, TypeScript, PDF.js, and Motion. Today’s first vertical slice focuses on opening a PDF locally, browsing its pages, and zooming the preview.
+A browser-first PDF workspace built with Next.js, TypeScript, PDF.js, pdf-lib, and Motion. PDF files are opened and edited locally in the browser.
 
 ## Run locally
 
@@ -18,10 +18,14 @@ Open http://localhost:3000. Use **Open PDF** or drag a PDF onto the page. The ap
 - Open a PDF from your device (up to 250 MB)
 - Render and navigate pages, with a first 12-page thumbnail strip
 - Zoom the current page
-- Download the original file
+- Add searchable text overlays to any page
+- Select, move, edit, resize, recolor, and delete added text; choose Helvetica, Times Roman, or Courier with bold/italic styles
+- Undo and redo text edits
+- Export a new PDF while preserving the source page content
+- Download the original file when no edits are present
 - Responsive desktop and mobile workspace
 
-Editing, page reordering, merge, and project saving are not implemented yet. This is the first feature slice, not a claim of complete PDF editing.
+Added text uses an embedded standard Helvetica font. Editing original PDF text objects, OCR, page reordering, merge, and editable project save are not implemented yet. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library.
 
 ## Deploy to Vercel
 
