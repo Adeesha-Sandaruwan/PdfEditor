@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import type { PDFPageProxy } from "pdfjs-dist";
+import type { TextAnnotation } from "@/lib/pdf/annotations";
+
+type AnnotationLayerProps = {
+  page: PDFPageProxy;
+  scale: number;
+  pageIndex: number;
+  annotations: TextAnnotation[];
+  selectedId: string | null;
+  tool: "select" | "text";
+  onCreate: (x: number, y: number) => void;
+  onSelect: (id: string) => void;
+  onMove: (id: string, x: number, y: number) => void;
+  onMoveStart: () => void;
+  onMoveEnd: () => void;
+};
+
+type DragStart = {
+  id: string;
+  clientX: number;
+  clientY: number;
+  viewX: number;
+  viewY: number;
+  rect: DOMRect;
+};
+
+export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedId, tool, onCreate, onSelect, onMove, onMoveStart, onMoveEnd }: AnnotationLayerProps) {
+  const layerRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef<DragStart | null>(null);
+  const [layerSize, setLayerSize] = useState<{ width: number; height: number } | null>(null);
+  const viewport = page.getViewport({ scale });
+  const scaleX = layerSize ? layerSize.width / viewport.width : 1;
+  const scaleY = layerSize ? layerSize.height / viewport.height : 1;
+  const pageAnnotations = annotations.filter((annotation) => annotation.pageIndex === pageIndex);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setLayerSize((previous) => previous && Math.abs(previous.width - width) < .5 && Math.abs(previous.height - height) < .5 ? previous : { width, height });
+    });
+    observer.observe(layer);
+    return () => observer.disconnect();
+  }, [page, scale]);
+
+  const placeText = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || tool !== "text") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const viewX = (event.clientX - rect.left) * (viewport.width / rect.width);
+    const viewY = (event.clientY - rect.top) * (viewport.height / rect.height);
+    const [x, y] = viewport.convertToPdfPoint(viewX, viewY);
+    onCreate(x, y);
+  };
+
+  const startDrag = (event: PointerEvent<HTMLButtonElement>, annotation: TextAnnotation) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = layerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const [viewX, viewY] = viewport.convertToViewportPoint(annotation.x, annotation.y);
+    dragStart.current = { id: annotation.id, clientX: event.clientX, clientY: event.clientY, viewX, viewY, rect };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    onSelect(annotation.id);
+    onMoveStart();
+  };
+
+  const move = (event: PointerEvent<HTMLButtonElement>) => {
+    const start = dragStart.current;
+    if (!start) return;
+    const viewX = start.viewX + (event.clientX - start.clientX) * (viewport.width / start.rect.width);
+    const viewY = start.viewY + (event.clientY - start.clientY) * (viewport.height / start.rect.height);
+    const [x, y] = viewport.convertToPdfPoint(viewX, viewY);
+    onMove(start.id, x, y);
+  };
+
+  const endDrag = () => {
+    if (!dragStart.current) return;
+    dragStart.current = null;
+    onMoveEnd();
+  };
+
+  return (
+    <div ref={layerRef} className={`annotation-layer ${tool === "text" ? "annotation-layer-text" : ""}`} onClick={placeText} aria-label="PDF text annotations">
+      {pageAnnotations.map((annotation) => {
+        const [viewX, viewY] = viewport.convertToViewportPoint(annotation.x, annotation.y);
+        return (
+          <button
+            key={annotation.id}
+            type="button"
+            aria-label={`Text: ${annotation.text || "empty"}. Drag to move.`}
+            aria-pressed={selectedId === annotation.id}
+            onPointerDown={(event) => startDrag(event, annotation)}
+            onPointerMove={move}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            className={`annotation-text ${selectedId === annotation.id ? "annotation-text-selected" : ""}`}
+            style={{
+              left: `${viewX * scaleX}px`,
+              top: `${(viewY - annotation.fontSize * scale * 0.88) * scaleY}px`,
+              fontSize: `${annotation.fontSize * scale * scaleY}px`,
+              fontFamily: annotation.fontFamily === "TimesRoman" ? '"Times New Roman",serif' : annotation.fontFamily === "Courier" ? '"Courier New",monospace' : "Arial,Helvetica,sans-serif",
+              fontWeight: annotation.bold ? 700 : 400,
+              fontStyle: annotation.italic ? "italic" : "normal",
+              maxWidth: `${Math.max(30, (viewport.width - viewX - 10) * scaleX)}px`,
+              color: annotation.color,
+            }}
+          >
+            {annotation.text || " "}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
