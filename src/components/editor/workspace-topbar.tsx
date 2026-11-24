@@ -1,14 +1,17 @@
-import { ArrowDownToLine, Menu, Plus, Settings2 } from "lucide-react";
+import { ArrowDownToLine, LoaderCircle, Menu, Plus, Settings2 } from "lucide-react";
 import { Brand } from "./brand";
 
 type WorkspaceTopbarProps = {
   fileName: string | null;
   onOpen: () => void;
   onDownload: () => void;
+  onExport: () => void;
+  hasEdits: boolean;
+  isExporting: boolean;
   onToggleSidebar: () => void;
 };
 
-export function WorkspaceTopbar({ fileName, onOpen, onDownload, onToggleSidebar }: WorkspaceTopbarProps) {
+export function WorkspaceTopbar({ fileName, onOpen, onDownload, onExport, hasEdits, isExporting, onToggleSidebar }: WorkspaceTopbarProps) {
   return (
     <header className="app-topbar glass-panel">
       <div className="flex min-w-0 items-center gap-3">
@@ -28,7 +31,10 @@ export function WorkspaceTopbar({ fileName, onOpen, onDownload, onToggleSidebar 
         {fileName ? (
           <>
             <button className="focus-ring topbar-icon-button hidden sm:grid" aria-label="Document options" title="Document options"><Settings2 size={16} /></button>
-            <button onClick={onDownload} className="focus-ring topbar-download"><ArrowDownToLine size={15} /><span className="hidden sm:inline">Download</span></button>
+            <button onClick={hasEdits ? onExport : onDownload} disabled={isExporting} aria-label={isExporting ? "Exporting PDF" : hasEdits ? "Export edited PDF" : "Download original PDF"} className="focus-ring topbar-download">
+              {isExporting ? <LoaderCircle size={15} className="animate-spin" /> : <ArrowDownToLine size={15} />}
+              <span className="hidden sm:inline">{isExporting ? "Exporting" : hasEdits ? "Export PDF" : "Download"}</span>
+            </button>
           </>
         ) : (
           <button onClick={onOpen} className="focus-ring topbar-open"><Plus size={15} /><span>Open PDF</span></button>
