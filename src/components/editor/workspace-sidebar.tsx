@@ -2,17 +2,17 @@ import {
   ArrowRight,
   CircleHelp,
   FilePlus2,
-  FileText,
   Files,
   FolderOpen,
   LayoutGrid,
   LockKeyhole,
   Plus,
   Sparkles,
+  TextCursorInput,
 } from "lucide-react";
 import { Brand } from "./brand";
 
-export function WorkspaceSidebar({ openFile }: { openFile: () => void }) {
+export function WorkspaceSidebar({ openFile, onAddText, hasDocument }: { openFile: () => void; onAddText: () => void; hasDocument: boolean }) {
   return (
     <>
       <div className="sidebar-brand"><Brand /></div>
@@ -28,7 +28,7 @@ export function WorkspaceSidebar({ openFile }: { openFile: () => void }) {
       <div className="sidebar-section mt-7">
         <span className="eyebrow px-3">Coming into focus</span>
         <nav className="mt-2 grid gap-1" aria-label="Upcoming tools">
-          <button className="sidebar-link" disabled title="Text editing is coming soon"><FileText size={16} /><span>Edit content</span></button>
+          <button onClick={onAddText} disabled={!hasDocument} className="sidebar-link" title={hasDocument ? "Click a page to add text" : "Open a PDF first"}><TextCursorInput size={16} /><span>Add text</span></button>
           <button className="sidebar-link" disabled title="Annotations are coming soon"><Sparkles size={16} /><span>Annotate</span></button>
         </nav>
       </div>
