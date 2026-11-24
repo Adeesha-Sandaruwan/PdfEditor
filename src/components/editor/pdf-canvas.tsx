@@ -2,15 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PDFPageProxy } from "pdfjs-dist";
+import type { TextAnnotation } from "@/lib/pdf/annotations";
+import { AnnotationLayer } from "./annotation-layer";
 
 type PdfCanvasProps = {
   page: PDFPageProxy;
   scale: number;
   label: string;
   className?: string;
+  pageIndex?: number;
+  annotations?: TextAnnotation[];
+  selectedId?: string | null;
+  tool?: "select" | "text";
+  onCreateText?: (x: number, y: number) => void;
+  onSelectAnnotation?: (id: string) => void;
+  onMoveAnnotation?: (id: string, x: number, y: number) => void;
+  onMoveStart?: () => void;
+  onMoveEnd?: () => void;
 };
 
-export function PdfCanvas({ page, scale, label, className }: PdfCanvasProps) {
+export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd }: PdfCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
 
@@ -40,7 +51,7 @@ export function PdfCanvas({ page, scale, label, className }: PdfCanvasProps) {
   }, [page, scale]);
 
   return (
-    <div className={`pdf-paper ${className ?? ""}`}>
+    <div className={`pdf-paper relative ${className ?? ""}`}>
       {error ? (
         <div className="grid min-h-[360px] place-items-center px-6 text-center text-sm text-slate-500">
           This page couldn’t be rendered.
@@ -48,6 +59,21 @@ export function PdfCanvas({ page, scale, label, className }: PdfCanvasProps) {
       ) : (
         <canvas ref={canvasRef} role="img" aria-label={label} className="block h-auto max-w-full" />
       )}
+      {annotations.length > 0 || tool === "text" ? (
+        <AnnotationLayer
+          page={page}
+          scale={scale}
+          pageIndex={pageIndex}
+          annotations={annotations}
+          selectedId={selectedId}
+          tool={tool}
+          onCreate={onCreateText ?? (() => undefined)}
+          onSelect={onSelectAnnotation ?? (() => undefined)}
+          onMove={onMoveAnnotation ?? (() => undefined)}
+          onMoveStart={onMoveStart ?? (() => undefined)}
+          onMoveEnd={onMoveEnd ?? (() => undefined)}
+        />
+      ) : null}
     </div>
   );
 }
