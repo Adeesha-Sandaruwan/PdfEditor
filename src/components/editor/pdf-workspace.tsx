@@ -10,7 +10,7 @@ import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
 import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
 import { formatFileSize, type OpenPdf } from "@/lib/pdf/types";
-import { DEFAULT_TEXT_ANNOTATION } from "@/lib/pdf/annotations";
+import { DEFAULT_TEXT_ANNOTATION, MAX_TEXT_ANNOTATIONS } from "@/lib/pdf/annotations";
 import { useTextAnnotations } from "./use-text-annotations";
 import { downloadPdf } from "@/lib/pdf/download-pdf";
 import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
@@ -141,6 +141,10 @@ export function PdfWorkspace() {
   };
 
   const createText = (x: number, y: number) => {
+    if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_TEXT_ANNOTATIONS} text edits per document.`);
+      return;
+    }
     const id = crypto.randomUUID();
     add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION });
     setSelectedId(id);

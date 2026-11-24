@@ -21,3 +21,5 @@ export const DEFAULT_TEXT_ANNOTATION: Omit<TextAnnotation, "id" | "pageIndex" | 
   bold: false,
   italic: false,
 };
+
+export const MAX_TEXT_ANNOTATIONS = 200;
