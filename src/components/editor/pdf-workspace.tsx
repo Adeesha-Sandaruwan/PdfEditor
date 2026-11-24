@@ -95,10 +95,15 @@ export function PdfWorkspace() {
         event.preventDefault();
         redo();
       }
+      if (!isEditingText && selectedId && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        remove(selectedId);
+        setSelectedId(null);
+      }
     };
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [redo, undo]);
+  }, [redo, remove, selectedId, undo]);
 
   const closeDocument = useCallback(() => {
     if (annotations.length > 0 && !window.confirm("Close this PDF and clear its text edits from the workspace?")) return;
