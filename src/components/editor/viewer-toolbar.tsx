@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Minus, Plus, Redo2, TextCursorInput, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus, Redo2, Search, TextCursorInput, Undo2 } from "lucide-react";
 
 type ViewerToolbarProps = {
   activePage: number;
@@ -12,15 +12,18 @@ type ViewerToolbarProps = {
   onToolChange: (tool: "select" | "text") => void;
   onUndo: () => void;
   onRedo: () => void;
+  onToggleSearch: () => void;
+  isSearchOpen: boolean;
 };
 
-export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo }: ViewerToolbarProps) {
+export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onToggleSearch, isSearchOpen }: ViewerToolbarProps) {
   return (
     <div className="viewer-toolbar">
       <div className="flex items-center gap-1">
         <span className="viewer-tool-label hidden sm:inline">Preview</span>
         <span className="toolbar-separator hidden sm:block" />
         <button onClick={() => onToolChange(tool === "text" ? "select" : "text")} aria-label="Click on the page to add text" aria-pressed={tool === "text"} className={`focus-ring text-tool-button ${tool === "text" ? "text-tool-button-active" : ""}`} title="Click on the page to add text"><TextCursorInput size={14} /><span className="hidden sm:inline">Text</span></button>
+        <button onClick={onToggleSearch} aria-label="Search this PDF" aria-pressed={isSearchOpen} className={`focus-ring viewer-icon-button ${isSearchOpen ? "viewer-icon-button-active" : ""}`} title="Search this PDF (Ctrl+F)"><Search size={15} /></button>
         <span className="toolbar-separator" />
         <button onClick={() => onPageChange(activePage - 1)} disabled={activePage <= 1} className="focus-ring viewer-icon-button" aria-label="Previous page"><ChevronLeft size={16} /></button>
         <label className="page-indicator"><input aria-label="Current page" inputMode="numeric" value={activePage} onChange={(event) => { const number = Number(event.target.value); if (Number.isFinite(number) && number > 0) onPageChange(number); }} /> <span>/ {pageCount}</span></label>
