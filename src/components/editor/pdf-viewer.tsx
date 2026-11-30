@@ -8,6 +8,8 @@ import { PdfCanvas } from "./pdf-canvas";
 import { ViewerToolbar } from "./viewer-toolbar";
 import { TextPropertiesPanel } from "./text-properties-panel";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
+import type { PdfSearchMatch, PdfSearchProgress } from "@/lib/pdf/search";
+import { PdfSearchPanel } from "./pdf-search-panel";
 
 type PdfViewerProps = {
   document: PDFDocumentProxy;
@@ -33,12 +35,24 @@ type PdfViewerProps = {
   onEditStart: () => void;
   onEditEnd: () => void;
   onCloseProperties: () => void;
+  searchOpen: boolean;
+  searchMatches: PdfSearchMatch[];
+  activeSearchMatchId: string | null;
+  searchProgress: PdfSearchProgress;
+  isSearchIndexing: boolean;
+  isSearchIndexed: boolean;
+  searchError: string;
+  onSearch: (query: string) => void;
+  onSearchIndex: () => void;
+  onSearchNavigate: (match: PdfSearchMatch) => void;
+  onToggleSearch: () => void;
 };
 
-export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties }: PdfViewerProps) {
+export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch }: PdfViewerProps) {
   return (
     <div className="viewer-shell glass-panel">
-      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} />
+      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} />
+      {searchOpen && <PdfSearchPanel matches={searchMatches} activeMatchId={activeSearchMatchId} progress={searchProgress} isIndexing={isSearchIndexing} isIndexed={isSearchIndexed} error={searchError} onSearch={onSearch} onIndex={onSearchIndex} onNavigate={onSearchNavigate} onClose={onToggleSearch} />}
       <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} onSelect={onPageChange} />
         <div className="pdf-stage custom-scrollbar">
@@ -59,6 +73,8 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
                   onMoveAnnotation={(id, x, y) => onMoveAnnotation(id, x, y)}
                   onMoveStart={onEditStart}
                   onMoveEnd={onEditEnd}
+                  searchMatches={searchMatches}
+                  activeSearchMatchId={activeSearchMatchId}
                 />
               </motion.div>
             ) : <div className="pdf-loading"><span className="loading-ring" /><span>Preparing page…</span></div>}

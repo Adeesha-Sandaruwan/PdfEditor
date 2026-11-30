@@ -14,6 +14,8 @@ import { DEFAULT_TEXT_ANNOTATION, MAX_TEXT_ANNOTATIONS } from "@/lib/pdf/annotat
 import { useTextAnnotations } from "./use-text-annotations";
 import { downloadPdf } from "@/lib/pdf/download-pdf";
 import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
+import { usePdfSearch } from "./use-pdf-search";
+import type { PdfSearchMatch } from "@/lib/pdf/search";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -33,6 +35,10 @@ export function PdfWorkspace() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMatches, setSearchMatches] = useState<PdfSearchMatch[]>([]);
+  const [activeSearchMatchId, setActiveSearchMatchId] = useState<string | null>(null);
+  const { progress: searchProgress, isIndexing: isSearchIndexing, error: searchError, indexDocument, search, isIndexed: isSearchIndexed } = usePdfSearch(openPdf?.document ?? null);
   const { annotations, canUndo, canRedo, add, update, remove, begin, end, undo, redo, reset } = useTextAnnotations();
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
 
@@ -53,6 +59,9 @@ export function PdfWorkspace() {
       setSidebarOpen(false);
       setSelectedId(null);
       setTool("select");
+      setSearchOpen(false);
+      setSearchMatches([]);
+      setActiveSearchMatchId(null);
       reset();
       setExportMessage("");
     } catch (reason) {
@@ -81,8 +90,14 @@ export function PdfWorkspace() {
       }
       if (event.key === "Escape") {
         setSidebarOpen(false);
+        setSearchOpen(false);
+        setActiveSearchMatchId(null);
         setSelectedId(null);
         setTool("select");
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setSearchOpen(true);
       }
       const target = event.target;
       const isEditingText = target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
@@ -139,6 +154,19 @@ export function PdfWorkspace() {
     setSelectedId(null);
     setTool("select");
   };
+
+  const handleSearch = useCallback((query: string) => {
+    const nextMatches = search(query);
+    setSearchMatches(nextMatches);
+    setActiveSearchMatchId((current) => nextMatches.some((match) => match.id === current) ? current : nextMatches[0]?.id ?? null);
+  }, [search]);
+
+  const navigateToSearchMatch = useCallback((match: PdfSearchMatch) => {
+    setActiveSearchMatchId(match.id);
+    setActivePage(match.pageNumber);
+  }, []);
+
+  const toggleSearch = () => setSearchOpen((open) => !open);
 
   const createText = (x: number, y: number) => {
     if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
@@ -243,6 +271,17 @@ export function PdfWorkspace() {
                     onEditStart={begin}
                     onEditEnd={end}
                     onCloseProperties={() => setSelectedId(null)}
+                    searchOpen={searchOpen}
+                    searchMatches={searchOpen ? searchMatches : []}
+                    activeSearchMatchId={activeSearchMatchId}
+                    searchProgress={searchProgress}
+                    isSearchIndexing={isSearchIndexing}
+                    isSearchIndexed={isSearchIndexed}
+                    searchError={searchError}
+                    onSearch={handleSearch}
+                    onSearchIndex={indexDocument}
+                    onSearchNavigate={navigateToSearchMatch}
+                    onToggleSearch={toggleSearch}
                   />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}

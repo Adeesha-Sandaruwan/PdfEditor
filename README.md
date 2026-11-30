@@ -18,6 +18,7 @@ Open http://localhost:3000. Use **Open PDF** or drag a PDF onto the page. The ap
 - Open a PDF from your device (up to 250 MB)
 - Render and navigate pages, with a first 12-page thumbnail strip
 - Zoom the current page
+- Search existing PDF text with Ctrl/⌘+F, page snippets, result navigation, and on-page highlights (up to 500 matches)
 - Add searchable text overlays to any page
 - Select, move, edit, resize, recolor, and delete added text; choose Helvetica, Times Roman, or Courier with bold/italic styles
 - Undo and redo text edits
@@ -25,7 +26,13 @@ Open http://localhost:3000. Use **Open PDF** or drag a PDF onto the page. The ap
 - Download the original file when no edits are present
 - Responsive desktop and mobile workspace
 
-Added text uses an embedded standard Helvetica font. Editing original PDF text objects, OCR, page reordering, merge, and editable project save are not implemented yet. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library.
+Search works on text already present in the PDF. Image-only scans need OCR, which is not implemented yet. Added text uses an embedded standard Helvetica font. Editing original PDF text objects, page reordering, merge, and editable project save are not implemented yet. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library.
+
+## Product planning
+
+- [Production PDF editor scope](docs/PRODUCT-SCOPE.md)
+- [Privacy-first AI and ML roadmap](docs/AI-ML-ROADMAP.md)
+- [Two-person work split](docs/TEAM-SPLIT.md)
 
 ## Deploy to Vercel
 

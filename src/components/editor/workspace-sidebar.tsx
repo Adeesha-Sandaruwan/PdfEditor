@@ -21,7 +21,7 @@ export function WorkspaceSidebar({ openFile, onAddText, hasDocument }: { openFil
         <span className="eyebrow px-3">Workspace</span>
         <nav className="mt-2 grid gap-1" aria-label="Workspace navigation">
           <button className="sidebar-link sidebar-link-active"><LayoutGrid size={16} /><span>Editor</span><span className="nav-pip" /></button>
-          <button onClick={openFile} className="sidebar-link"><FolderOpen size={16} /><span>Open a file</span><span className="sidebar-shortcut">⌘ O</span></button>
+          <button onClick={openFile} className="sidebar-link"><FolderOpen size={16} /><span>Open a file</span><span className="sidebar-shortcut">Ctrl/⌘ O</span></button>
           <button className="sidebar-link" disabled title="Page organization is coming soon"><Files size={16} /><span>Organize pages</span><span className="soon-tag">Soon</span></button>
         </nav>
       </div>
