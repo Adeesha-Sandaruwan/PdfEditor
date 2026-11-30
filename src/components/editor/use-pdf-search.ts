@@ -14,8 +14,12 @@ export function usePdfSearch(document: PDFDocumentProxy | null) {
     isIndexing: boolean;
     indexed: boolean;
     error: string;
-  }>({ document: null, pages: [], progress: { current: 0, total: 0 }, isIndexing: false, indexed: false, error: "" });
+  }>({ document, pages: [], progress: { current: 0, total: document?.numPages ?? 0 }, isIndexing: false, indexed: false, error: "" });
   const controllerRef = useRef<AbortController | null>(null);
+
+  if (state.document !== document) {
+    setState({ document, pages: [], progress: { current: 0, total: document?.numPages ?? 0 }, isIndexing: false, indexed: false, error: "" });
+  }
 
   useEffect(() => {
     return () => {
