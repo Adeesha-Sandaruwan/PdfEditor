@@ -58,7 +58,10 @@ export async function extractPdfSearchIndex(
     if (signal?.aborted) throw new DOMException("Search indexing cancelled", "AbortError");
     const page: PDFPageProxy = await document.getPage(pageNumber);
     const content = await page.getTextContent();
-    const items = content.items.filter(isPdfTextItem);
+    const items = content.items.filter(isPdfTextItem).map((item) => {
+      if (!isPdfTextItem(item)) throw new TypeError("Unexpected PDF text item");
+      return item;
+    });
     pages.push({ pageNumber, items, text: items.map((item) => item.str).join(" ") });
     onProgress?.({ current: pageNumber, total: document.numPages });
     if (pageNumber < document.numPages) await new Promise<void>((resolve) => setTimeout(resolve, 0));
