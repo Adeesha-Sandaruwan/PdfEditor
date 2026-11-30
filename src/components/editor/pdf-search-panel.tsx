@@ -20,8 +20,17 @@ type PdfSearchPanelProps = {
 export function PdfSearchPanel({ matches, activeMatchId, progress, isIndexing, isIndexed, error, onSearch, onIndex, onNavigate, onClose }: PdfSearchPanelProps) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const activeResultRef = useRef<HTMLButtonElement>(null);
   const onIndexRef = useRef(onIndex);
   const activeIndex = matches.findIndex((match) => match.id === activeMatchId);
+
+  const renderSnippet = (snippet: string) => {
+    const normalizedSnippet = snippet.toLocaleLowerCase();
+    const queryStart = query.trim() ? normalizedSnippet.indexOf(query.trim().toLocaleLowerCase()) : -1;
+    if (queryStart < 0) return snippet;
+    const queryEnd = queryStart + query.trim().length;
+    return <>{snippet.slice(0, queryStart)}<mark className="pdf-search-term">{snippet.slice(queryStart, queryEnd)}</mark>{snippet.slice(queryEnd)}</>;
+  };
 
   useEffect(() => { onIndexRef.current = onIndex; }, [onIndex]);
 
@@ -35,6 +44,10 @@ export function PdfSearchPanel({ matches, activeMatchId, progress, isIndexing, i
     const timeout = window.setTimeout(() => onSearch(query), 120);
     return () => window.clearTimeout(timeout);
   }, [query, onSearch]);
+
+  useEffect(() => {
+    activeResultRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [activeMatchId]);
 
   const goToMatch = (index: number) => {
     if (!matches.length) return;
@@ -61,10 +74,12 @@ export function PdfSearchPanel({ matches, activeMatchId, progress, isIndexing, i
       {!isIndexing && isIndexed && query.trim() && !matches.length && !error && <p className="pdf-search-empty">No matches found. Scanned pages may need OCR before they can be searched.</p>}
       {matches.length > 0 && <div className="pdf-search-results" role="list" aria-label={`${matches.length} search results`}>
         {matches.map((match, index) => (
-          <button type="button" role="listitem" key={match.id} onClick={() => onNavigate(match)} aria-current={match.id === activeMatchId ? "true" : undefined} className={`focus-ring pdf-search-result ${match.id === activeMatchId ? "pdf-search-result-active" : ""}`}>
-            <span className="pdf-search-result-page">Page {match.pageNumber}<span>{index + 1}</span></span>
-            <span className="pdf-search-result-snippet">{match.snippet}</span>
-          </button>
+          <div role="listitem" key={match.id}>
+            <button ref={match.id === activeMatchId ? activeResultRef : undefined} type="button" onClick={() => onNavigate(match)} aria-current={match.id === activeMatchId ? "true" : undefined} className={`focus-ring pdf-search-result ${match.id === activeMatchId ? "pdf-search-result-active" : ""}`}>
+              <span className="pdf-search-result-page">Page {match.pageNumber}<span>{index + 1}</span></span>
+              <span className="pdf-search-result-snippet">{renderSnippet(match.snippet)}</span>
+            </button>
+          </div>
         ))}
       </div>}
       {matches.length >= 500 && <p className="pdf-search-help">Showing the first 500 matches. Add more words to narrow your search.</p>}
