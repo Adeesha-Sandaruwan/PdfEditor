@@ -1,4 +1,11 @@
-import type { PDFDocumentProxy, PDFPageProxy, TextItem } from "pdfjs-dist";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+
+export type PdfTextItem = {
+  str: string;
+  transform: number[];
+  width: number;
+  height: number;
+};
 
 export type SearchBox = {
   x: number;
@@ -19,7 +26,7 @@ export type PdfSearchMatch = {
 export type PdfSearchPage = {
   pageNumber: number;
   text: string;
-  items: TextItem[];
+  items: PdfTextItem[];
 };
 
 export type PdfSearchProgress = {
@@ -30,8 +37,9 @@ export type PdfSearchProgress = {
 export const MAX_SEARCH_RESULTS = 500;
 export const SEARCH_SNIPPET_RADIUS = 48;
 
-export function isPdfTextItem(item: unknown): item is TextItem {
-  return typeof item === "object" && item !== null && "str" in item && "transform" in item;
+export function isPdfTextItem(item: unknown): item is PdfTextItem {
+  if (!item || typeof item !== "object" || !("str" in item) || !("transform" in item) || !("width" in item) || !("height" in item)) return false;
+  return typeof item.str === "string" && Array.isArray(item.transform) && item.transform.length >= 6 && typeof item.width === "number" && typeof item.height === "number";
 }
 
 export function makeSearchSnippet(text: string, start: number, end: number) {
