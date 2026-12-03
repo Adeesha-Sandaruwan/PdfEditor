@@ -86,6 +86,11 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
 
   return (
     <div ref={layerRef} className={`annotation-layer ${tool === "text" ? "annotation-layer-text" : ""}`} onClick={placeText} aria-label="PDF text annotations">
+      {pageAnnotations.flatMap((annotation) => (annotation.coverBoxes ?? []).map((cover, index) => {
+        const first = viewport.convertToViewportPoint(cover.x, cover.y + cover.height);
+        const second = viewport.convertToViewportPoint(cover.x + cover.width, cover.y);
+        return <span key={`${annotation.id}-cover-${index}`} className="annotation-cover" aria-hidden="true" style={{ left: Math.min(first[0], second[0]) * scaleX, top: Math.min(first[1], second[1]) * scaleY, width: Math.abs(second[0] - first[0]) * scaleX, height: Math.abs(second[1] - first[1]) * scaleY, backgroundColor: cover.color }} />;
+      }))}
       {pageAnnotations.map((annotation) => {
         const [viewX, viewY] = viewport.convertToViewportPoint(annotation.x, annotation.y);
         return (
