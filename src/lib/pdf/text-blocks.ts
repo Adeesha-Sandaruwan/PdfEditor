@@ -1,0 +1,109 @@
+import type { PDFPageProxy } from "pdfjs-dist";
+import { isPdfTextItem, type PdfTextItem } from "./search";
+
+export type PdfTextBlock = {
+  id: string;
+  pageIndex: number;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fontSize: number;
+  fontFamily: "Helvetica" | "TimesRoman" | "Courier";
+  bold: boolean;
+  italic: boolean;
+};
+
+type StyledItem = PdfTextItem & {
+  sourceIndex: number;
+  fontName: string;
+  fontSize: number;
+  fontFamily: PdfTextBlock["fontFamily"];
+  bold: boolean;
+  italic: boolean;
+  baseline: number;
+  x: number;
+  angle: number;
+};
+
+function fontFamilyFromName(name: string): PdfTextBlock["fontFamily"] {
+  if (/courier|mono/i.test(name)) return "Courier";
+  if (/times|serif/i.test(name)) return "TimesRoman";
+  return "Helvetica";
+}
+
+function normalizeText(item: PdfTextItem, sourceIndex: number, styles: Record<string, unknown>): StyledItem {
+  const fontName = "fontName" in item && typeof item.fontName === "string" ? item.fontName : "";
+  const style = fontName ? styles[fontName] : null;
+  const fontFamilyName = style && typeof style === "object" && "fontFamily" in style && typeof style.fontFamily === "string" ? style.fontFamily : fontName;
+  const family = fontFamilyFromName(fontFamilyName);
+  const fontSize = Math.max(6, Math.min(72, Math.hypot(item.transform[0], item.transform[1]) || item.height));
+  const angle = Math.atan2(item.transform[1], item.transform[0]);
+  return {
+    ...item,
+    sourceIndex,
+    fontName,
+    fontSize,
+    fontFamily: family,
+    bold: /bold|black|heavy/i.test(fontName),
+    italic: /italic|oblique/i.test(fontName),
+    baseline: item.transform[5],
+    x: item.transform[4],
+    angle,
+  };
+}
+
+export async function extractEditableTextBlocks(page: PDFPageProxy, pageIndex: number): Promise<PdfTextBlock[]> {
+  const content = await page.getTextContent();
+  const items = content.items
+    .map((item, sourceIndex) => isPdfTextItem(item) ? normalizeText(item, sourceIndex, content.styles) : null)
+    .filter((item): item is StyledItem => Boolean(item?.str.trim()))
+    .filter((item) => Math.abs(item.angle) < 0.02 && Math.abs(item.transform[2]) < 0.02);
+
+  const rows: StyledItem[][] = [];
+  for (const item of [...items].sort((a, b) => b.baseline - a.baseline || a.x - b.x)) {
+    const row = rows.find((candidate) => Math.abs(candidate[0].baseline - item.baseline) <= Math.max(2, Math.min(candidate[0].fontSize, item.fontSize) * .28));
+    if (row) row.push(item);
+    else rows.push([item]);
+  }
+
+  return rows.flatMap((row) => {
+    row.sort((a, b) => a.x - b.x);
+    const groups: StyledItem[][] = [];
+    for (const item of row) {
+      const group = groups[groups.length - 1];
+      const previous = group?.[group.length - 1];
+      const gap = previous ? item.x - (previous.x + previous.width) : 0;
+      if (previous && (gap > Math.max(18, previous.fontSize * 1.5) || item.fontName !== previous.fontName)) groups.push([item]);
+      else if (group) group.push(item);
+      else groups.push([item]);
+    }
+    return groups.map((group) => {
+      const first = group[0];
+      const left = Math.min(...group.map((item) => item.x));
+      const right = Math.max(...group.map((item) => item.x + item.width));
+      const height = Math.max(...group.map((item) => item.height));
+      const text = group.reduce((value, item, index) => {
+        if (index === 0) return item.str;
+        const previous = group[index - 1];
+        const gap = item.x - (previous.x + previous.width);
+        const needsSpace = gap > Math.max(1, first.fontSize * .18) && !value.endsWith(" ") && !item.str.startsWith(" ");
+        return value + (needsSpace ? " " : "") + item.str;
+      }, "");
+      return {
+        id: `p${pageIndex}-t${first.sourceIndex}`,
+        pageIndex,
+        text,
+        x: left,
+        y: first.baseline,
+        width: Math.max(1, right - left),
+        height: Math.max(height, first.fontSize),
+        fontSize: first.fontSize,
+        fontFamily: first.fontFamily,
+        bold: first.bold,
+        italic: first.italic,
+      };
+    });
+  });
+}
