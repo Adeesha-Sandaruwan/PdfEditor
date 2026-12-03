@@ -26,6 +26,7 @@ type StyledItem = PdfTextItem & {
   x: number;
   angle: number;
   vertical: boolean;
+  direction: "ltr" | "rtl";
 };
 
 function fontFamilyFromName(name: string): PdfTextBlock["fontFamily"] {
@@ -42,6 +43,7 @@ function normalizeText(item: PdfTextItem, sourceIndex: number, styles: Record<st
   const fontSize = Math.max(6, Math.min(72, Math.hypot(item.transform[0], item.transform[1]) || item.height));
   const angle = Math.atan2(item.transform[1], item.transform[0]);
   const vertical = Boolean(style && typeof style === "object" && "vertical" in style && style.vertical === true);
+  const direction = "dir" in item && item.dir === "rtl" ? "rtl" : "ltr";
   return {
     ...item,
     sourceIndex,
@@ -54,6 +56,7 @@ function normalizeText(item: PdfTextItem, sourceIndex: number, styles: Record<st
     x: item.transform[4],
     angle,
     vertical,
+    direction,
   };
 }
 
@@ -72,12 +75,12 @@ export async function extractEditableTextBlocks(page: PDFPageProxy, pageIndex: n
   }
 
   return rows.flatMap((row) => {
-    row.sort((a, b) => a.x - b.x);
+    row.sort((a, b) => row[0].direction === "rtl" ? b.x - a.x : a.x - b.x);
     const groups: StyledItem[][] = [];
     for (const item of row) {
       const group = groups[groups.length - 1];
       const previous = group?.[group.length - 1];
-      const gap = previous ? item.x - (previous.x + previous.width) : 0;
+      const gap = previous ? previous.direction === "rtl" ? previous.x - (item.x + item.width) : item.x - (previous.x + previous.width) : 0;
       if (previous && (gap > Math.max(18, previous.fontSize * 1.5) || item.fontName !== previous.fontName)) groups.push([item]);
       else if (group) group.push(item);
       else groups.push([item]);
@@ -90,7 +93,7 @@ export async function extractEditableTextBlocks(page: PDFPageProxy, pageIndex: n
       const text = group.reduce((value, item, index) => {
         if (index === 0) return item.str;
         const previous = group[index - 1];
-        const gap = item.x - (previous.x + previous.width);
+        const gap = previous.direction === "rtl" ? previous.x - (item.x + item.width) : item.x - (previous.x + previous.width);
         const needsSpace = gap > Math.max(1, first.fontSize * .18) && !value.endsWith(" ") && !item.str.startsWith(" ");
         return value + (needsSpace ? " " : "") + item.str;
       }, "");
