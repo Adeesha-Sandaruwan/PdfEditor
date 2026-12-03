@@ -42,6 +42,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
       <div className="flex justify-between text-[9px] text-slate-600"><span>{annotation.sourceText ? "Replacement text" : "New text overlay"}</span><span>{annotation.text.length}/280</span></div>
 
       {annotation.sourceText && <div className="source-text-preview"><span>Original text</span><p>{annotation.sourceText}</p></div>}
+      {annotation.sourceText && <p className="property-note">The replacement approximates the source style. Font, spacing, and ink color may differ; review the page before exporting.</p>}
 
       <div className="property-divider" />
       <label className="property-label" htmlFor="annotation-font">Font family</label>
