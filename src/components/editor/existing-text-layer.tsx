@@ -21,6 +21,7 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
   const scaleY = layerSize ? layerSize.height / viewport.height : 1;
 
   useEffect(() => {
+    if (!enabled || blocksState?.page === page) return;
     let active = true;
     void extractEditableTextBlocks(page, page.pageNumber - 1).then((nextBlocks) => {
       if (active) setBlocksState({ page, blocks: nextBlocks });
@@ -28,7 +29,7 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
       if (active) setBlocksState({ page, blocks: [] });
     });
     return () => { active = false; };
-  }, [page]);
+  }, [enabled, page, blocksState?.page]);
 
   useEffect(() => {
     const layer = layerRef.current;
