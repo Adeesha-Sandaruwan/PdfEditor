@@ -185,6 +185,13 @@ button { color: inherit; }
   .pdf-stage { max-height: min(65vh,700px); }
 }
 @media (max-width: 600px) {
+  .viewer-toolbar { gap: 2px; padding: 0 5px; }
+  .viewer-toolbar > .flex { gap: 2px; }
+  .viewer-toolbar .toolbar-separator { margin-right: 3px; margin-left: 3px; }
+  .viewer-icon-button { width: 26px; height: 26px; }
+  .page-indicator { min-width: 43px; }
+  .page-indicator input { width: 19px; }
+  .zoom-readout { min-width: 35px; }
   .app-frame { padding: 0; }
   .app-main { min-height: 100dvh; border: 0; border-radius: 0; }
   .app-topbar { min-height: 58px; border-radius: 0; padding: 0 12px; }
@@ -222,6 +229,7 @@ button { color: inherit; }
 }
 
 .annotation-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.annotation-cover { position: absolute; z-index: 0; pointer-events: none; }
 .annotation-layer-text { pointer-events: auto; cursor: crosshair; }
 .annotation-text { position: absolute; min-width: 24px; border: 1px dashed transparent; border-radius: 3px; padding: 1px 3px; transform: translateY(0); background: transparent; color: #191724; cursor: grab; font-family: Arial,Helvetica,sans-serif; font-weight: 400; line-height: 1.2; text-align: left; white-space: pre-wrap; pointer-events: auto; }
 .annotation-text:hover { border-color: rgb(124 58 237 / 45%); background: rgb(196 181 253 / 9%); }
@@ -253,6 +261,11 @@ button { color: inherit; }
 .color-preview { width: 17px; height: 17px; border: 1px solid rgb(255 255 255 / 15%); border-radius: 5px; }
 .property-color { width: 29px; height: 25px; overflow: hidden; border: 1px solid rgb(255 255 255 / 9%); border-radius: 6px; padding: 2px; background: rgb(255 255 255 / 3%); cursor: pointer; }
 .property-note { margin: 0; color: #77798c; font-size: 9px; line-height: 1.55; }
+.source-text-preview { border: 1px solid rgb(255 255 255 / 7%); border-radius: 8px; padding: 8px; background: rgb(255 255 255 / 2%); }
+.source-text-preview span { display: block; margin-bottom: 4px; color: #818395; font-size: 8px; }
+.source-text-preview p { margin: 0; color: #c1bfcd; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.replacement-warning { margin: 0; border: 1px solid rgb(251 191 36 / 17%); border-radius: 8px; padding: 8px; background: rgb(245 158 11 / 5%); color: #f5d68c; font-size: 9px; line-height: 1.55; }
+.replace-mode-note { max-width: 720px; margin: -5px auto 12px; color: #88899a; text-align: center; font-size: 9px; line-height: 1.5; }
 .delete-annotation-button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 7px; margin-top: 3px; border: 1px solid rgb(248 113 113 / 15%); border-radius: 8px; background: rgb(127 29 29 / 8%); color: #fca5a5; font-size: 9px; }
 .delete-annotation-button:hover { border-color: rgb(248 113 113 / 30%); background: rgb(127 29 29 / 16%); }
 .exporting-label { display: inline-flex; align-items: center; gap: 7px; }
@@ -281,6 +294,10 @@ button { color: inherit; }
 .pdf-search-highlight-layer { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .pdf-search-highlight { position: absolute; border-radius: 2px; background: rgb(250 204 21 / 34%); box-shadow: 0 0 0 1px rgb(245 158 11 / 23%); }
 .pdf-search-highlight-active { background: rgb(251 146 60 / 54%); box-shadow: 0 0 0 1px rgb(249 115 22 / 74%),0 0 9px rgb(249 115 22 / 24%); }
+.existing-text-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.existing-text-target { position: absolute; overflow: hidden; border: 1px solid transparent; border-radius: 2px; padding: 0; background: transparent; color: transparent; font-size: 8px; line-height: 1; text-align: left; white-space: pre; cursor: text; pointer-events: auto; }
+.existing-text-target:hover,.existing-text-target-selected { border-color: rgb(139 92 246 / 75%); background: rgb(167 139 250 / 25%); box-shadow: 0 0 0 2px rgb(139 92 246 / 13%); }
+.existing-text-status { position: absolute; top: 10px; left: 50%; max-width: calc(100% - 20px); margin: 0; transform: translateX(-50%); border: 1px solid rgb(255 255 255 / 9%); border-radius: 7px; padding: 5px 8px; background: rgb(20 21 30 / 90%); color: #9b9cac; font-size: 8px; text-align: center; }
 @media (max-width: 900px) {
   .viewer-body-inspector { grid-template-columns: minmax(0,1fr); }
   .text-properties { order: 3; border-width: 1px 0 0; border-radius: 0; padding: 13px 15px; }

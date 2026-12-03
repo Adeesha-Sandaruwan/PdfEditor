@@ -16,6 +16,9 @@ import { downloadPdf } from "@/lib/pdf/download-pdf";
 import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
 import { usePdfSearch } from "./use-pdf-search";
 import type { PdfSearchMatch } from "@/lib/pdf/search";
+import type { PdfEditorTool } from "@/lib/pdf/types";
+import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
+import { createReplacementCover } from "@/lib/pdf/text-replacement";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -31,7 +34,7 @@ export function PdfWorkspace() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [tool, setTool] = useState<"select" | "text">("select");
+  const [tool, setTool] = useState<PdfEditorTool>("select");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState("");
@@ -179,6 +182,38 @@ export function PdfWorkspace() {
     setTool("select");
   };
 
+  const selectExistingText = useCallback((block: PdfTextBlock) => {
+    const existing = annotations.find((annotation) => annotation.sourceBlockId === block.id);
+    if (existing) {
+      setSelectedId(existing.id);
+      setTool("replace");
+      return;
+    }
+    if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_TEXT_ANNOTATIONS} text edits per document.`);
+      return;
+    }
+    const id = crypto.randomUUID();
+    add({
+      id,
+      pageIndex: block.pageIndex,
+      x: block.x,
+      y: block.y,
+      text: block.text,
+      fontFamily: block.fontFamily,
+      fontSize: Math.round(block.fontSize),
+      color: "#191724",
+      bold: block.bold,
+      italic: block.italic,
+      sourceText: block.text,
+      sourceBlockId: block.id,
+      coverBoxes: [createReplacementCover(block)],
+    });
+    setSelectedId(id);
+    setTool("replace");
+    setError("");
+  }, [add, annotations]);
+
   const deleteSelected = () => {
     if (!selectedId) return;
     remove(selectedId);
@@ -192,7 +227,9 @@ export function PdfWorkspace() {
     try {
       const bytes = await exportAnnotatedPdf(openPdf.file, annotations);
       downloadPdf(bytes, makeEditedFilename(openPdf.file.name));
-      setExportMessage("Your edited PDF is ready in your downloads.");
+      setExportMessage(annotations.some((annotation) => annotation.sourceText)
+        ? "Export ready. Covered source text remains recoverable; this is not secure redaction."
+        : "Your edited PDF is ready in your downloads.");
       window.setTimeout(() => setExportMessage(""), 5000);
     } catch (reason) {
       const detail = reason instanceof Error ? reason.message : "Unknown export error";
@@ -282,6 +319,7 @@ export function PdfWorkspace() {
                     onSearchIndex={indexDocument}
                     onSearchNavigate={navigateToSearchMatch}
                     onToggleSearch={toggleSearch}
+                    onSelectExistingText={selectExistingText}
                   />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}

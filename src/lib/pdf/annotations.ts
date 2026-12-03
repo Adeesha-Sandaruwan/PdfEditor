@@ -11,6 +11,18 @@ export type TextAnnotation = {
   color: string;
   bold: boolean;
   italic: boolean;
+  /** Source PDF area that this text visually covers during export. */
+  coverBoxes?: PdfCoverBox[];
+  sourceText?: string;
+  sourceBlockId?: string;
+};
+
+export type PdfCoverBox = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: string;
 };
 
 export const DEFAULT_TEXT_ANNOTATION: Omit<TextAnnotation, "id" | "pageIndex" | "x" | "y"> = {

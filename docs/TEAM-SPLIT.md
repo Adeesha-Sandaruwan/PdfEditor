@@ -23,7 +23,7 @@ Own user-facing guidance and independent quality work:
 - Run the documented browser/device scenarios and file reproducible issues with browser, sample type, steps, expected behavior, and actual behavior.
 - Review all privacy claims against actual network requests; never put a real user document in an issue or shared fixture.
 
-**First follow-up deliverable:** a concise QA report for search and text edit/export on desktop and one mobile browser, plus a list of novice-user friction points. Keep UI copy changes in their own small PR so the core PDF engine work can proceed in parallel.
+**First follow-up deliverable:** a concise QA report for search, existing-text replacement, and text edit/export on desktop and one mobile browser. Include plain-text, rotated, scanned, and vector-outline pages; confirm the UI explains unsupported cases and the replacement/recoverability warning. Add novice-user friction points. Keep UI copy changes in their own small PR so the core PDF engine work can proceed in parallel.
 
 ## Integration agreement
 

@@ -9,6 +9,8 @@ export type OpenPdf = {
 
 export type PdfPage = PDFPageProxy;
 
+export type PdfEditorTool = "select" | "text" | "replace";
+
 export function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB"];

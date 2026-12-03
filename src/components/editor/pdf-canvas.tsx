@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import type { PdfSearchMatch } from "@/lib/pdf/search";
+import type { PdfEditorTool } from "@/lib/pdf/types";
+import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { AnnotationLayer } from "./annotation-layer";
 import { PdfSearchHighlightLayer } from "./pdf-search-highlight-layer";
+import { ExistingTextLayer } from "./existing-text-layer";
 
 type PdfCanvasProps = {
   page: PDFPageProxy;
@@ -15,7 +18,7 @@ type PdfCanvasProps = {
   pageIndex?: number;
   annotations?: TextAnnotation[];
   selectedId?: string | null;
-  tool?: "select" | "text";
+  tool?: PdfEditorTool;
   onCreateText?: (x: number, y: number) => void;
   onSelectAnnotation?: (id: string) => void;
   onMoveAnnotation?: (id: string, x: number, y: number) => void;
@@ -23,9 +26,11 @@ type PdfCanvasProps = {
   onMoveEnd?: () => void;
   searchMatches?: PdfSearchMatch[];
   activeSearchMatchId?: string | null;
+  selectedSourceBlockId?: string | null;
+  onSelectExistingText?: (block: PdfTextBlock) => void;
 };
 
-export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd, searchMatches = [], activeSearchMatchId = null }: PdfCanvasProps) {
+export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
 
@@ -64,6 +69,7 @@ export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annota
         <canvas ref={canvasRef} role="img" aria-label={label} className="block h-auto max-w-full" />
       )}
       <PdfSearchHighlightLayer page={page} scale={scale} matches={searchMatches} activeMatchId={activeSearchMatchId} />
+      {onSelectExistingText && <ExistingTextLayer page={page} scale={scale} enabled={tool === "replace"} selectedBlockId={selectedSourceBlockId} onSelect={onSelectExistingText} />}
       {annotations.length > 0 || tool === "text" ? (
         <AnnotationLayer
           page={page}

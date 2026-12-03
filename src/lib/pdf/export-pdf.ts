@@ -25,6 +25,15 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
 
   for (const annotation of annotations) {
     const page = pdfDocument.getPage(annotation.pageIndex);
+    for (const cover of annotation.coverBoxes ?? []) {
+      page.drawRectangle({
+        x: cover.x,
+        y: cover.y,
+        width: cover.width,
+        height: cover.height,
+        color: rgb(...colorFromHex(cover.color)),
+      });
+    }
     const angle = page.getRotation().angle;
     const maxWidth = availableTextWidth(page.getWidth(), page.getHeight(), annotation.x, annotation.y, angle);
     const style = annotation.bold && annotation.italic ? "BoldItalic" : annotation.bold ? "Bold" : annotation.italic ? "Italic" : "Regular";
