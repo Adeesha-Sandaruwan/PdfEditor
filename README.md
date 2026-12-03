@@ -20,13 +20,14 @@ Open http://localhost:3000. Use **Open PDF** or drag a PDF onto the page. The ap
 - Zoom the current page
 - Search existing PDF text with Ctrl/⌘+F, page snippets, result navigation, and on-page highlights (up to 500 matches)
 - Add searchable text overlays to any page
+- Select a simple existing text line and visually replace it with editable text; adjust the cover color and replacement style
 - Select, move, edit, resize, recolor, and delete added text; choose Helvetica, Times Roman, or Courier with bold/italic styles
 - Undo and redo text edits
 - Export a new PDF while preserving the source page content
 - Download the original file when no edits are present
 - Responsive desktop and mobile workspace
 
-Search works on text already present in the PDF. Image-only scans need OCR, which is not implemented yet. Added text uses an embedded standard Helvetica font. Editing original PDF text objects, page reordering, merge, and editable project save are not implemented yet. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library.
+Search and replacement selection work on text already present in the PDF. Image-only scans, rotated text, and text converted to vector shapes are not selectable; OCR is not implemented yet. Existing-text replacement draws a cover and new text over the page; the original text object remains underneath and can be recovered, so this is not secure redaction. Font, spacing, and original ink color are approximated. Added text uses an embedded standard Helvetica font. True in-place PDF text-object editing, page reordering, merge, and editable project save are not implemented yet. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library.
 
 ## Product planning
 
