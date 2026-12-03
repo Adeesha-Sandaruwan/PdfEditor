@@ -58,7 +58,7 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
           <button
             key={block.id}
             type="button"
-            className={`existing-text-target ${selectedBlockId === block.id ? "existing-text-target-selected" : ""}`}
+            className={`focus-ring existing-text-target ${selectedBlockId === block.id ? "existing-text-target-selected" : ""}`}
             aria-label={`Select existing text to replace: ${block.text}`}
             title="Click to select and replace this text"
             onClick={(event) => { event.stopPropagation(); onSelect(block); }}
