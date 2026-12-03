@@ -15,6 +15,7 @@ type TextPropertiesPanelProps = {
 
 export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, onEditStart, onEditEnd }: TextPropertiesPanelProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const maxTextLength = annotation.sourceText ? 10000 : 280;
   useEffect(() => {
     textareaRef.current?.focus({ preventScroll: true });
     textareaRef.current?.select();
@@ -31,7 +32,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         ref={textareaRef}
         id="annotation-copy"
         value={annotation.text}
-        maxLength={280}
+        maxLength={maxTextLength}
         rows={4}
         onFocus={onEditStart}
         onChange={(event) => onChange({ text: event.target.value })}
@@ -39,7 +40,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         className="property-textarea focus-ring"
         placeholder="Type your text…"
       />
-      <div className="flex justify-between text-[9px] text-slate-600"><span>{annotation.sourceText ? "Replacement text" : "New text overlay"}</span><span>{annotation.text.length}/280</span></div>
+      <div className="flex justify-between text-[9px] text-slate-600"><span>{annotation.sourceText ? "Replacement text" : "New text overlay"}</span><span>{annotation.text.length}/{maxTextLength}</span></div>
 
       {annotation.sourceText && <div className="source-text-preview"><span>Original text</span><p>{annotation.sourceText}</p></div>}
       {annotation.sourceText && <p className="property-note">The replacement approximates the source style. Font, spacing, and ink color may differ; review the page before exporting.</p>}
