@@ -97,7 +97,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
           <input id="annotation-cover-color" type="color" value={annotation.coverBoxes?.[0]?.color ?? "#ffffff"} onFocus={onEditStart} onChange={(event) => onChange({ coverBoxes: annotation.coverBoxes?.map((box) => ({ ...box, color: event.target.value })) })} onBlur={onEditEnd} className="property-color focus-ring" />
           <span className="property-value uppercase">Match the page</span>
         </div>
-        <p className="property-note">The original remains underneath this cover and can still be recovered from the PDF.</p>
+        <p className="replacement-warning" role="note">Visual replacement only. The original words remain inside the PDF and can still be recovered. Do not use this for secure redaction.</p>
       </>}
       <button onClick={onDelete} className="focus-ring delete-annotation-button"><Trash2 size={14} /> Delete text</button>
     </aside>
