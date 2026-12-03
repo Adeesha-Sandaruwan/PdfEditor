@@ -60,7 +60,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} onSelect={onPageChange} />
         <div className="pdf-stage custom-scrollbar">
           <div className="pdf-stage-note"><span className={`h-1.5 w-1.5 rounded-full ${tool === "replace" ? "bg-violet-300" : "bg-emerald-300"}`} /> {tool === "replace" ? "Click selectable text to replace it" : "Private preview"} <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
-          {tool === "replace" && <p className="replace-mode-note" role="status">Scanned pages, rotated pages, and text converted to shapes cannot be selected yet. OCR is not included.</p>}
+          {tool === "replace" && <p className="replace-mode-note" role="status">Scanned pages, rotated or vertical text, and text converted to shapes cannot be selected yet. OCR is not included.</p>}
           <AnimatePresence mode="wait">
             {page ? (
               <motion.div key={activePage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .16 }}>

@@ -27,7 +27,7 @@ Open http://localhost:3000. Use **Open PDF** or drag a PDF onto the page. The ap
 - Download the original file when no edits are present
 - Responsive desktop and mobile workspace
 
-Search and replacement selection work on text already present in the PDF. Image-only scans, rotated pages/text, and text converted to vector shapes are not selectable; OCR is not implemented yet. Existing-text replacement draws a cover and new text over the page; the original text object remains underneath and can be recovered, so this is not secure redaction. Font, spacing, and original ink color are approximated. Added text uses an embedded standard Helvetica font. True in-place PDF text-object editing, page reordering, merge, and editable project save are not implemented yet. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library.
+Search and replacement selection work on text already present in the PDF. Image-only scans, rotated pages, vertical text, and text converted to vector shapes are not selectable; OCR is not implemented yet. Existing-text replacement draws a cover and new text over the page; the original text object remains underneath and can be recovered, so this is not secure redaction. Font, spacing, and original ink color are approximated. Added text uses an embedded standard Helvetica font. True in-place PDF text-object editing, page reordering, merge, and editable project save are not implemented yet. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library.
 
 ## Product planning
 
