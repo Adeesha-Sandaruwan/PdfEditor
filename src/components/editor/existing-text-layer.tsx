@@ -13,7 +13,7 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
   onSelect: (block: PdfTextBlock) => void;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
-  const [blocksState, setBlocksState] = useState<{ page: PDFPageProxy; blocks: PdfTextBlock[] } | null>(null);
+  const [blocksState, setBlocksState] = useState<{ page: PDFPageProxy; blocks: PdfTextBlock[]; unavailableReason: string } | null>(null);
   const [layerSize, setLayerSize] = useState<{ width: number; height: number } | null>(null);
   const viewport = page.getViewport({ scale });
   const blocks = blocksState?.page === page ? blocksState.blocks : [];
@@ -21,12 +21,12 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
   const scaleY = layerSize ? layerSize.height / viewport.height : 1;
 
   useEffect(() => {
-    if (!enabled || blocksState?.page === page) return;
+    if (!enabled || page.rotate % 360 !== 0 || blocksState?.page === page) return;
     let active = true;
     void extractEditableTextBlocks(page, page.pageNumber - 1).then((nextBlocks) => {
-      if (active) setBlocksState({ page, blocks: nextBlocks });
+      if (active) setBlocksState({ page, blocks: nextBlocks, unavailableReason: "" });
     }).catch(() => {
-      if (active) setBlocksState({ page, blocks: [] });
+      if (active) setBlocksState({ page, blocks: [], unavailableReason: "Text could not be read on this page." });
     });
     return () => { active = false; };
   }, [enabled, page, blocksState?.page]);
@@ -46,7 +46,7 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
 
   return (
     <div ref={layerRef} className="existing-text-layer" aria-label="Selectable text in PDF">
-      {blocks.length === 0 && <p className="existing-text-status" role="status">{blocksState?.page === page ? "No editable text was found on this page." : "Preparing selectable text…"}</p>}
+      {blocks.length === 0 && <p className="existing-text-status" role="status">{page.rotate % 360 !== 0 ? "Rotated pages cannot be replaced safely yet." : blocksState?.page === page ? blocksState.unavailableReason || "No editable text was found on this page." : "Preparing selectable text…"}</p>}
       {blocks.map((block) => {
         const first = viewport.convertToViewportPoint(block.x, block.y + block.height * .8);
         const second = viewport.convertToViewportPoint(block.x + block.width, block.y - block.height * .25);
