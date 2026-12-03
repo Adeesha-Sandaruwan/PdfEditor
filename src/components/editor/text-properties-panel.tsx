@@ -94,7 +94,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         <label className="property-label" htmlFor="annotation-cover-color">Cover color</label>
         <div className="color-property-row">
           <span className="color-preview" style={{ backgroundColor: annotation.coverBoxes?.[0]?.color ?? "#ffffff" }} />
-          <input id="annotation-cover-color" type="color" value={annotation.coverBoxes?.[0]?.color ?? "#ffffff"} onChange={(event) => onChange({ coverBoxes: annotation.coverBoxes?.map((box) => ({ ...box, color: event.target.value })) })} className="property-color focus-ring" />
+          <input id="annotation-cover-color" type="color" value={annotation.coverBoxes?.[0]?.color ?? "#ffffff"} onFocus={onEditStart} onChange={(event) => onChange({ coverBoxes: annotation.coverBoxes?.map((box) => ({ ...box, color: event.target.value })) })} onBlur={onEditEnd} className="property-color focus-ring" />
           <span className="property-value uppercase">Match the page</span>
         </div>
         <p className="property-note">The original remains underneath this cover and can still be recovered from the PDF.</p>
