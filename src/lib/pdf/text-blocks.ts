@@ -25,6 +25,7 @@ type StyledItem = PdfTextItem & {
   baseline: number;
   x: number;
   angle: number;
+  vertical: boolean;
 };
 
 function fontFamilyFromName(name: string): PdfTextBlock["fontFamily"] {
@@ -40,6 +41,7 @@ function normalizeText(item: PdfTextItem, sourceIndex: number, styles: Record<st
   const family = fontFamilyFromName(fontFamilyName);
   const fontSize = Math.max(6, Math.min(72, Math.hypot(item.transform[0], item.transform[1]) || item.height));
   const angle = Math.atan2(item.transform[1], item.transform[0]);
+  const vertical = Boolean(style && typeof style === "object" && "vertical" in style && style.vertical === true);
   return {
     ...item,
     sourceIndex,
@@ -51,6 +53,7 @@ function normalizeText(item: PdfTextItem, sourceIndex: number, styles: Record<st
     baseline: item.transform[5],
     x: item.transform[4],
     angle,
+    vertical,
   };
 }
 
@@ -59,7 +62,7 @@ export async function extractEditableTextBlocks(page: PDFPageProxy, pageIndex: n
   const items = content.items
     .map((item, sourceIndex) => isPdfTextItem(item) ? normalizeText(item, sourceIndex, content.styles) : null)
     .filter((item): item is StyledItem => Boolean(item?.str.trim()))
-    .filter((item) => Math.abs(item.angle) < 0.02 && Math.abs(item.transform[2]) < 0.02);
+    .filter((item) => Math.abs(item.angle) < 0.02 && !item.vertical);
 
   const rows: StyledItem[][] = [];
   for (const item of [...items].sort((a, b) => b.baseline - a.baseline || a.x - b.x)) {
