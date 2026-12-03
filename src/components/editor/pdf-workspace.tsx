@@ -227,7 +227,9 @@ export function PdfWorkspace() {
     try {
       const bytes = await exportAnnotatedPdf(openPdf.file, annotations);
       downloadPdf(bytes, makeEditedFilename(openPdf.file.name));
-      setExportMessage("Your edited PDF is ready in your downloads.");
+      setExportMessage(annotations.some((annotation) => annotation.sourceText)
+        ? "Export ready. Covered source text remains recoverable; this is not secure redaction."
+        : "Your edited PDF is ready in your downloads.");
       window.setTimeout(() => setExportMessage(""), 5000);
     } catch (reason) {
       const detail = reason instanceof Error ? reason.message : "Unknown export error";
