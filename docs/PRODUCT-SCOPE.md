@@ -7,6 +7,7 @@ This document separates the working preview from the product we want to earn the
 - Open a local PDF, render it with PDF.js, and navigate pages.
 - Search text that already exists in a PDF, with snippets, page navigation, and on-page highlights. Search extraction stays in browser memory.
 - Add searchable text overlays, move/style/delete them, undo/redo, and export an edited copy.
+- Select simple horizontal text runs and visually replace them with a cover plus searchable replacement text. The source object remains recoverable; this is not secure redaction.
 - Responsive desktop/mobile workspace.
 
 ## Product capabilities to build toward
