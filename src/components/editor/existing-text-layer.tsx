@@ -41,10 +41,11 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
     return () => observer.disconnect();
   }, [page, scale]);
 
-  if (!enabled || !blocks.length) return null;
+  if (!enabled) return null;
 
   return (
     <div ref={layerRef} className="existing-text-layer" aria-label="Selectable text in PDF">
+      {blocks.length === 0 && <p className="existing-text-status" role="status">{blocksState?.page === page ? "No editable text was found on this page." : "Preparing selectable text…"}</p>}
       {blocks.map((block) => {
         const first = viewport.convertToViewportPoint(block.x, block.y + block.height * .8);
         const second = viewport.convertToViewportPoint(block.x + block.width, block.y - block.height * .25);
