@@ -16,6 +16,7 @@ import { downloadPdf } from "@/lib/pdf/download-pdf";
 import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
 import { usePdfSearch } from "./use-pdf-search";
 import type { PdfSearchMatch } from "@/lib/pdf/search";
+import type { PdfEditorTool } from "@/lib/pdf/types";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -31,7 +32,7 @@ export function PdfWorkspace() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [tool, setTool] = useState<"select" | "text">("select");
+  const [tool, setTool] = useState<PdfEditorTool>("select");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState("");

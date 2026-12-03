@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import type { PdfSearchMatch } from "@/lib/pdf/search";
+import type { PdfEditorTool } from "@/lib/pdf/types";
 import { AnnotationLayer } from "./annotation-layer";
 import { PdfSearchHighlightLayer } from "./pdf-search-highlight-layer";
 
@@ -15,7 +16,7 @@ type PdfCanvasProps = {
   pageIndex?: number;
   annotations?: TextAnnotation[];
   selectedId?: string | null;
-  tool?: "select" | "text";
+  tool?: PdfEditorTool;
   onCreateText?: (x: number, y: number) => void;
   onSelectAnnotation?: (id: string) => void;
   onMoveAnnotation?: (id: string, x: number, y: number) => void;

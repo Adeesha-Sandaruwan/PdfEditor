@@ -9,6 +9,7 @@ import { ViewerToolbar } from "./viewer-toolbar";
 import { TextPropertiesPanel } from "./text-properties-panel";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import type { PdfSearchMatch, PdfSearchProgress } from "@/lib/pdf/search";
+import type { PdfEditorTool } from "@/lib/pdf/types";
 import { PdfSearchPanel } from "./pdf-search-panel";
 
 type PdfViewerProps = {
@@ -17,14 +18,14 @@ type PdfViewerProps = {
   pageCount: number;
   activePage: number;
   zoom: number;
-  tool: "select" | "text";
+  tool: PdfEditorTool;
   annotations: TextAnnotation[];
   selectedAnnotation: TextAnnotation | null;
   canUndo: boolean;
   canRedo: boolean;
   onPageChange: (page: number) => void;
   onZoomChange: (zoom: number) => void;
-  onToolChange: (tool: "select" | "text") => void;
+  onToolChange: (tool: PdfEditorTool) => void;
   onUndo: () => void;
   onRedo: () => void;
   onCreateText: (x: number, y: number) => void;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
+import type { PdfEditorTool } from "@/lib/pdf/types";
 
 type AnnotationLayerProps = {
   page: PDFPageProxy;
@@ -10,7 +11,7 @@ type AnnotationLayerProps = {
   pageIndex: number;
   annotations: TextAnnotation[];
   selectedId: string | null;
-  tool: "select" | "text";
+  tool: PdfEditorTool;
   onCreate: (x: number, y: number) => void;
   onSelect: (id: string) => void;
   onMove: (id: string, x: number, y: number) => void;
