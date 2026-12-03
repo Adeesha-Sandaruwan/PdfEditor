@@ -281,6 +281,9 @@ button { color: inherit; }
 .pdf-search-highlight-layer { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .pdf-search-highlight { position: absolute; border-radius: 2px; background: rgb(250 204 21 / 34%); box-shadow: 0 0 0 1px rgb(245 158 11 / 23%); }
 .pdf-search-highlight-active { background: rgb(251 146 60 / 54%); box-shadow: 0 0 0 1px rgb(249 115 22 / 74%),0 0 9px rgb(249 115 22 / 24%); }
+.existing-text-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.existing-text-target { position: absolute; overflow: hidden; border: 1px solid transparent; border-radius: 2px; padding: 0; background: transparent; color: transparent; font-size: 8px; line-height: 1; text-align: left; white-space: pre; cursor: text; pointer-events: auto; }
+.existing-text-target:hover,.existing-text-target-selected { border-color: rgb(139 92 246 / 75%); background: rgb(167 139 250 / 25%); box-shadow: 0 0 0 2px rgb(139 92 246 / 13%); }
 @media (max-width: 900px) {
   .viewer-body-inspector { grid-template-columns: minmax(0,1fr); }
   .text-properties { order: 3; border-width: 1px 0 0; border-radius: 0; padding: 13px 15px; }
