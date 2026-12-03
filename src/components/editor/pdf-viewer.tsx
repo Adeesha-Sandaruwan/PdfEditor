@@ -10,6 +10,7 @@ import { TextPropertiesPanel } from "./text-properties-panel";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import type { PdfSearchMatch, PdfSearchProgress } from "@/lib/pdf/search";
 import type { PdfEditorTool } from "@/lib/pdf/types";
+import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { PdfSearchPanel } from "./pdf-search-panel";
 
 type PdfViewerProps = {
@@ -47,9 +48,10 @@ type PdfViewerProps = {
   onSearchIndex: () => void;
   onSearchNavigate: (match: PdfSearchMatch) => void;
   onToggleSearch: () => void;
+  onSelectExistingText: (block: PdfTextBlock) => void;
 };
 
-export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch }: PdfViewerProps) {
+export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText }: PdfViewerProps) {
   return (
     <div className="viewer-shell glass-panel">
       <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} />
@@ -57,7 +59,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
       <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} onSelect={onPageChange} />
         <div className="pdf-stage custom-scrollbar">
-          <div className="pdf-stage-note"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> Private preview <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
+          <div className="pdf-stage-note"><span className={`h-1.5 w-1.5 rounded-full ${tool === "replace" ? "bg-violet-300" : "bg-emerald-300"}`} /> {tool === "replace" ? "Click selectable text to replace it" : "Private preview"} <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
           <AnimatePresence mode="wait">
             {page ? (
               <motion.div key={activePage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .16 }}>
@@ -76,6 +78,8 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
                   onMoveEnd={onEditEnd}
                   searchMatches={searchMatches}
                   activeSearchMatchId={activeSearchMatchId}
+                  selectedSourceBlockId={selectedAnnotation?.sourceBlockId ?? null}
+                  onSelectExistingText={onSelectExistingText}
                 />
               </motion.div>
             ) : <div className="pdf-loading"><span className="loading-ring" /><span>Preparing page…</span></div>}
