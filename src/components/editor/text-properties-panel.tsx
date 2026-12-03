@@ -6,7 +6,7 @@ import type { TextAnnotation } from "@/lib/pdf/annotations";
 
 type TextPropertiesPanelProps = {
   annotation: TextAnnotation;
-  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic">>) => void;
+  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "coverBoxes">>) => void;
   onDelete: () => void;
   onClose: () => void;
   onEditStart: () => void;
@@ -23,7 +23,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
   return (
     <aside className="text-properties glass-panel" aria-label="Text properties">
       <div className="properties-header">
-        <div className="flex items-center gap-2"><span className="properties-icon"><CaseSensitive size={16} /></span><div><p className="text-[11px] font-semibold text-slate-200">Text properties</p><p className="mt-0.5 text-[9px] text-slate-500">Page {annotation.pageIndex + 1}</p></div></div>
+        <div className="flex items-center gap-2"><span className="properties-icon"><CaseSensitive size={16} /></span><div><p className="text-[11px] font-semibold text-slate-200">{annotation.sourceText ? "Replace existing text" : "Text properties"}</p><p className="mt-0.5 text-[9px] text-slate-500">Page {annotation.pageIndex + 1}</p></div></div>
         <button onClick={onClose} className="focus-ring properties-close" aria-label="Close properties"><X size={15} /></button>
       </div>
       <label className="property-label" htmlFor="annotation-copy">Text</label>
@@ -39,7 +39,9 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         className="property-textarea focus-ring"
         placeholder="Type your text…"
       />
-      <div className="flex justify-between text-[9px] text-slate-600"><span>New text overlay</span><span>{annotation.text.length}/280</span></div>
+      <div className="flex justify-between text-[9px] text-slate-600"><span>{annotation.sourceText ? "Replacement text" : "New text overlay"}</span><span>{annotation.text.length}/280</span></div>
+
+      {annotation.sourceText && <div className="source-text-preview"><span>Original text</span><p>{annotation.sourceText}</p></div>}
 
       <div className="property-divider" />
       <label className="property-label" htmlFor="annotation-font">Font family</label>
@@ -86,7 +88,17 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
       </div>
 
       <div className="property-divider" />
-      <p className="property-note">This adds searchable text over the page. It does not change existing PDF text.</p>
+      <p className="property-note">{annotation.sourceText ? "The source text is visually covered and replacement text is added over it." : "This adds searchable text over the page without changing existing PDF text."}</p>
+      {annotation.sourceText && <>
+        <div className="property-divider" />
+        <label className="property-label" htmlFor="annotation-cover-color">Cover color</label>
+        <div className="color-property-row">
+          <span className="color-preview" style={{ backgroundColor: annotation.coverBoxes?.[0]?.color ?? "#ffffff" }} />
+          <input id="annotation-cover-color" type="color" value={annotation.coverBoxes?.[0]?.color ?? "#ffffff"} onChange={(event) => onChange({ coverBoxes: annotation.coverBoxes?.map((box) => ({ ...box, color: event.target.value })) })} className="property-color focus-ring" />
+          <span className="property-value uppercase">Match the page</span>
+        </div>
+        <p className="property-note">The original remains underneath this cover and can still be recovered from the PDF.</p>
+      </>}
       <button onClick={onDelete} className="focus-ring delete-annotation-button"><Trash2 size={14} /> Delete text</button>
     </aside>
   );
