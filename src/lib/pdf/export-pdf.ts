@@ -43,6 +43,10 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       page.drawEllipse({ x: annotation.x + (annotation.width ?? 120) / 2, y: annotation.y + (annotation.height ?? 56) / 2, xScale: (annotation.width ?? 120) / 2, yScale: (annotation.height ?? 56) / 2, color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), opacity: annotation.opacity ?? .25, borderColor: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), borderWidth: 1.5 });
       continue;
     }
+    if (kind === "line") {
+      page.drawLine({ start: { x: annotation.x, y: annotation.y }, end: { x: annotation.x + (annotation.width ?? 120), y: annotation.y }, thickness: Math.max(1, annotation.height ?? 2), color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), opacity: annotation.opacity ?? 1 });
+      continue;
+    }
     if (kind === "image" && annotation.imageDataUrl) {
       const [header, encoded] = annotation.imageDataUrl.split(",");
       const imageBytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
@@ -53,6 +57,9 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
     if (kind === "link" && annotation.linkUrl) {
       const width = annotation.width ?? 150;
       const height = annotation.height ?? 32;
+      page.drawRectangle({ x: annotation.x, y: annotation.y, width, height, borderColor: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), borderWidth: 1, opacity: .08 });
+      const linkFont = await pdfDocument.embedFont(StandardFonts.Helvetica);
+      page.drawText("Link", { x: annotation.x + 6, y: annotation.y + Math.max(6, (height - 8) / 2), font: linkFont, size: 8, color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")) });
       const link = pdfDocument.context.obj({
         Type: PDFName.of("Annot"),
         Subtype: PDFName.of("Link"),
