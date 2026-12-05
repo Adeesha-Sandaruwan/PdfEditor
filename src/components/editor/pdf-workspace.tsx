@@ -19,6 +19,8 @@ import type { PdfSearchMatch } from "@/lib/pdf/search";
 import type { PdfEditorTool } from "@/lib/pdf/types";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { createReplacementCover } from "@/lib/pdf/text-replacement";
+import { usePageHistory } from "./use-page-history";
+import { deletePdfPage, duplicatePdfPage, extractPdfPage, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, type PageActionResult } from "@/lib/pdf/page-operations";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -42,7 +44,11 @@ export function PdfWorkspace() {
   const [searchMatches, setSearchMatches] = useState<PdfSearchMatch[]>([]);
   const [activeSearchMatchId, setActiveSearchMatchId] = useState<string | null>(null);
   const { progress: searchProgress, isIndexing: isSearchIndexing, error: searchError, indexDocument, search, isIndexed: isSearchIndexed } = usePdfSearch(openPdf?.document ?? null);
-  const { annotations, canUndo, canRedo, add, update, remove, begin, end, undo, redo, reset } = useTextAnnotations();
+  const { annotations, canUndo: canUndoText, canRedo: canRedoText, add, update, remove, begin, end, undo, redo, reset, load: loadAnnotations } = useTextAnnotations();
+  const { canUndo: canUndoPage, canRedo: canRedoPage, record: recordPageHistory, undo: undoPageHistory, redo: redoPageHistory, clear: clearPageHistory } = usePageHistory();
+  const [isPageProcessing, setIsPageProcessing] = useState(false);
+  const canUndo = canUndoText || canUndoPage;
+  const canRedo = canRedoText || canRedoPage;
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
 
   const openFile = useCallback(async (file: File) => {
@@ -66,13 +72,14 @@ export function PdfWorkspace() {
       setSearchMatches([]);
       setActiveSearchMatchId(null);
       reset();
+      clearPageHistory();
       setExportMessage("");
     } catch (reason) {
       setError(reason instanceof PdfOpenError ? reason.message : "Something went wrong while opening this PDF.");
     } finally {
       setIsLoading(false);
     }
-  }, [annotations.length, openPdf, reset]);
+  }, [annotations.length, clearPageHistory, openPdf, reset]);
 
   useEffect(() => {
     let current = true;
@@ -84,6 +91,31 @@ export function PdfWorkspace() {
     });
     return () => { current = false; };
   }, [openPdf, activePage]);
+
+  const restorePageSnapshot = useCallback(async (snapshot: { file: File; annotations: typeof annotations }, direction: "undo" | "redo") => {
+    const document = await loadPdf(snapshot.file);
+    if (openPdf) await openPdf.document.cleanup();
+    setOpenPdf({ file: snapshot.file, document, pageCount: document.numPages, openedAt: Date.now() });
+    loadAnnotations(snapshot.annotations);
+    setActivePage((current) => Math.min(current, document.numPages));
+    setSelectedId(null);
+    setTool("select");
+    setExportMessage(`Page changes ${direction === "undo" ? "undone" : "redone"}.`);
+  }, [loadAnnotations, openPdf]);
+
+  const handleUndo = useCallback(() => {
+    if (canUndoText) { undo(); return; }
+    if (!openPdf) return;
+    const snapshot = undoPageHistory({ file: openPdf.file, annotations });
+    if (snapshot) void restorePageSnapshot(snapshot, "undo").catch(() => setError("The previous page state could not be restored."));
+  }, [annotations, canUndoText, openPdf, restorePageSnapshot, undo, undoPageHistory]);
+
+  const handleRedo = useCallback(() => {
+    if (canRedoText) { redo(); return; }
+    if (!openPdf) return;
+    const snapshot = redoPageHistory({ file: openPdf.file, annotations });
+    if (snapshot) void restorePageSnapshot(snapshot, "redo").catch(() => setError("The next page state could not be restored."));
+  }, [annotations, canRedoText, openPdf, redo, redoPageHistory, restorePageSnapshot]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -106,12 +138,12 @@ export function PdfWorkspace() {
       const isEditingText = target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
       if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
+        if (event.shiftKey) handleRedo();
+        else handleUndo();
       }
       if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
         event.preventDefault();
-        redo();
+        handleRedo();
       }
       if (!isEditingText && selectedId && (event.key === "Delete" || event.key === "Backspace")) {
         event.preventDefault();
@@ -121,7 +153,7 @@ export function PdfWorkspace() {
     };
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [redo, remove, selectedId, undo]);
+  }, [handleRedo, handleUndo, remove, selectedId]);
 
   const closeDocument = useCallback(() => {
     if (annotations.length > 0 && !window.confirm("Close this PDF and clear its text edits from the workspace?")) return;
@@ -156,6 +188,54 @@ export function PdfWorkspace() {
     setActivePage(pageNumber);
     setSelectedId(null);
     setTool("select");
+  };
+
+  const applyPageOperation = useCallback(async (operation: () => Promise<PageActionResult>, nextActivePage?: number) => {
+    if (!openPdf || isPageProcessing) return;
+    setIsPageProcessing(true);
+    setError("");
+    try {
+      const result = await operation();
+      const document = await loadPdf(result.file);
+      const nextAnnotations = remapAnnotationsForPageAction(annotations, result.pageMap);
+      recordPageHistory({ file: openPdf.file, annotations });
+      loadAnnotations(nextAnnotations);
+      await openPdf.document.cleanup();
+      setOpenPdf({ file: result.file, document, pageCount: document.numPages, openedAt: Date.now() });
+      setActivePage(Math.min(nextActivePage ?? activePage, document.numPages));
+      setSelectedId(null);
+      setTool("select");
+      setExportMessage("Page changes are applied. Download the PDF or save a project to keep them.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The page change could not be applied.");
+    } finally {
+      setIsPageProcessing(false);
+    }
+  }, [activePage, annotations, isPageProcessing, loadAnnotations, openPdf, recordPageHistory]);
+
+  const reorderPages = (from: number, to: number) => {
+    if (!openPdf || from < 1 || to < 1 || from > openPdf.pageCount || to > openPdf.pageCount) return;
+    const order = Array.from({ length: openPdf.pageCount }, (_, index) => index);
+    const [moved] = order.splice(from - 1, 1);
+    order.splice(to - 1, 0, moved);
+    const newActive = activePage === from ? to : activePage > Math.min(from, to) && activePage <= Math.max(from, to) ? activePage + (from < to ? -1 : 1) : activePage;
+    void applyPageOperation(() => reorderPdfPages(openPdf.file, order), newActive);
+  };
+
+  const rotatePage = (pageNumber: number) => openPdf && void applyPageOperation(() => rotatePdfPage(openPdf.file, pageNumber - 1));
+  const duplicatePage = (pageNumber: number) => openPdf && void applyPageOperation(() => duplicatePdfPage(openPdf.file, pageNumber - 1), pageNumber + 1);
+  const deletePage = (pageNumber: number) => {
+    if (!openPdf || !window.confirm(`Delete page ${pageNumber}? This can be undone.`)) return;
+    const nextActive = activePage > pageNumber ? activePage - 1 : Math.min(activePage, openPdf.pageCount - 1);
+    void applyPageOperation(() => deletePdfPage(openPdf.file, pageNumber - 1), nextActive);
+  };
+  const insertBlankPage = (position: number) => openPdf && void applyPageOperation(() => insertBlankPdfPage(openPdf.file, position), position + 1);
+  const extractPage = async (pageNumber: number) => {
+    if (!openPdf) return;
+    try {
+      const extracted = await extractPdfPage(openPdf.file, pageNumber - 1);
+      downloadPdf(new Uint8Array(await extracted.arrayBuffer()), extracted.name);
+    } catch { setError("The selected page could not be extracted."); }
   };
 
   const handleSearch = useCallback((query: string) => {
@@ -298,8 +378,8 @@ export function PdfWorkspace() {
                     onPageChange={changePage}
                     onZoomChange={setZoom}
                     onToolChange={setTool}
-                    onUndo={undo}
-                    onRedo={redo}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
                     onCreateText={createText}
                     onSelectAnnotation={setSelectedId}
                     onMoveAnnotation={(id, x, y) => update(id, { x, y })}
@@ -320,6 +400,12 @@ export function PdfWorkspace() {
                     onSearchNavigate={navigateToSearchMatch}
                     onToggleSearch={toggleSearch}
                     onSelectExistingText={selectExistingText}
+                    onReorderPages={reorderPages}
+                    onRotatePage={rotatePage}
+                    onDuplicatePage={duplicatePage}
+                    onDeletePage={deletePage}
+                    onExtractPage={extractPage}
+                    onInsertBlankPage={insertBlankPage}
                   />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
