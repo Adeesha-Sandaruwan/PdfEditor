@@ -21,7 +21,10 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
   const { PDFDocument, StandardFonts, rgb, degrees, PDFName, PDFString } = await import("pdf-lib");
   const sourceBytes = new Uint8Array(await file.arrayBuffer());
   const pdfDocument = await PDFDocument.load(sourceBytes, { updateMetadata: false });
+  const fontkit = (await import("@pdf-lib/fontkit")).default;
+  pdfDocument.registerFontkit(fontkit);
   const fonts = new Map<string, Awaited<ReturnType<typeof pdfDocument.embedFont>>>();
+  let unicodeFont: Awaited<ReturnType<typeof pdfDocument.embedFont>> | null = null;
 
   for (const annotation of annotations) {
     const page = pdfDocument.getPage(annotation.pageIndex);
@@ -83,6 +86,17 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
     if (!font) {
       font = await pdfDocument.embedFont(standardFont);
       fonts.set(fontKey, font);
+    }
+    try {
+      font.encodeText(annotation.text);
+    } catch {
+      if (!unicodeFont) {
+        const fontResponse = await fetch("/NotoSans.ttf");
+        if (!fontResponse.ok) throw new Error("A Unicode font could not be loaded. Download the text with a supported standard font or try again online.");
+        unicodeFont = await pdfDocument.embedFont(new Uint8Array(await fontResponse.arrayBuffer()), { subset: true });
+      }
+      font = unicodeFont;
+      font.encodeText(annotation.text);
     }
     page.drawText(annotation.text, {
       x: annotation.x,
