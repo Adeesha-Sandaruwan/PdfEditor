@@ -49,7 +49,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
   }, [page, scale]);
 
   const placeText = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget || tool !== "text") return;
+    if (event.target !== event.currentTarget || !["text", "rectangle", "ellipse", "line", "highlight", "link"].includes(tool)) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const viewX = (event.clientX - rect.left) * (viewport.width / rect.width);
     const viewY = (event.clientY - rect.top) * (viewport.height / rect.height);
@@ -85,7 +85,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
   };
 
   return (
-    <div ref={layerRef} className={`annotation-layer ${tool === "text" ? "annotation-layer-text" : ""}`} onClick={placeText} aria-label="PDF text annotations">
+    <div ref={layerRef} className={`annotation-layer ${tool !== "select" && tool !== "replace" ? "annotation-layer-text" : ""}`} onClick={placeText} aria-label="PDF text annotations">
       {pageAnnotations.flatMap((annotation) => (annotation.coverBoxes ?? []).map((cover, index) => {
         const first = viewport.convertToViewportPoint(cover.x, cover.y + cover.height);
         const second = viewport.convertToViewportPoint(cover.x + cover.width, cover.y);
@@ -93,11 +93,15 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
       }))}
       {pageAnnotations.map((annotation) => {
         const [viewX, viewY] = viewport.convertToViewportPoint(annotation.x, annotation.y);
+        const kind = annotation.kind ?? "text";
+        const isText = kind === "text";
+        const shapeWidth = (annotation.width ?? 120) * scale * scaleX;
+        const shapeHeight = (annotation.height ?? 56) * scale * scaleY;
         return (
           <button
             key={annotation.id}
             type="button"
-            aria-label={`Text: ${annotation.text || "empty"}. Drag to move.`}
+            aria-label={`${kind === "text" ? "Text" : kind}: ${annotation.text || "empty"}. Drag to move.`}
             aria-pressed={selectedId === annotation.id}
             onPointerDown={(event) => startDrag(event, annotation)}
             onPointerMove={move}
@@ -106,16 +110,18 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
             className={`annotation-text ${selectedId === annotation.id ? "annotation-text-selected" : ""}`}
             style={{
               left: `${viewX * scaleX}px`,
-              top: `${(viewY - annotation.fontSize * scale * 0.88) * scaleY}px`,
+              top: `${(viewY - (isText ? annotation.fontSize * scale * 0.88 : (annotation.height ?? 56) * scale)) * scaleY}px`,
+              width: isText ? undefined : `${shapeWidth}px`,
+              height: isText ? undefined : `${shapeHeight}px`,
               fontSize: `${annotation.fontSize * scale * scaleY}px`,
               fontFamily: annotation.fontFamily === "TimesRoman" ? '"Times New Roman",serif' : annotation.fontFamily === "Courier" ? '"Courier New",monospace' : "Arial,Helvetica,sans-serif",
               fontWeight: annotation.bold ? 700 : 400,
               fontStyle: annotation.italic ? "italic" : "normal",
-              maxWidth: `${Math.max(30, (viewport.width - viewX - 10) * scaleX)}px`,
+              maxWidth: isText ? `${Math.max(30, (viewport.width - viewX - 10) * scaleX)}px` : undefined,
               color: annotation.color,
             }}
           >
-            {annotation.text || " "}
+            {isText ? annotation.text || " " : kind === "image" && annotation.imageDataUrl ? <img src={annotation.imageDataUrl} alt={annotation.text || "Added image"} className="annotation-added-image" /> : <span className={`annotation-shape-visual annotation-shape-${kind}`} style={{ backgroundColor: kind === "line" ? "transparent" : annotation.fillColor ?? "#8b5cf6", borderColor: annotation.fillColor ?? "#8b5cf6", opacity: annotation.opacity ?? .25 }} />}
           </button>
         );
       })}

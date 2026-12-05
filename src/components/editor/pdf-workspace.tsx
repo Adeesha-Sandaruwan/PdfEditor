@@ -263,9 +263,12 @@ export function PdfWorkspace() {
       return;
     }
     const id = crypto.randomUUID();
-    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION });
+    const kind = tool === "rectangle" || tool === "ellipse" || tool === "line" || tool === "highlight" || tool === "link" ? tool : "text";
+    const linkUrl = kind === "link" ? window.prompt("Enter the web address for this link:", "https://")?.trim() : undefined;
+    if (kind === "link" && (!linkUrl || !/^https?:\/\//i.test(linkUrl))) return;
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, kind, width: kind === "highlight" ? 110 : kind === "link" ? 150 : 120, height: kind === "highlight" ? 18 : kind === "link" ? 32 : kind === "line" ? 2 : 56, fillColor: kind === "highlight" ? "#fde047" : "#8b5cf6", opacity: kind === "highlight" ? .35 : .2, linkUrl });
     setSelectedId(id);
-    setTool("select");
+    setTool(kind === "text" ? "select" : kind);
   };
 
   const selectExistingText = useCallback((block: PdfTextBlock) => {
