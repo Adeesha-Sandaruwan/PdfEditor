@@ -88,6 +88,9 @@ button { color: inherit; }
 .topbar-open,.topbar-download { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; gap: 7px; border: 1px solid rgb(255 255 255 / 9%); border-radius: 10px; padding: 0 12px; background: rgb(255 255 255 / 4%); color: #e7e5f0; font-size: 10px; font-weight: 550; transition: .18s ease; }
 .topbar-open:hover,.topbar-download:hover { border-color: rgb(167 139 250 / 35%); background: rgb(139 92 246 / 13%); }
 .topbar-download { border-color: rgb(167 139 250 / 25%); background: linear-gradient(110deg,rgb(139 92 246 / 24%),rgb(109 40 217 / 14%)); color: #ede7ff; }
+.topbar-project-button { display: inline-flex; min-height: 33px; align-items: center; gap: 6px; border: 1px solid rgb(255 255 255 / 8%); border-radius: 8px; padding: 0 9px; background: rgb(255 255 255 / 2%); color: #aaaabc; font-size: 9px; }
+.topbar-project-button:hover:not(:disabled) { border-color: rgb(167 139 250 / 22%); background: rgb(139 92 246 / 8%); color: #ded5fb; }
+.topbar-project-button:disabled { opacity: .55; }
 .topbar-icon-button,.mobile-menu-button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #9395a8; }
 .topbar-icon-button:hover,.mobile-menu-button:hover { border-color: var(--line); background: rgb(255 255 255 / 4%); color: white; }
 .mobile-menu-button,.topbar-brand-mobile { display: none; }
@@ -215,7 +218,7 @@ button { color: inherit; }
   .app-topbar { min-height: 58px; border-radius: 0; padding: 0 12px; }
   .topbar-divider { display: none; }
   .topbar-title { max-width: 38vw; font-size: 11px; }
-  .topbar-open,.topbar-download { min-height: 32px; gap: 5px; padding: 0 9px; font-size: 9px; }
+  .topbar-open,.topbar-download,.topbar-project-button { min-height: 32px; gap: 5px; padding: 0 8px; font-size: 9px; }
   .workspace-content { padding: 25px 13px 20px; }
   .welcome-view { min-height: calc(100dvh - 104px); justify-content: flex-start; padding-top: 5vh; }
   .welcome-heading { margin-bottom: 19px; }
