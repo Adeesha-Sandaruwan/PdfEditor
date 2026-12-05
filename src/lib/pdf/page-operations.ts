@@ -15,6 +15,14 @@ async function saveResult(original: File, document: Awaited<ReturnType<typeof re
   return { file: new File([new Uint8Array(bytes)], filename, { type: "application/pdf" }), pageMap };
 }
 
+export function remapAnnotationsForPageAction<T extends { pageIndex: number; id: string }>(annotations: T[], pageMap: Map<number, number[]>): T[] {
+  return annotations.flatMap((annotation) => (pageMap.get(annotation.pageIndex) ?? []).map((pageIndex, duplicateIndex) => ({
+    ...annotation,
+    id: duplicateIndex === 0 ? annotation.id : crypto.randomUUID(),
+    pageIndex,
+  })));
+}
+
 export async function reorderPdfPages(file: File, order: number[]): Promise<PageActionResult> {
   const { PDFDocument, document } = await readDocument(file);
   if (order.length !== document.getPageCount() || new Set(order).size !== order.length || order.some((index) => index < 0 || index >= document.getPageCount())) {
