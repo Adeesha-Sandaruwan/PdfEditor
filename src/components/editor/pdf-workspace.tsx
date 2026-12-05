@@ -408,7 +408,7 @@ export function PdfWorkspace() {
         </AnimatePresence>
         <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setTool("text"); setSelectedId(null); setSidebarOpen(false); }} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0 || canUndoPage} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} />
           <div className="workspace-content">
             <AnimatePresence mode="wait" initial={false}>
               {openPdf ? (

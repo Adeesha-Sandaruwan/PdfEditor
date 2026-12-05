@@ -70,7 +70,7 @@ export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annota
       )}
       <PdfSearchHighlightLayer page={page} scale={scale} matches={searchMatches} activeMatchId={activeSearchMatchId} />
       {onSelectExistingText && <ExistingTextLayer page={page} scale={scale} enabled={tool === "replace"} selectedBlockId={selectedSourceBlockId} onSelect={onSelectExistingText} />}
-      {annotations.length > 0 || tool === "text" ? (
+      {annotations.length > 0 || tool !== "select" && tool !== "replace" ? (
         <AnnotationLayer
           page={page}
           scale={scale}
