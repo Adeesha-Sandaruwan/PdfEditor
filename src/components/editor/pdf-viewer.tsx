@@ -56,12 +56,13 @@ type PdfViewerProps = {
   onExtractPage: (pageNumber: number) => void;
   onInsertBlankPage: (position: number) => void;
   isPageProcessing: boolean;
+  onChooseImage: () => void;
 };
 
-export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing }: PdfViewerProps) {
+export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage }: PdfViewerProps) {
   return (
     <div className="viewer-shell glass-panel">
-      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} />
+      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} />
       {searchOpen && <PdfSearchPanel matches={searchMatches} activeMatchId={activeSearchMatchId} progress={searchProgress} isIndexing={isSearchIndexing} isIndexed={isSearchIndexed} error={searchError} onSearch={onSearch} onIndex={onSearchIndex} onNavigate={onSearchNavigate} onClose={onToggleSearch} />}
       <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} canDelete={pageCount > 1} isProcessing={isPageProcessing} onSelect={onPageChange} onReorder={onReorderPages} onRotate={onRotatePage} onDuplicate={onDuplicatePage} onDelete={onDeletePage} onExtract={onExtractPage} onInsertBlank={onInsertBlankPage} />

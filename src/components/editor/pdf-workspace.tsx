@@ -27,6 +27,7 @@ const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
 export function PdfWorkspace() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
   const [activePage, setActivePage] = useState(1);
@@ -271,6 +272,31 @@ export function PdfWorkspace() {
     setTool(kind === "text" ? "select" : kind);
   };
 
+  const addImage = async (file: File) => {
+    if (!openPdf || !file.type.match(/^image\/(png|jpeg)$/) || file.size > 10 * 1024 * 1024) {
+      setError("Choose a PNG or JPEG image smaller than 10 MB.");
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 240 / bitmap.width, 180 / bitmap.height);
+      const imageDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Image could not be read"));
+        reader.onerror = () => reject(new Error("Image could not be read"));
+        reader.readAsDataURL(file);
+      });
+      const id = crypto.randomUUID();
+      const pageHeight = page?.view[3] ?? 792;
+      add({ id, pageIndex: activePage - 1, x: 36, y: Math.max(36, pageHeight - bitmap.height * scale - 36), ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "image", width: bitmap.width * scale, height: bitmap.height * scale, imageDataUrl });
+      bitmap.close();
+      setSelectedId(id);
+      setError("");
+    } catch {
+      setError("This image could not be added to the PDF.");
+    }
+  };
+
   const selectExistingText = useCallback((block: PdfTextBlock) => {
     const existing = annotations.find((annotation) => annotation.sourceBlockId === block.id);
     if (existing) {
@@ -371,6 +397,7 @@ export function PdfWorkspace() {
       <div className="app-backdrop" aria-hidden="true" />
       <div className="app-frame relative z-[1] flex min-h-dvh w-full" onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={(event) => event.preventDefault()} onDrop={handleDropOnApp}>
         <input ref={inputRef} type="file" accept="application/pdf,.pdf,.egopdf,application/vnd.egotech.pdf-project" className="sr-only" aria-label="Choose a PDF or EgoTECH project from your device" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void openFile(file); event.currentTarget.value = ""; }} />
+        <input ref={imageInputRef} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Choose an image to add to the PDF" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void addImage(file); event.currentTarget.value = ""; }} />
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
@@ -432,6 +459,7 @@ export function PdfWorkspace() {
                     onExtractPage={extractPage}
                     onInsertBlankPage={insertBlankPage}
                     isPageProcessing={isPageProcessing}
+                    onChooseImage={() => imageInputRef.current?.click()}
                   />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
