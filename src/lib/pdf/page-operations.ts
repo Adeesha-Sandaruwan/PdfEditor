@@ -20,6 +20,7 @@ export function remapAnnotationsForPageAction<T extends { pageIndex: number; id:
     ...annotation,
     id: duplicateIndex === 0 ? annotation.id : crypto.randomUUID(),
     pageIndex,
+    ...("sourceBlockId" in annotation && typeof annotation.sourceBlockId === "string" ? { sourceBlockId: annotation.sourceBlockId.replace(/^p\d+-/, `p${pageIndex}-`) } : {}),
   })));
 }
 
