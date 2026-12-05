@@ -427,6 +427,7 @@ export function PdfWorkspace() {
                     onDeletePage={deletePage}
                     onExtractPage={extractPage}
                     onInsertBlankPage={insertBlankPage}
+                    isPageProcessing={isPageProcessing}
                   />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
