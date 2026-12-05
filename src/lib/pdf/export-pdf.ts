@@ -1,4 +1,5 @@
 import type { TextAnnotation } from "./annotations";
+import { normalizeSafePdfLink } from "./safe-link";
 
 function colorFromHex(hex: string) {
   const normalized = hex.replace("#", "");
@@ -18,10 +19,13 @@ function availableTextWidth(pageWidth: number, pageHeight: number, x: number, y:
 }
 
 export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation[]) {
-  const { PDFDocument, StandardFonts, rgb, degrees } = await import("pdf-lib");
+  const { PDFDocument, StandardFonts, rgb, degrees, PDFName, PDFString } = await import("pdf-lib");
   const sourceBytes = new Uint8Array(await file.arrayBuffer());
   const pdfDocument = await PDFDocument.load(sourceBytes, { updateMetadata: false });
+  const fontkit = (await import("@pdf-lib/fontkit")).default;
+  pdfDocument.registerFontkit(fontkit);
   const fonts = new Map<string, Awaited<ReturnType<typeof pdfDocument.embedFont>>>();
+  let unicodeFont: Awaited<ReturnType<typeof pdfDocument.embedFont>> | null = null;
 
   for (const annotation of annotations) {
     const page = pdfDocument.getPage(annotation.pageIndex);
@@ -33,6 +37,43 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
         height: cover.height,
         color: rgb(...colorFromHex(cover.color)),
       });
+    }
+    const kind = annotation.kind ?? "text";
+    if (kind === "rectangle" || kind === "highlight") {
+      page.drawRectangle({ x: annotation.x, y: annotation.y, width: annotation.width ?? 120, height: annotation.height ?? 56, color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), opacity: annotation.opacity ?? .25, borderColor: kind === "rectangle" ? rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")) : undefined, borderWidth: kind === "rectangle" ? 1.5 : 0 });
+      continue;
+    }
+    if (kind === "ellipse") {
+      page.drawEllipse({ x: annotation.x + (annotation.width ?? 120) / 2, y: annotation.y + (annotation.height ?? 56) / 2, xScale: (annotation.width ?? 120) / 2, yScale: (annotation.height ?? 56) / 2, color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), opacity: annotation.opacity ?? .25, borderColor: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), borderWidth: 1.5 });
+      continue;
+    }
+    if (kind === "line") {
+      page.drawLine({ start: { x: annotation.x, y: annotation.y }, end: { x: annotation.x + (annotation.width ?? 120), y: annotation.y }, thickness: Math.max(1, annotation.height ?? 2), color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), opacity: annotation.opacity ?? 1 });
+      continue;
+    }
+    if (kind === "image" && annotation.imageDataUrl) {
+      const [header, encoded] = annotation.imageDataUrl.split(",");
+      const imageBytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      const image = header.includes("image/png") ? await pdfDocument.embedPng(imageBytes) : await pdfDocument.embedJpg(imageBytes);
+      page.drawImage(image, { x: annotation.x, y: annotation.y, width: annotation.width ?? image.width, height: annotation.height ?? image.height });
+      continue;
+    }
+    if (kind === "link" && annotation.linkUrl) {
+      const safeLinkUrl = normalizeSafePdfLink(annotation.linkUrl);
+      const width = annotation.width ?? 150;
+      const height = annotation.height ?? 32;
+      page.drawRectangle({ x: annotation.x, y: annotation.y, width, height, borderColor: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), borderWidth: 1, opacity: .08 });
+      const linkFont = await pdfDocument.embedFont(StandardFonts.Helvetica);
+      page.drawText("Link", { x: annotation.x + 6, y: annotation.y + Math.max(6, (height - 8) / 2), font: linkFont, size: 8, color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")) });
+      const link = pdfDocument.context.obj({
+        Type: PDFName.of("Annot"),
+        Subtype: PDFName.of("Link"),
+        Rect: [annotation.x, annotation.y, annotation.x + width, annotation.y + height],
+        Border: [0, 0, 0],
+        A: { Type: PDFName.of("Action"), S: PDFName.of("URI"), URI: PDFString.of(safeLinkUrl) },
+      });
+      page.node.addAnnot(pdfDocument.context.register(link));
+      continue;
     }
     const angle = page.getRotation().angle;
     const maxWidth = availableTextWidth(page.getWidth(), page.getHeight(), annotation.x, annotation.y, angle);
@@ -47,6 +88,17 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
     if (!font) {
       font = await pdfDocument.embedFont(standardFont);
       fonts.set(fontKey, font);
+    }
+    try {
+      font.encodeText(annotation.text);
+    } catch {
+      if (!unicodeFont) {
+        const fontResponse = await fetch("/NotoSans.ttf");
+        if (!fontResponse.ok) throw new Error("A Unicode font could not be loaded. Download the text with a supported standard font or try again online.");
+        unicodeFont = await pdfDocument.embedFont(new Uint8Array(await fontResponse.arrayBuffer()), { subset: true });
+      }
+      font = unicodeFont;
+      font.encodeText(annotation.text);
     }
     page.drawText(annotation.text, {
       x: annotation.x,

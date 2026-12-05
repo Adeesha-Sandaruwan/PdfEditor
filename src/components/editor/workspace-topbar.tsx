@@ -1,4 +1,4 @@
-import { ArrowDownToLine, LoaderCircle, Menu, Plus, Settings2 } from "lucide-react";
+import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, Settings2 } from "lucide-react";
 import { Brand } from "./brand";
 
 type WorkspaceTopbarProps = {
@@ -6,12 +6,14 @@ type WorkspaceTopbarProps = {
   onOpen: () => void;
   onDownload: () => void;
   onExport: () => void;
+  onSaveProject: () => void;
   hasEdits: boolean;
   isExporting: boolean;
+  isSavingProject: boolean;
   onToggleSidebar: () => void;
 };
 
-export function WorkspaceTopbar({ fileName, onOpen, onDownload, onExport, hasEdits, isExporting, onToggleSidebar }: WorkspaceTopbarProps) {
+export function WorkspaceTopbar({ fileName, onOpen, onDownload, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar }: WorkspaceTopbarProps) {
   return (
     <header className="app-topbar glass-panel">
       <div className="flex min-w-0 items-center gap-3">
@@ -30,6 +32,10 @@ export function WorkspaceTopbar({ fileName, onOpen, onDownload, onExport, hasEdi
         <div className="connection-pill hidden sm:inline-flex"><span /> On device</div>
         {fileName ? (
           <>
+            <button onClick={onSaveProject} disabled={isSavingProject} aria-label="Save editable project" title="Save editable project" className="focus-ring topbar-project-button">
+              {isSavingProject ? <LoaderCircle size={14} className="animate-spin" /> : <FolderDown size={14} />}
+              <span className="hidden md:inline">Save project</span>
+            </button>
             <button className="focus-ring topbar-icon-button hidden sm:grid" aria-label="Document options" title="Document options"><Settings2 size={16} /></button>
             <button onClick={hasEdits ? onExport : onDownload} disabled={isExporting} aria-label={isExporting ? "Exporting PDF" : hasEdits ? "Export edited PDF" : "Download original PDF"} className="focus-ring topbar-download">
               {isExporting ? <LoaderCircle size={15} className="animate-spin" /> : <ArrowDownToLine size={15} />}

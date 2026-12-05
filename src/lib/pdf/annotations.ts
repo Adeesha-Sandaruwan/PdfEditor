@@ -15,6 +15,13 @@ export type TextAnnotation = {
   coverBoxes?: PdfCoverBox[];
   sourceText?: string;
   sourceBlockId?: string;
+  kind?: "text" | "rectangle" | "ellipse" | "line" | "highlight" | "image" | "link";
+  width?: number;
+  height?: number;
+  fillColor?: string;
+  opacity?: number;
+  imageDataUrl?: string;
+  linkUrl?: string;
 };
 
 export type PdfCoverBox = {

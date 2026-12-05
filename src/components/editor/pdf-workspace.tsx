@@ -19,11 +19,16 @@ import type { PdfSearchMatch } from "@/lib/pdf/search";
 import type { PdfEditorTool } from "@/lib/pdf/types";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { createReplacementCover } from "@/lib/pdf/text-replacement";
+import { usePageHistory } from "./use-page-history";
+import { deletePdfPage, duplicatePdfPage, extractPdfPage, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, type PageActionResult } from "@/lib/pdf/page-operations";
+import { createPdfProjectFile, isPdfProjectFile, openPdfProjectFile } from "@/lib/pdf/project-file";
+import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
 export function PdfWorkspace() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
   const [activePage, setActivePage] = useState(1);
@@ -42,7 +47,12 @@ export function PdfWorkspace() {
   const [searchMatches, setSearchMatches] = useState<PdfSearchMatch[]>([]);
   const [activeSearchMatchId, setActiveSearchMatchId] = useState<string | null>(null);
   const { progress: searchProgress, isIndexing: isSearchIndexing, error: searchError, indexDocument, search, isIndexed: isSearchIndexed } = usePdfSearch(openPdf?.document ?? null);
-  const { annotations, canUndo, canRedo, add, update, remove, begin, end, undo, redo, reset } = useTextAnnotations();
+  const { annotations, canUndo: canUndoText, canRedo: canRedoText, add, update, remove, begin, end, undo, redo, reset, load: loadAnnotations } = useTextAnnotations();
+  const { canUndo: canUndoPage, canRedo: canRedoPage, record: recordPageHistory, undo: undoPageHistory, redo: redoPageHistory, clear: clearPageHistory } = usePageHistory();
+  const [isPageProcessing, setIsPageProcessing] = useState(false);
+  const [isSavingProject, setIsSavingProject] = useState(false);
+  const canUndo = canUndoText || canUndoPage;
+  const canRedo = canRedoText || canRedoPage;
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
 
   const openFile = useCallback(async (file: File) => {
@@ -51,12 +61,14 @@ export function PdfWorkspace() {
       setError("This PDF is larger than 250 MB. Try a smaller file for this early preview release.");
       return;
     }
-    if (annotations.length > 0 && !window.confirm("Opening another PDF will clear the text edits in this workspace. Continue?")) return;
+    if ((annotations.length > 0 || canUndoPage) && !window.confirm("Opening another file will replace this document and its unsaved page or text changes. Continue?")) return;
     setIsLoading(true);
     try {
-      const document = await loadPdf(file);
+      const project = isPdfProjectFile(file) ? await openPdfProjectFile(file) : null;
+      const pdfFile = project?.pdfFile ?? file;
+      const document = await loadPdf(pdfFile);
       if (openPdf) await openPdf.document.cleanup();
-      setOpenPdf({ file, document, pageCount: document.numPages, openedAt: Date.now() });
+      setOpenPdf({ file: pdfFile, document, pageCount: document.numPages, openedAt: Date.now() });
       setActivePage(1);
       setZoom(1);
       setSidebarOpen(false);
@@ -66,13 +78,15 @@ export function PdfWorkspace() {
       setSearchMatches([]);
       setActiveSearchMatchId(null);
       reset();
+      if (project) loadAnnotations(project.metadata.annotations);
+      clearPageHistory();
       setExportMessage("");
     } catch (reason) {
       setError(reason instanceof PdfOpenError ? reason.message : "Something went wrong while opening this PDF.");
     } finally {
       setIsLoading(false);
     }
-  }, [annotations.length, openPdf, reset]);
+  }, [annotations.length, canUndoPage, clearPageHistory, loadAnnotations, openPdf, reset]);
 
   useEffect(() => {
     let current = true;
@@ -84,6 +98,31 @@ export function PdfWorkspace() {
     });
     return () => { current = false; };
   }, [openPdf, activePage]);
+
+  const restorePageSnapshot = useCallback(async (snapshot: { file: File; annotations: typeof annotations }, direction: "undo" | "redo") => {
+    const document = await loadPdf(snapshot.file);
+    if (openPdf) await openPdf.document.cleanup();
+    setOpenPdf({ file: snapshot.file, document, pageCount: document.numPages, openedAt: Date.now() });
+    loadAnnotations(snapshot.annotations);
+    setActivePage((current) => Math.min(current, document.numPages));
+    setSelectedId(null);
+    setTool("select");
+    setExportMessage(`Page changes ${direction === "undo" ? "undone" : "redone"}.`);
+  }, [loadAnnotations, openPdf]);
+
+  const handleUndo = useCallback(() => {
+    if (canUndoText) { undo(); return; }
+    if (!openPdf) return;
+    const snapshot = undoPageHistory({ file: openPdf.file, annotations });
+    if (snapshot) void restorePageSnapshot(snapshot, "undo").catch(() => setError("The previous page state could not be restored."));
+  }, [annotations, canUndoText, openPdf, restorePageSnapshot, undo, undoPageHistory]);
+
+  const handleRedo = useCallback(() => {
+    if (canRedoText) { redo(); return; }
+    if (!openPdf) return;
+    const snapshot = redoPageHistory({ file: openPdf.file, annotations });
+    if (snapshot) void restorePageSnapshot(snapshot, "redo").catch(() => setError("The next page state could not be restored."));
+  }, [annotations, canRedoText, openPdf, redo, redoPageHistory, restorePageSnapshot]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -106,12 +145,12 @@ export function PdfWorkspace() {
       const isEditingText = target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
       if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
+        if (event.shiftKey) handleRedo();
+        else handleUndo();
       }
       if (!isEditingText && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
         event.preventDefault();
-        redo();
+        handleRedo();
       }
       if (!isEditingText && selectedId && (event.key === "Delete" || event.key === "Backspace")) {
         event.preventDefault();
@@ -121,10 +160,10 @@ export function PdfWorkspace() {
     };
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [redo, remove, selectedId, undo]);
+  }, [handleRedo, handleUndo, remove, selectedId]);
 
   const closeDocument = useCallback(() => {
-    if (annotations.length > 0 && !window.confirm("Close this PDF and clear its text edits from the workspace?")) return;
+    if ((annotations.length > 0 || canUndoPage) && !window.confirm("Close this PDF and clear its unsaved changes from the workspace?")) return;
     void openPdf?.document.cleanup();
     setOpenPdf(null);
     setActivePage(1);
@@ -132,8 +171,9 @@ export function PdfWorkspace() {
     setSelectedId(null);
     setTool("select");
     reset();
+    clearPageHistory();
     setError("");
-  }, [annotations.length, openPdf, reset]);
+  }, [annotations.length, canUndoPage, clearPageHistory, openPdf, reset]);
 
   const downloadOriginal = useCallback(() => {
     if (!openPdf) return;
@@ -158,6 +198,54 @@ export function PdfWorkspace() {
     setTool("select");
   };
 
+  const applyPageOperation = useCallback(async (operation: () => Promise<PageActionResult>, nextActivePage?: number) => {
+    if (!openPdf || isPageProcessing) return;
+    setIsPageProcessing(true);
+    setError("");
+    try {
+      const result = await operation();
+      const document = await loadPdf(result.file);
+      const nextAnnotations = remapAnnotationsForPageAction(annotations, result.pageMap);
+      recordPageHistory({ file: openPdf.file, annotations });
+      loadAnnotations(nextAnnotations);
+      await openPdf.document.cleanup();
+      setOpenPdf({ file: result.file, document, pageCount: document.numPages, openedAt: Date.now() });
+      setActivePage(Math.min(nextActivePage ?? activePage, document.numPages));
+      setSelectedId(null);
+      setTool("select");
+      setExportMessage("Page changes are applied. Download the PDF or save a project to keep them.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The page change could not be applied.");
+    } finally {
+      setIsPageProcessing(false);
+    }
+  }, [activePage, annotations, isPageProcessing, loadAnnotations, openPdf, recordPageHistory]);
+
+  const reorderPages = (from: number, to: number) => {
+    if (!openPdf || from < 1 || to < 1 || from > openPdf.pageCount || to > openPdf.pageCount) return;
+    const order = Array.from({ length: openPdf.pageCount }, (_, index) => index);
+    const [moved] = order.splice(from - 1, 1);
+    order.splice(to - 1, 0, moved);
+    const newActive = activePage === from ? to : activePage > Math.min(from, to) && activePage <= Math.max(from, to) ? activePage + (from < to ? -1 : 1) : activePage;
+    void applyPageOperation(() => reorderPdfPages(openPdf.file, order), newActive);
+  };
+
+  const rotatePage = (pageNumber: number) => openPdf && void applyPageOperation(() => rotatePdfPage(openPdf.file, pageNumber - 1));
+  const duplicatePage = (pageNumber: number) => openPdf && void applyPageOperation(() => duplicatePdfPage(openPdf.file, pageNumber - 1), pageNumber + 1);
+  const deletePage = (pageNumber: number) => {
+    if (!openPdf || !window.confirm(`Delete page ${pageNumber}? This can be undone.`)) return;
+    const nextActive = activePage > pageNumber ? activePage - 1 : Math.min(activePage, openPdf.pageCount - 1);
+    void applyPageOperation(() => deletePdfPage(openPdf.file, pageNumber - 1), nextActive);
+  };
+  const insertBlankPage = (position: number) => openPdf && void applyPageOperation(() => insertBlankPdfPage(openPdf.file, position), position + 1);
+  const extractPage = async (pageNumber: number) => {
+    if (!openPdf) return;
+    try {
+      const extracted = await extractPdfPage(openPdf.file, pageNumber - 1);
+      downloadPdf(new Uint8Array(await extracted.arrayBuffer()), extracted.name);
+    } catch { setError("The selected page could not be extracted."); }
+  };
+
   const handleSearch = useCallback((query: string) => {
     const nextMatches = search(query);
     setSearchMatches(nextMatches);
@@ -177,9 +265,41 @@ export function PdfWorkspace() {
       return;
     }
     const id = crypto.randomUUID();
-    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION });
+    const kind = tool === "rectangle" || tool === "ellipse" || tool === "line" || tool === "highlight" || tool === "link" ? tool : "text";
+    let linkUrl: string | undefined;
+    if (kind === "link") {
+      const inputUrl = window.prompt("Enter the web address for this link:", "https://")?.trim();
+      if (!inputUrl) return;
+      try { linkUrl = normalizeSafePdfLink(inputUrl); } catch (reason) { setError(reason instanceof Error ? reason.message : "Enter a valid web address."); return; }
+    }
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, kind, width: kind === "highlight" ? 110 : kind === "link" ? 150 : 120, height: kind === "highlight" ? 18 : kind === "link" ? 32 : kind === "line" ? 2 : 56, fillColor: kind === "highlight" ? "#fde047" : "#8b5cf6", opacity: kind === "highlight" ? .35 : .2, linkUrl });
     setSelectedId(id);
-    setTool("select");
+    setTool(kind === "text" ? "select" : kind);
+  };
+
+  const addImage = async (file: File) => {
+    if (!openPdf || !file.type.match(/^image\/(png|jpeg)$/) || file.size > 10 * 1024 * 1024) {
+      setError("Choose a PNG or JPEG image smaller than 10 MB.");
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 240 / bitmap.width, 180 / bitmap.height);
+      const imageDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Image could not be read"));
+        reader.onerror = () => reject(new Error("Image could not be read"));
+        reader.readAsDataURL(file);
+      });
+      const id = crypto.randomUUID();
+      const pageHeight = page?.view[3] ?? 792;
+      add({ id, pageIndex: activePage - 1, x: 36, y: Math.max(36, pageHeight - bitmap.height * scale - 36), ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "image", width: bitmap.width * scale, height: bitmap.height * scale, imageDataUrl });
+      bitmap.close();
+      setSelectedId(id);
+      setError("");
+    } catch {
+      setError("This image could not be added to the PDF.");
+    }
   };
 
   const selectExistingText = useCallback((block: PdfTextBlock) => {
@@ -241,6 +361,21 @@ export function PdfWorkspace() {
     }
   };
 
+  const saveProject = async () => {
+    if (!openPdf || isSavingProject) return;
+    setIsSavingProject(true);
+    setError("");
+    try {
+      const projectFile = await createPdfProjectFile(openPdf.file, annotations);
+      downloadPdf(new Uint8Array(await projectFile.arrayBuffer()), projectFile.name);
+      setExportMessage("Editable project saved. Keep the .egopdf file to continue later.");
+    } catch {
+      setError("The editable project could not be saved. The open PDF and its changes are still here.");
+    } finally {
+      setIsSavingProject(false);
+    }
+  };
+
   const handleDragEnter = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
     dragDepth.current += 1;
@@ -266,13 +401,14 @@ export function PdfWorkspace() {
     <MotionConfig reducedMotion="user">
       <div className="app-backdrop" aria-hidden="true" />
       <div className="app-frame relative z-[1] flex min-h-dvh w-full" onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={(event) => event.preventDefault()} onDrop={handleDropOnApp}>
-        <input ref={inputRef} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="Choose a PDF from your device" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void openFile(file); event.currentTarget.value = ""; }} />
+        <input ref={inputRef} type="file" accept="application/pdf,.pdf,.egopdf,application/vnd.egotech.pdf-project" className="sr-only" aria-label="Choose a PDF or EgoTECH project from your device" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void openFile(file); event.currentTarget.value = ""; }} />
+        <input ref={imageInputRef} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Choose an image to add to the PDF" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void addImage(file); event.currentTarget.value = ""; }} />
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
         <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setTool("text"); setSelectedId(null); setSidebarOpen(false); }} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} hasEdits={annotations.length > 0} isExporting={isExporting} onToggleSidebar={() => setSidebarOpen(true)} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} />
           <div className="workspace-content">
             <AnimatePresence mode="wait" initial={false}>
               {openPdf ? (
@@ -284,6 +420,7 @@ export function PdfWorkspace() {
                   {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
                   {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
+                  {isPageProcessing && <div className="loading-toast" role="status"><span className="loading-ring" />Updating pages locally…</div>}
                   <PdfViewer
                     document={openPdf.document}
                     page={page}
@@ -298,8 +435,8 @@ export function PdfWorkspace() {
                     onPageChange={changePage}
                     onZoomChange={setZoom}
                     onToolChange={setTool}
-                    onUndo={undo}
-                    onRedo={redo}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
                     onCreateText={createText}
                     onSelectAnnotation={setSelectedId}
                     onMoveAnnotation={(id, x, y) => update(id, { x, y })}
@@ -320,6 +457,14 @@ export function PdfWorkspace() {
                     onSearchNavigate={navigateToSearchMatch}
                     onToggleSearch={toggleSearch}
                     onSelectExistingText={selectExistingText}
+                    onReorderPages={reorderPages}
+                    onRotatePage={rotatePage}
+                    onDuplicatePage={duplicatePage}
+                    onDeletePage={deletePage}
+                    onExtractPage={extractPage}
+                    onInsertBlankPage={insertBlankPage}
+                    isPageProcessing={isPageProcessing}
+                    onChooseImage={() => imageInputRef.current?.click()}
                   />
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}

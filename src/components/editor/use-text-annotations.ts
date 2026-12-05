@@ -14,6 +14,8 @@ type Action =
   | { type: "add"; annotation: TextAnnotation }
   | { type: "update"; id: string; changes: Partial<Omit<TextAnnotation, "id" | "pageIndex">> }
   | { type: "remove"; id: string }
+  | { type: "replaceAll"; annotations: TextAnnotation[] }
+  | { type: "load"; annotations: TextAnnotation[] }
   | { type: "begin" }
   | { type: "end" }
   | { type: "undo" }
@@ -51,6 +53,10 @@ function reducer(state: State, action: Action): State {
       if (annotations.length === state.annotations.length) return state;
       return saveHistory(state, state.transactionStart ?? state.annotations, annotations);
     }
+    case "replaceAll":
+      return saveHistory(state, state.annotations, action.annotations);
+    case "load":
+      return { ...initialState, annotations: action.annotations };
     case "begin":
       return state.transactionStart ? state : { ...state, transactionStart: state.annotations };
     case "end":
@@ -98,6 +104,8 @@ export function useTextAnnotations() {
   const add = useCallback((annotation: TextAnnotation) => dispatch({ type: "add", annotation }), []);
   const update = useCallback((id: string, changes: Partial<Omit<TextAnnotation, "id" | "pageIndex">>) => dispatch({ type: "update", id, changes }), []);
   const remove = useCallback((id: string) => dispatch({ type: "remove", id }), []);
+  const replaceAll = useCallback((annotations: TextAnnotation[]) => dispatch({ type: "replaceAll", annotations }), []);
+  const load = useCallback((annotations: TextAnnotation[]) => dispatch({ type: "load", annotations }), []);
   const begin = useCallback(() => dispatch({ type: "begin" }), []);
   const end = useCallback(() => dispatch({ type: "end" }), []);
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
@@ -110,6 +118,8 @@ export function useTextAnnotations() {
     add,
     update,
     remove,
+    replaceAll,
+    load,
     begin,
     end,
     undo,

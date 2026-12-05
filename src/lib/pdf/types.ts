@@ -9,7 +9,7 @@ export type OpenPdf = {
 
 export type PdfPage = PDFPageProxy;
 
-export type PdfEditorTool = "select" | "text" | "replace";
+export type PdfEditorTool = "select" | "text" | "replace" | "rectangle" | "ellipse" | "line" | "highlight" | "link";
 
 export function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;

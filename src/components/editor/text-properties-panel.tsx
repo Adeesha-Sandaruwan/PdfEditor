@@ -3,10 +3,11 @@
 import { useEffect, useRef } from "react";
 import { AlignLeft, Bold, CaseSensitive, Italic, Trash2, X } from "lucide-react";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
+import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 type TextPropertiesPanelProps = {
   annotation: TextAnnotation;
-  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "coverBoxes">>) => void;
+  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
   onDelete: () => void;
   onClose: () => void;
   onEditStart: () => void;
@@ -15,6 +16,8 @@ type TextPropertiesPanelProps = {
 
 export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, onEditStart, onEditEnd }: TextPropertiesPanelProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const kind = annotation.kind ?? "text";
+  const hasFill = ["rectangle", "ellipse", "line", "highlight", "link"].includes(kind);
   const maxTextLength = annotation.sourceText ? 10000 : 280;
   useEffect(() => {
     textareaRef.current?.focus({ preventScroll: true });
@@ -24,7 +27,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
   return (
     <aside className="text-properties glass-panel" aria-label="Text properties">
       <div className="properties-header">
-        <div className="flex items-center gap-2"><span className="properties-icon"><CaseSensitive size={16} /></span><div><p className="text-[11px] font-semibold text-slate-200">{annotation.sourceText ? "Replace existing text" : "Text properties"}</p><p className="mt-0.5 text-[9px] text-slate-500">Page {annotation.pageIndex + 1}</p></div></div>
+        <div className="flex items-center gap-2"><span className="properties-icon"><CaseSensitive size={16} /></span><div><p className="text-[11px] font-semibold text-slate-200">{annotation.sourceText ? "Replace existing text" : kind === "text" ? "Text properties" : `${kind[0].toUpperCase()}${kind.slice(1)} properties`}</p><p className="mt-0.5 text-[9px] text-slate-500">Page {annotation.pageIndex + 1}</p></div></div>
         <button onClick={onClose} className="focus-ring properties-close" aria-label="Close properties"><X size={15} /></button>
       </div>
       <label className="property-label" htmlFor="annotation-copy">Text</label>
@@ -89,6 +92,32 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         <span className="property-value uppercase">{annotation.color}</span>
       </div>
 
+      {kind !== "text" && <>
+        <div className="property-divider" />
+        <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="object-width">Width</label><span className="property-value">{Math.round(annotation.width ?? 120)} pt</span></div>
+        <input id="object-width" type="range" min="8" max="720" step="2" value={Math.round(annotation.width ?? 120)} onPointerDown={onEditStart} onChange={(event) => onChange({ width: Number(event.target.value) })} onPointerUp={onEditEnd} onBlur={onEditEnd} className="property-range" />
+        <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="object-height">Height</label><span className="property-value">{Math.round(annotation.height ?? 56)} pt</span></div>
+        <input id="object-height" type="range" min="2" max="500" step="2" value={Math.round(annotation.height ?? 56)} onPointerDown={onEditStart} onChange={(event) => onChange({ height: Number(event.target.value) })} onPointerUp={onEditEnd} onBlur={onEditEnd} className="property-range" />
+      </>}
+
+      {hasFill && <>
+        <div className="property-divider" />
+        <label className="property-label" htmlFor="annotation-fill-color">{kind === "highlight" ? "Highlight color" : "Object color"}</label>
+        <div className="color-property-row">
+          <span className="color-preview" style={{ backgroundColor: annotation.fillColor ?? "#8b5cf6" }} />
+          <input id="annotation-fill-color" type="color" value={annotation.fillColor ?? "#8b5cf6"} onFocus={onEditStart} onChange={(event) => onChange({ fillColor: event.target.value })} onBlur={onEditEnd} className="property-color focus-ring" />
+          <span className="property-value uppercase">{annotation.fillColor ?? "#8b5cf6"}</span>
+        </div>
+        {kind !== "link" && <>
+          <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="object-opacity">Opacity</label><span className="property-value">{Math.round((annotation.opacity ?? .25) * 100)}%</span></div>
+          <input id="object-opacity" type="range" min="5" max="100" value={Math.round((annotation.opacity ?? .25) * 100)} onPointerDown={onEditStart} onChange={(event) => onChange({ opacity: Number(event.target.value) / 100 })} onPointerUp={onEditEnd} onBlur={onEditEnd} className="property-range" />
+        </>}
+        {kind === "link" && <>
+          <label className="property-label" htmlFor="annotation-link-url">Link address</label>
+          <input id="annotation-link-url" type="url" value={annotation.linkUrl ?? ""} onFocus={onEditStart} onChange={(event) => onChange({ linkUrl: event.target.value })} onBlur={(event) => { onEditEnd(); try { onChange({ linkUrl: normalizeSafePdfLink(event.currentTarget.value) }); } catch { /* Keep the draft visible; export validates before writing. */ } }} className="property-select focus-ring" />
+        </>}
+      </>}
+
       <div className="property-divider" />
       <p className="property-note">{annotation.sourceText ? "The source text is visually covered and replacement text is added over it." : "This adds searchable text over the page without changing existing PDF text."}</p>
       {annotation.sourceText && <>
@@ -101,7 +130,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         </div>
         <p className="replacement-warning" role="note">Visual replacement only. The original words remain inside the PDF and can still be recovered. Do not use this for secure redaction.</p>
       </>}
-      <button onClick={onDelete} className="focus-ring delete-annotation-button"><Trash2 size={14} /> Delete text</button>
+      <button onClick={onDelete} className="focus-ring delete-annotation-button"><Trash2 size={14} /> Delete {kind === "text" ? "text" : "object"}</button>
     </aside>
   );
 }
