@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { AlignLeft, Bold, CaseSensitive, Italic, Trash2, X } from "lucide-react";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
+import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 type TextPropertiesPanelProps = {
   annotation: TextAnnotation;
@@ -113,7 +114,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         </>}
         {kind === "link" && <>
           <label className="property-label" htmlFor="annotation-link-url">Link address</label>
-          <input id="annotation-link-url" type="url" value={annotation.linkUrl ?? ""} onFocus={onEditStart} onChange={(event) => onChange({ linkUrl: event.target.value })} onBlur={onEditEnd} className="property-select focus-ring" />
+          <input id="annotation-link-url" type="url" value={annotation.linkUrl ?? ""} onFocus={onEditStart} onChange={(event) => onChange({ linkUrl: event.target.value })} onBlur={(event) => { onEditEnd(); try { onChange({ linkUrl: normalizeSafePdfLink(event.currentTarget.value) }); } catch { /* Keep the draft visible; export validates before writing. */ } }} className="property-select focus-ring" />
         </>}
       </>}
 

@@ -22,6 +22,7 @@ import { createReplacementCover } from "@/lib/pdf/text-replacement";
 import { usePageHistory } from "./use-page-history";
 import { deletePdfPage, duplicatePdfPage, extractPdfPage, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, type PageActionResult } from "@/lib/pdf/page-operations";
 import { createPdfProjectFile, isPdfProjectFile, openPdfProjectFile } from "@/lib/pdf/project-file";
+import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -265,8 +266,12 @@ export function PdfWorkspace() {
     }
     const id = crypto.randomUUID();
     const kind = tool === "rectangle" || tool === "ellipse" || tool === "line" || tool === "highlight" || tool === "link" ? tool : "text";
-    const linkUrl = kind === "link" ? window.prompt("Enter the web address for this link:", "https://")?.trim() : undefined;
-    if (kind === "link" && (!linkUrl || !/^https?:\/\//i.test(linkUrl))) return;
+    let linkUrl: string | undefined;
+    if (kind === "link") {
+      const inputUrl = window.prompt("Enter the web address for this link:", "https://")?.trim();
+      if (!inputUrl) return;
+      try { linkUrl = normalizeSafePdfLink(inputUrl); } catch (reason) { setError(reason instanceof Error ? reason.message : "Enter a valid web address."); return; }
+    }
     add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, kind, width: kind === "highlight" ? 110 : kind === "link" ? 150 : 120, height: kind === "highlight" ? 18 : kind === "link" ? 32 : kind === "line" ? 2 : 56, fillColor: kind === "highlight" ? "#fde047" : "#8b5cf6", opacity: kind === "highlight" ? .35 : .2, linkUrl });
     setSelectedId(id);
     setTool(kind === "text" ? "select" : kind);

@@ -1,4 +1,5 @@
 import type { TextAnnotation } from "./annotations";
+import { normalizeSafePdfLink } from "./safe-link";
 
 function colorFromHex(hex: string) {
   const normalized = hex.replace("#", "");
@@ -58,6 +59,7 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       continue;
     }
     if (kind === "link" && annotation.linkUrl) {
+      const safeLinkUrl = normalizeSafePdfLink(annotation.linkUrl);
       const width = annotation.width ?? 150;
       const height = annotation.height ?? 32;
       page.drawRectangle({ x: annotation.x, y: annotation.y, width, height, borderColor: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), borderWidth: 1, opacity: .08 });
@@ -68,7 +70,7 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
         Subtype: PDFName.of("Link"),
         Rect: [annotation.x, annotation.y, annotation.x + width, annotation.y + height],
         Border: [0, 0, 0],
-        A: { Type: PDFName.of("Action"), S: PDFName.of("URI"), URI: PDFString.of(annotation.linkUrl) },
+        A: { Type: PDFName.of("Action"), S: PDFName.of("URI"), URI: PDFString.of(safeLinkUrl) },
       });
       page.node.addAnnot(pdfDocument.context.register(link));
       continue;
