@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { motion } from "motion/react";
+import { Copy, Download, Plus, RotateCw, Trash2 } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { PdfCanvas } from "./pdf-canvas";
 
@@ -9,54 +10,61 @@ type PageStripProps = {
   document: PDFDocumentProxy;
   pageCount: number;
   activePage: number;
+  canDelete: boolean;
   onSelect: (pageNumber: number) => void;
+  onReorder: (from: number, to: number) => void;
+  onRotate: (pageNumber: number) => void;
+  onDuplicate: (pageNumber: number) => void;
+  onDelete: (pageNumber: number) => void;
+  onExtract: (pageNumber: number) => void;
+  onInsertBlank: (position: number) => void;
 };
 
-export function PageStrip({ document, pageCount, activePage, onSelect }: PageStripProps) {
-  const [loadedPages, setLoadedPages] = useState<{ document: PDFDocumentProxy; pages: Record<number, PDFPageProxy> } | null>(null);
-  const pages = loadedPages?.document === document ? loadedPages.pages : {};
-
+function LazyPageThumbnail({ document, pageNumber }: { document: PDFDocumentProxy; pageNumber: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState<{ document: PDFDocumentProxy; page: PDFPageProxy } | null>(null);
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const firstPages = await Promise.all(
-        Array.from({ length: Math.min(pageCount, 12) }, (_, index) => index + 1).map((number) =>
-          document.getPage(number).then((page) => [number, page] as const),
-        ),
-      );
-      if (active) setLoadedPages({ document, pages: Object.fromEntries(firstPages) });
-    };
-    void load();
-    return () => { active = false; };
-  }, [document, pageCount]);
+    const element = ref.current;
+    if (!element || page?.document === document) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void document.getPage(pageNumber).then((nextPage) => setPage({ document, page: nextPage })).catch(() => undefined);
+    }, { rootMargin: "240px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [document, page?.document, pageNumber]);
+  return <div ref={ref} className="page-thumb-paper">{page?.document === document ? <PdfCanvas page={page.page} scale={0.1} label={`Preview of page ${pageNumber}`} /> : <div className="page-thumb-skeleton" />}</div>;
+}
 
+export function PageStrip({ document, pageCount, activePage, canDelete, onSelect, onReorder, onRotate, onDuplicate, onDelete, onExtract, onInsertBlank }: PageStripProps) {
+  const [draggedPage, setDraggedPage] = useState<number | null>(null);
+  const stopDrag = (event: DragEvent) => event.preventDefault();
   return (
-    <aside className="page-strip custom-scrollbar" aria-label="PDF pages">
-      <div className="flex items-center justify-between px-1 pb-3">
-        <span className="eyebrow">Pages</span>
-        <span className="rounded-md bg-white/[.055] px-1.5 py-1 text-[10px] tabular-nums text-slate-400">{pageCount}</span>
+    <aside className="page-strip custom-scrollbar" aria-label="PDF page organizer">
+      <div className="page-strip-header">
+        <span className="eyebrow">Pages <span className="page-count">{pageCount}</span></span>
+        <button type="button" className="focus-ring page-add-button" onClick={() => onInsertBlank(pageCount)} aria-label="Add blank page at end" title="Add blank page"><Plus size={14} /></button>
       </div>
-      <div className="flex gap-2.5 overflow-x-auto pb-2 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pb-0">
-        {Array.from({ length: Math.min(pageCount, 12) }, (_, index) => {
+      <div className="page-strip-list">
+        {Array.from({ length: pageCount }, (_, index) => {
           const number = index + 1;
-          const page = pages[number];
           return (
-            <motion.button
-              key={number}
-              layout
-              onClick={() => onSelect(number)}
-              aria-label={`Go to page ${number}`}
-              aria-current={activePage === number ? "page" : undefined}
-              className={`focus-ring page-thumb group shrink-0 md:w-full ${activePage === number ? "page-thumb-active" : ""}`}
-            >
-              <div className="page-thumb-paper">
-                {page ? <PdfCanvas page={page} scale={0.1} label={`Preview of page ${number}`} /> : <div className="page-thumb-skeleton" />}
+            <div key={`${document.loadingTask.docId ?? "pdf"}-${number}`} className={`page-organizer-item ${activePage === number ? "page-organizer-item-active" : ""} ${draggedPage === number ? "page-organizer-item-dragging" : ""}`} draggable onDragStart={(event) => { setDraggedPage(number); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(number)); }} onDragEnd={() => setDraggedPage(null)} onDragOver={stopDrag} onDrop={(event) => { event.preventDefault(); const from = Number(event.dataTransfer.getData("text/plain")); if (from && from !== number) onReorder(from, number); setDraggedPage(null); }}>
+              <motion.button layout type="button" onClick={() => onSelect(number)} aria-label={`Select page ${number}`} aria-current={activePage === number ? "page" : undefined} className="focus-ring page-thumb group">
+                <LazyPageThumbnail document={document} pageNumber={number} />
+                <span className="page-thumb-number">{number}<span className="page-drag-hint">Drag to reorder</span></span>
+              </motion.button>
+              <div className="page-actions" aria-label={`Actions for page ${number}`}>
+                <button type="button" className="focus-ring" onClick={() => onInsertBlank(number - 1)} title="Insert blank before" aria-label={`Insert blank before page ${number}`}><Plus size={12} /></button>
+                <button type="button" className="focus-ring" onClick={() => onRotate(number)} title="Rotate page" aria-label={`Rotate page ${number}`}><RotateCw size={12} /></button>
+                <button type="button" className="focus-ring" onClick={() => onDuplicate(number)} title="Duplicate page" aria-label={`Duplicate page ${number}`}><Copy size={12} /></button>
+                <button type="button" className="focus-ring" onClick={() => onExtract(number)} title="Extract page" aria-label={`Extract page ${number}`}><Download size={12} /></button>
+                <button type="button" className="focus-ring danger" onClick={() => onDelete(number)} disabled={!canDelete} title={canDelete ? "Delete page" : "A PDF must keep one page"} aria-label={`Delete page ${number}`}><Trash2 size={12} /></button>
               </div>
-              <span className="mt-2 block text-center text-[10px] tabular-nums text-slate-500 group-hover:text-slate-300">{number}</span>
-            </motion.button>
+            </div>
           );
         })}
-        {pageCount > 12 && <p className="px-1 py-2 text-center text-[10px] leading-4 text-slate-500 md:text-left">Showing first 12 previews. Select later pages from the page control.</p>}
       </div>
     </aside>
   );
