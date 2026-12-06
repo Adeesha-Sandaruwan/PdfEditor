@@ -28,5 +28,6 @@ export type NormalizedBoundingBox = {
   
   export type OcrOptions = {
     language?: string;
+    signal?: AbortSignal;
     onProgress?: (progress: OcrProgress) => void;
   };
