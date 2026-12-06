@@ -94,7 +94,7 @@ export async function openPdfProjectFile(file: File): Promise<PdfProject> {
   }
   const annotations = validateAnnotations(metadata.annotations);
   const pdfBytes = bytes.slice(pdfStart);
-  if (pdfBytes[0] !== 0x25 || pdfBytes[1] !== 0x50 || pdfBytes[2] !== 0x44 || pdfBytes[3] !== 0x46 || pdfBytes[4] !== 0x2d) {
+  if (!/%PDF-\d\.\d/.test(new TextDecoder().decode(pdfBytes.subarray(0, 1024)))) {
     throw new Error("The project does not contain a valid PDF document.");
   }
   const safeName = metadata.pdfName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_") || "document.pdf";
