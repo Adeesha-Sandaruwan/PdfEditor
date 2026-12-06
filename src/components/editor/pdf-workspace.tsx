@@ -380,8 +380,8 @@ export function PdfWorkspace() {
       const projectFile = await createPdfProjectFile(openPdf.file, annotations);
       downloadPdf(new Uint8Array(await projectFile.arrayBuffer()), projectFile.name);
       setExportMessage("Editable project saved. Keep the .egopdf file to continue later.");
-    } catch {
-      setError("The editable project could not be saved. The open PDF and its changes are still here.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The editable project could not be saved. The open PDF and its changes are still here.");
     } finally {
       setIsSavingProject(false);
     }
