@@ -301,6 +301,10 @@ export function PdfWorkspace() {
     let bitmap: ImageBitmap | null = null;
     try {
       bitmap = await createImageBitmap(file);
+      if (bitmap.width * bitmap.height > 24_000_000) {
+        setError("This image’s pixel dimensions are too large. Resize it and try again.");
+        return;
+      }
       const scale = Math.min(1, 240 / bitmap.width, 180 / bitmap.height);
       const imageDataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
