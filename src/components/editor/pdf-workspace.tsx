@@ -10,7 +10,7 @@ import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
 import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
 import { formatFileSize, type OpenPdf } from "@/lib/pdf/types";
-import { DEFAULT_TEXT_ANNOTATION, MAX_TEXT_ANNOTATIONS } from "@/lib/pdf/annotations";
+import { DEFAULT_TEXT_ANNOTATION, MAX_ANNOTATIONS } from "@/lib/pdf/annotations";
 import { useTextAnnotations } from "./use-text-annotations";
 import { downloadPdf } from "@/lib/pdf/download-pdf";
 import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
@@ -56,6 +56,7 @@ export function PdfWorkspace() {
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
 
   const openFile = useCallback(async (file: File) => {
+    if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
     setError("");
     if (file.size > MAX_FILE_SIZE) {
       setError("This PDF is larger than 250 MB. Try a smaller file for this early preview release.");
@@ -67,6 +68,10 @@ export function PdfWorkspace() {
       const project = isPdfProjectFile(file) ? await openPdfProjectFile(file) : null;
       const pdfFile = project?.pdfFile ?? file;
       const document = await loadPdf(pdfFile);
+      if (project && project.metadata.annotations.some((annotation) => annotation.pageIndex >= document.numPages)) {
+        await document.cleanup();
+        throw new PdfOpenError("This project contains edits for pages that no longer exist in its PDF.");
+      }
       if (openPdf) await openPdf.document.cleanup();
       setOpenPdf({ file: pdfFile, document, pageCount: document.numPages, openedAt: Date.now() });
       setActivePage(1);
@@ -82,11 +87,11 @@ export function PdfWorkspace() {
       clearPageHistory();
       setExportMessage("");
     } catch (reason) {
-      setError(reason instanceof PdfOpenError ? reason.message : "Something went wrong while opening this PDF.");
+      setError(reason instanceof Error ? reason.message : "Something went wrong while opening this PDF.");
     } finally {
       setIsLoading(false);
     }
-  }, [annotations.length, canUndoPage, clearPageHistory, loadAnnotations, openPdf, reset]);
+  }, [annotations.length, canUndoPage, clearPageHistory, isExporting, isLoading, isPageProcessing, isSavingProject, loadAnnotations, openPdf, reset]);
 
   useEffect(() => {
     let current = true;
@@ -163,6 +168,7 @@ export function PdfWorkspace() {
   }, [handleRedo, handleUndo, remove, selectedId]);
 
   const closeDocument = useCallback(() => {
+    if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
     if ((annotations.length > 0 || canUndoPage) && !window.confirm("Close this PDF and clear its unsaved changes from the workspace?")) return;
     void openPdf?.document.cleanup();
     setOpenPdf(null);
@@ -173,7 +179,7 @@ export function PdfWorkspace() {
     reset();
     clearPageHistory();
     setError("");
-  }, [annotations.length, canUndoPage, clearPageHistory, openPdf, reset]);
+  }, [annotations.length, canUndoPage, clearPageHistory, isExporting, isLoading, isPageProcessing, isSavingProject, openPdf, reset]);
 
   const downloadOriginal = useCallback(() => {
     if (!openPdf) return;
@@ -192,34 +198,37 @@ export function PdfWorkspace() {
 
   const changePage = (nextPage: number) => {
     if (!openPdf) return;
-    const pageNumber = Math.min(openPdf.pageCount, Math.max(1, nextPage));
+    if (!Number.isFinite(nextPage)) return;
+    const pageNumber = Math.min(openPdf.pageCount, Math.max(1, Math.trunc(nextPage)));
     setActivePage(pageNumber);
     setSelectedId(null);
     setTool("select");
   };
 
   const applyPageOperation = useCallback(async (operation: () => Promise<PageActionResult>, nextActivePage?: number) => {
-    if (!openPdf || isPageProcessing) return;
+    if (!openPdf || isPageProcessing || isLoading || isExporting || isSavingProject) return;
     setIsPageProcessing(true);
     setError("");
     try {
       const result = await operation();
       const document = await loadPdf(result.file);
       const nextAnnotations = remapAnnotationsForPageAction(annotations, result.pageMap);
-      recordPageHistory({ file: openPdf.file, annotations });
+      const historySaved = recordPageHistory({ file: openPdf.file, annotations });
       loadAnnotations(nextAnnotations);
       await openPdf.document.cleanup();
       setOpenPdf({ file: result.file, document, pageCount: document.numPages, openedAt: Date.now() });
       setActivePage(Math.min(nextActivePage ?? activePage, document.numPages));
       setSelectedId(null);
       setTool("select");
-      setExportMessage("Page changes are applied. Download the PDF or save a project to keep them.");
+      setExportMessage(historySaved
+        ? "Page changes are applied. Download the PDF or save a project to keep them."
+        : "Page changes are applied. This large document exceeded the local undo memory limit; save a project to keep a copy.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The page change could not be applied.");
     } finally {
       setIsPageProcessing(false);
     }
-  }, [activePage, annotations, isPageProcessing, loadAnnotations, openPdf, recordPageHistory]);
+  }, [activePage, annotations, isExporting, isLoading, isPageProcessing, isSavingProject, loadAnnotations, openPdf, recordPageHistory]);
 
   const reorderPages = (from: number, to: number) => {
     if (!openPdf || from < 1 || to < 1 || from > openPdf.pageCount || to > openPdf.pageCount) return;
@@ -239,11 +248,15 @@ export function PdfWorkspace() {
   };
   const insertBlankPage = (position: number) => openPdf && void applyPageOperation(() => insertBlankPdfPage(openPdf.file, position), position + 1);
   const extractPage = async (pageNumber: number) => {
-    if (!openPdf) return;
+    if (!openPdf || isPageProcessing || isExporting || isLoading || isSavingProject) return;
     try {
-      const extracted = await extractPdfPage(openPdf.file, pageNumber - 1);
+      const editedBytes = annotations.length > 0 ? await exportAnnotatedPdf(openPdf.file, annotations) : null;
+      const source = editedBytes
+        ? new File([new Uint8Array(editedBytes).buffer as ArrayBuffer], openPdf.file.name, { type: "application/pdf" })
+        : openPdf.file;
+      const extracted = await extractPdfPage(source, pageNumber - 1);
       downloadPdf(new Uint8Array(await extracted.arrayBuffer()), extracted.name);
-    } catch { setError("The selected page could not be extracted."); }
+    } catch { setError("The selected page could not be extracted with its current edits."); }
   };
 
   const handleSearch = useCallback((query: string) => {
@@ -260,8 +273,8 @@ export function PdfWorkspace() {
   const toggleSearch = () => setSearchOpen((open) => !open);
 
   const createText = (x: number, y: number) => {
-    if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
-      setError(`This preview supports up to ${MAX_TEXT_ANNOTATIONS} text edits per document.`);
+    if (annotations.length >= MAX_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
       return;
     }
     const id = crypto.randomUUID();
@@ -278,12 +291,21 @@ export function PdfWorkspace() {
   };
 
   const addImage = async (file: File) => {
+    if (annotations.length >= MAX_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
+      return;
+    }
     if (!openPdf || !file.type.match(/^image\/(png|jpeg)$/) || file.size > 10 * 1024 * 1024) {
       setError("Choose a PNG or JPEG image smaller than 10 MB.");
       return;
     }
+    let bitmap: ImageBitmap | null = null;
     try {
-      const bitmap = await createImageBitmap(file);
+      bitmap = await createImageBitmap(file);
+      if (bitmap.width * bitmap.height > 24_000_000) {
+        setError("This image’s pixel dimensions are too large. Resize it and try again.");
+        return;
+      }
       const scale = Math.min(1, 240 / bitmap.width, 180 / bitmap.height);
       const imageDataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -294,11 +316,12 @@ export function PdfWorkspace() {
       const id = crypto.randomUUID();
       const pageHeight = page?.view[3] ?? 792;
       add({ id, pageIndex: activePage - 1, x: 36, y: Math.max(36, pageHeight - bitmap.height * scale - 36), ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "image", width: bitmap.width * scale, height: bitmap.height * scale, imageDataUrl });
-      bitmap.close();
       setSelectedId(id);
       setError("");
     } catch {
       setError("This image could not be added to the PDF.");
+    } finally {
+      bitmap?.close();
     }
   };
 
@@ -309,8 +332,8 @@ export function PdfWorkspace() {
       setTool("replace");
       return;
     }
-    if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
-      setError(`This preview supports up to ${MAX_TEXT_ANNOTATIONS} text edits per document.`);
+    if (annotations.length >= MAX_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
       return;
     }
     const id = crypto.randomUUID();
@@ -341,7 +364,7 @@ export function PdfWorkspace() {
   };
 
   const exportPdf = async () => {
-    if (!openPdf || annotations.length === 0 || isExporting) return;
+    if (!openPdf || annotations.length === 0 || isExporting || isPageProcessing || isLoading || isSavingProject) return;
     setIsExporting(true);
     setError("");
     try {
@@ -362,15 +385,15 @@ export function PdfWorkspace() {
   };
 
   const saveProject = async () => {
-    if (!openPdf || isSavingProject) return;
+    if (!openPdf || isSavingProject || isPageProcessing || isLoading || isExporting) return;
     setIsSavingProject(true);
     setError("");
     try {
       const projectFile = await createPdfProjectFile(openPdf.file, annotations);
       downloadPdf(new Uint8Array(await projectFile.arrayBuffer()), projectFile.name);
       setExportMessage("Editable project saved. Keep the .egopdf file to continue later.");
-    } catch {
-      setError("The editable project could not be saved. The open PDF and its changes are still here.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The editable project could not be saved. The open PDF and its changes are still here.");
     } finally {
       setIsSavingProject(false);
     }

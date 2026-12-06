@@ -10,9 +10,8 @@ export class PdfOpenError extends Error {
 export async function loadPdf(file: File): Promise<PDFDocumentProxy> {
   if (!file.size) throw new PdfOpenError("This file is empty. Choose another PDF.");
 
-  const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
-  const header = new TextDecoder().decode(signature);
-  if (header !== "%PDF-") {
+  const prefix = new TextDecoder().decode(new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
+  if (!/%PDF-\d\.\d/.test(prefix)) {
     throw new PdfOpenError("That file doesn’t look like a PDF. Choose a .pdf file to continue.");
   }
 

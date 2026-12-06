@@ -41,4 +41,4 @@ export const DEFAULT_TEXT_ANNOTATION: Omit<TextAnnotation, "id" | "pageIndex" | 
   italic: false,
 };
 
-export const MAX_TEXT_ANNOTATIONS = 200;
+export const MAX_ANNOTATIONS = 200;
