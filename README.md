@@ -33,6 +33,16 @@ Open http://localhost:3000. Use **Open PDF** or drag a PDF onto the page. The ap
 
 Search and replacement selection work on text already present in the PDF. Image-only scans, rotated pages, vertical text, and text converted to vector shapes are not selectable; OCR is not implemented yet. Existing-text replacement draws a cover and new text over the page; the original text object remains underneath and can be recovered, so this is not secure redaction. Font, spacing, and original ink color are approximated. Added text uses standard PDF fonts with a bundled Noto Sans fallback for many Unicode characters; coverage and script shaping are not universal. Page operations create a new in-memory PDF after each change; undo history is bounded and may use substantial memory for large PDFs. Some scripts, encrypted PDFs, and complex PDF features may not round-trip through the current export library. The `.egopdf` file contains the full current PDF plus edit metadata; keep it in a safe place like any other document.
 
+## Release boundaries
+
+- PDF and project files are limited to 250 MB. Editable projects also limit annotation metadata to 64 MB; image data counts toward this limit.
+- The page organizer shows 40 thumbnails at a time for large documents. Use the range controls or the page number field to reach any page.
+- Page-operation undo is capped at 128 MB of snapshot data. A change to a very large PDF may apply without an undo snapshot; the workspace reports that condition.
+- Page operations rebuild the page tree in the browser. Interactive forms, signatures, bookmarks, layers, and unusual embedded resources may not survive every operation or export.
+- The app does not provide secure redaction, password-protected PDF support, OCR, digital-signature creation, or universal font shaping.
+- “On device” means PDF bytes are processed by the browser application. Hosting, browser extensions, and third-party services can still observe ordinary web traffic; avoid opening sensitive PDFs on untrusted devices.
+- The current deployment is online-first. The editor does not yet provide a complete offline install or background recovery of unsaved edits.
+
 ## Product planning
 
 - [Production PDF editor scope](docs/PRODUCT-SCOPE.md)
