@@ -239,11 +239,14 @@ export function PdfWorkspace() {
   };
   const insertBlankPage = (position: number) => openPdf && void applyPageOperation(() => insertBlankPdfPage(openPdf.file, position), position + 1);
   const extractPage = async (pageNumber: number) => {
-    if (!openPdf) return;
+    if (!openPdf || isPageProcessing || isExporting) return;
     try {
-      const extracted = await extractPdfPage(openPdf.file, pageNumber - 1);
+      const source = annotations.length > 0
+        ? new File([await exportAnnotatedPdf(openPdf.file, annotations)], openPdf.file.name, { type: "application/pdf" })
+        : openPdf.file;
+      const extracted = await extractPdfPage(source, pageNumber - 1);
       downloadPdf(new Uint8Array(await extracted.arrayBuffer()), extracted.name);
-    } catch { setError("The selected page could not be extracted."); }
+    } catch { setError("The selected page could not be extracted with its current edits."); }
   };
 
   const handleSearch = useCallback((query: string) => {
