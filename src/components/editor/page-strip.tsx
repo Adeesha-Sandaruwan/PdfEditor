@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { motion } from "motion/react";
-import { Copy, Download, Plus, RotateCw, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Download, Plus, RotateCw, Trash2 } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { PdfCanvas } from "./pdf-canvas";
 
@@ -40,6 +40,9 @@ function LazyPageThumbnail({ document, pageNumber }: { document: PDFDocumentProx
 
 export function PageStrip({ document, pageCount, activePage, canDelete, isProcessing, onSelect, onReorder, onRotate, onDuplicate, onDelete, onExtract, onInsertBlank }: PageStripProps) {
   const [draggedPage, setDraggedPage] = useState<number | null>(null);
+  const pagesPerWindow = 40;
+  const windowStart = Math.floor((activePage - 1) / pagesPerWindow) * pagesPerWindow;
+  const windowEnd = Math.min(pageCount, windowStart + pagesPerWindow);
   const stopDrag = (event: DragEvent) => event.preventDefault();
   return (
     <aside className="page-strip custom-scrollbar" aria-label="PDF page organizer">
@@ -47,9 +50,14 @@ export function PageStrip({ document, pageCount, activePage, canDelete, isProces
         <span className="eyebrow">Pages <span className="page-count">{pageCount}</span></span>
         <button type="button" className="focus-ring page-add-button" onClick={() => onInsertBlank(pageCount)} disabled={isProcessing} aria-label="Add blank page at end" title="Add blank page"><Plus size={14} /></button>
       </div>
+      {pageCount > pagesPerWindow && <div className="page-window-controls" aria-label="Page thumbnail range">
+        <button type="button" className="focus-ring" onClick={() => onSelect(Math.max(1, windowStart))} disabled={windowStart === 0} aria-label="Previous 40 pages"><ChevronLeft size={13} /> Previous</button>
+        <span>{windowStart + 1}–{windowEnd} / {pageCount}</span>
+        <button type="button" className="focus-ring" onClick={() => onSelect(Math.min(pageCount, windowEnd + 1))} disabled={windowEnd >= pageCount} aria-label="Next 40 pages">Next <ChevronRight size={13} /></button>
+      </div>}
       <div className="page-strip-list">
-        {Array.from({ length: pageCount }, (_, index) => {
-          const number = index + 1;
+        {Array.from({ length: windowEnd - windowStart }, (_, index) => {
+          const number = windowStart + index + 1;
           return (
             <div key={`${document.loadingTask.docId ?? "pdf"}-${number}`} className={`page-organizer-item ${activePage === number ? "page-organizer-item-active" : ""} ${draggedPage === number ? "page-organizer-item-dragging" : ""}`} draggable={!isProcessing} onDragStart={(event) => { setDraggedPage(number); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(number)); }} onDragEnd={() => setDraggedPage(null)} onDragOver={stopDrag} onDrop={(event) => { event.preventDefault(); const from = Number(event.dataTransfer.getData("text/plain")); if (from && from !== number) onReorder(from, number); setDraggedPage(null); }}>
               <motion.button layout type="button" onClick={() => onSelect(number)} aria-label={`Select page ${number}`} aria-current={activePage === number ? "page" : undefined} className="focus-ring page-thumb group">
