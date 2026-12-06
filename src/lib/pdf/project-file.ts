@@ -1,11 +1,11 @@
 import type { TextAnnotation } from "./annotations";
+import { MAX_ANNOTATIONS } from "./annotations";
 
 const PROJECT_MAGIC = new TextEncoder().encode("EGOTECHPDF1\n");
 // One 10 MB image becomes roughly 13.4 MB when base64 encoded. Leave room for
 // several images and JSON overhead while keeping project parsing bounded.
 const MAX_PROJECT_METADATA_BYTES = 64 * 1024 * 1024;
 const MAX_PROJECT_FILE_BYTES = 250 * 1024 * 1024;
-const MAX_PROJECT_ANNOTATIONS = 200;
 
 export type PdfProjectMetadata = {
   version: 1;
@@ -28,7 +28,7 @@ function isFiniteBounded(value: unknown, min: number, max: number): value is num
 }
 
 function validateAnnotations(value: unknown): TextAnnotation[] {
-  if (!Array.isArray(value) || value.length > MAX_PROJECT_ANNOTATIONS) throw new Error("This project contains an invalid number of edits.");
+  if (!Array.isArray(value) || value.length > MAX_ANNOTATIONS) throw new Error(`This project contains more than ${MAX_ANNOTATIONS} edits.`);
   const kinds = new Set(["text", "rectangle", "ellipse", "line", "highlight", "image", "link"]);
   const fonts = new Set(["Helvetica", "TimesRoman", "Courier"]);
   return value.map((item) => {

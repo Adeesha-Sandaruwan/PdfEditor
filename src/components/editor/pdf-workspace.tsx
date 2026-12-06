@@ -10,7 +10,7 @@ import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
 import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
 import { formatFileSize, type OpenPdf } from "@/lib/pdf/types";
-import { DEFAULT_TEXT_ANNOTATION, MAX_TEXT_ANNOTATIONS } from "@/lib/pdf/annotations";
+import { DEFAULT_TEXT_ANNOTATION, MAX_ANNOTATIONS } from "@/lib/pdf/annotations";
 import { useTextAnnotations } from "./use-text-annotations";
 import { downloadPdf } from "@/lib/pdf/download-pdf";
 import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
@@ -272,8 +272,8 @@ export function PdfWorkspace() {
   const toggleSearch = () => setSearchOpen((open) => !open);
 
   const createText = (x: number, y: number) => {
-    if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
-      setError(`This preview supports up to ${MAX_TEXT_ANNOTATIONS} text edits per document.`);
+    if (annotations.length >= MAX_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
       return;
     }
     const id = crypto.randomUUID();
@@ -290,6 +290,10 @@ export function PdfWorkspace() {
   };
 
   const addImage = async (file: File) => {
+    if (annotations.length >= MAX_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
+      return;
+    }
     if (!openPdf || !file.type.match(/^image\/(png|jpeg)$/) || file.size > 10 * 1024 * 1024) {
       setError("Choose a PNG or JPEG image smaller than 10 MB.");
       return;
@@ -321,8 +325,8 @@ export function PdfWorkspace() {
       setTool("replace");
       return;
     }
-    if (annotations.length >= MAX_TEXT_ANNOTATIONS) {
-      setError(`This preview supports up to ${MAX_TEXT_ANNOTATIONS} text edits per document.`);
+    if (annotations.length >= MAX_ANNOTATIONS) {
+      setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
       return;
     }
     const id = crypto.randomUUID();
