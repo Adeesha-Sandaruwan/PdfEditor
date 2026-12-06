@@ -206,14 +206,16 @@ export function PdfWorkspace() {
       const result = await operation();
       const document = await loadPdf(result.file);
       const nextAnnotations = remapAnnotationsForPageAction(annotations, result.pageMap);
-      recordPageHistory({ file: openPdf.file, annotations });
+      const historySaved = recordPageHistory({ file: openPdf.file, annotations });
       loadAnnotations(nextAnnotations);
       await openPdf.document.cleanup();
       setOpenPdf({ file: result.file, document, pageCount: document.numPages, openedAt: Date.now() });
       setActivePage(Math.min(nextActivePage ?? activePage, document.numPages));
       setSelectedId(null);
       setTool("select");
-      setExportMessage("Page changes are applied. Download the PDF or save a project to keep them.");
+      setExportMessage(historySaved
+        ? "Page changes are applied. Download the PDF or save a project to keep them."
+        : "Page changes are applied. This large document exceeded the local undo memory limit; save a project to keep a copy.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The page change could not be applied.");
     } finally {
