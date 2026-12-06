@@ -1,7 +1,9 @@
 import type { TextAnnotation } from "./annotations";
 
 const PROJECT_MAGIC = new TextEncoder().encode("EGOTECHPDF1\n");
-const MAX_PROJECT_METADATA_BYTES = 5 * 1024 * 1024;
+// One 10 MB image becomes roughly 13.4 MB when base64 encoded. Leave room for
+// several images and JSON overhead while keeping project parsing bounded.
+const MAX_PROJECT_METADATA_BYTES = 64 * 1024 * 1024;
 const MAX_PROJECT_ANNOTATIONS = 200;
 
 export type PdfProjectMetadata = {
@@ -87,6 +89,9 @@ export async function openPdfProjectFile(file: File): Promise<PdfProject> {
   }
   const annotations = validateAnnotations(metadata.annotations);
   const pdfBytes = bytes.slice(pdfStart);
+  if (pdfBytes[0] !== 0x25 || pdfBytes[1] !== 0x50 || pdfBytes[2] !== 0x44 || pdfBytes[3] !== 0x46 || pdfBytes[4] !== 0x2d) {
+    throw new Error("The project does not contain a valid PDF document.");
+  }
   const safeName = metadata.pdfName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_") || "document.pdf";
   const pdfFile = new File([pdfBytes], safeName, { type: "application/pdf" });
   return { metadata: { ...metadata, annotations }, pdfFile };
