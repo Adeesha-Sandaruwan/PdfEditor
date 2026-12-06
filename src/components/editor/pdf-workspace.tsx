@@ -248,7 +248,7 @@ export function PdfWorkspace() {
   };
   const insertBlankPage = (position: number) => openPdf && void applyPageOperation(() => insertBlankPdfPage(openPdf.file, position), position + 1);
   const extractPage = async (pageNumber: number) => {
-    if (!openPdf || isPageProcessing || isExporting) return;
+    if (!openPdf || isPageProcessing || isExporting || isLoading || isSavingProject) return;
     try {
       const source = annotations.length > 0
         ? new File([await exportAnnotatedPdf(openPdf.file, annotations)], openPdf.file.name, { type: "application/pdf" })
