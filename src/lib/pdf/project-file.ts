@@ -31,17 +31,24 @@ function validateAnnotations(value: unknown): TextAnnotation[] {
   if (!Array.isArray(value) || value.length > MAX_ANNOTATIONS) throw new Error(`This project contains more than ${MAX_ANNOTATIONS} edits.`);
   const kinds = new Set(["text", "rectangle", "ellipse", "line", "highlight", "image", "link"]);
   const fonts = new Set(["Helvetica", "TimesRoman", "Courier"]);
+  const ids = new Set<string>();
   return value.map((item) => {
     if (!isPlainRecord(item) || typeof item.id !== "string" || item.id.length > 100 || !Number.isInteger(item.pageIndex) || !isFiniteBounded(item.pageIndex, 0, 10000) || !isFiniteBounded(item.x, -100000, 100000) || !isFiniteBounded(item.y, -100000, 100000) || typeof item.text !== "string" || item.text.length > 10000 || !fonts.has(String(item.fontFamily)) || !isFiniteBounded(item.fontSize, 1, 512) || typeof item.color !== "string" || !/^#[\da-f]{6}$/i.test(item.color) || typeof item.bold !== "boolean" || typeof item.italic !== "boolean") {
       throw new Error("This project contains an invalid edit. The PDF was not opened.");
     }
+    if (ids.has(item.id)) throw new Error("This project contains duplicate edit identifiers.");
+    ids.add(item.id);
     if (item.kind !== undefined && !kinds.has(String(item.kind))) throw new Error("This project uses an unsupported edit type.");
+    if (item.sourceText !== undefined && (typeof item.sourceText !== "string" || item.sourceText.length > 10000)) throw new Error("This project contains invalid source text.");
+    if (item.sourceBlockId !== undefined && (typeof item.sourceBlockId !== "string" || item.sourceBlockId.length > 200)) throw new Error("This project contains an invalid source reference.");
     if (item.width !== undefined && !isFiniteBounded(item.width, 0, 100000)) throw new Error("This project contains an invalid object width.");
     if (item.height !== undefined && !isFiniteBounded(item.height, 0, 100000)) throw new Error("This project contains an invalid object height.");
     if (item.opacity !== undefined && !isFiniteBounded(item.opacity, 0, 1)) throw new Error("This project contains an invalid opacity value.");
     if (item.fillColor !== undefined && (typeof item.fillColor !== "string" || !/^#[\da-f]{6}$/i.test(item.fillColor))) throw new Error("This project contains an invalid color.");
     if (item.imageDataUrl !== undefined && (typeof item.imageDataUrl !== "string" || item.imageDataUrl.length > 14 * 1024 * 1024 || !/^data:image\/(png|jpeg);base64,/.test(item.imageDataUrl))) throw new Error("This project contains an invalid image.");
     if (item.linkUrl !== undefined && (typeof item.linkUrl !== "string" || item.linkUrl.length > 2048 || !/^https?:\/\//i.test(item.linkUrl))) throw new Error("This project contains an invalid link address.");
+    if (item.kind === "image" && item.imageDataUrl === undefined) throw new Error("This project contains an image edit without image data.");
+    if (item.kind === "link" && item.linkUrl === undefined) throw new Error("This project contains a link edit without a destination.");
     if (item.coverBoxes !== undefined && (!Array.isArray(item.coverBoxes) || item.coverBoxes.length > 20 || item.coverBoxes.some((box) => !isPlainRecord(box) || !isFiniteBounded(box.x, -100000, 100000) || !isFiniteBounded(box.y, -100000, 100000) || !isFiniteBounded(box.width, 0, 100000) || !isFiniteBounded(box.height, 0, 100000) || typeof box.color !== "string" || !/^#[\da-f]{6}$/i.test(box.color)))) {
       throw new Error("This project contains an invalid replacement area.");
     }
