@@ -206,7 +206,7 @@ export function PdfWorkspace() {
   };
 
   const applyPageOperation = useCallback(async (operation: () => Promise<PageActionResult>, nextActivePage?: number) => {
-    if (!openPdf || isPageProcessing) return;
+    if (!openPdf || isPageProcessing || isLoading || isExporting || isSavingProject) return;
     setIsPageProcessing(true);
     setError("");
     try {
@@ -228,7 +228,7 @@ export function PdfWorkspace() {
     } finally {
       setIsPageProcessing(false);
     }
-  }, [activePage, annotations, isPageProcessing, loadAnnotations, openPdf, recordPageHistory]);
+  }, [activePage, annotations, isExporting, isLoading, isPageProcessing, isSavingProject, loadAnnotations, openPdf, recordPageHistory]);
 
   const reorderPages = (from: number, to: number) => {
     if (!openPdf || from < 1 || to < 1 || from > openPdf.pageCount || to > openPdf.pageCount) return;
@@ -353,7 +353,7 @@ export function PdfWorkspace() {
   };
 
   const exportPdf = async () => {
-    if (!openPdf || annotations.length === 0 || isExporting) return;
+    if (!openPdf || annotations.length === 0 || isExporting || isPageProcessing || isLoading || isSavingProject) return;
     setIsExporting(true);
     setError("");
     try {
@@ -374,7 +374,7 @@ export function PdfWorkspace() {
   };
 
   const saveProject = async () => {
-    if (!openPdf || isSavingProject) return;
+    if (!openPdf || isSavingProject || isPageProcessing || isLoading || isExporting) return;
     setIsSavingProject(true);
     setError("");
     try {
