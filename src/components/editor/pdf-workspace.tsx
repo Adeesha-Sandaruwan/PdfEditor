@@ -298,8 +298,9 @@ export function PdfWorkspace() {
       setError("Choose a PNG or JPEG image smaller than 10 MB.");
       return;
     }
+    let bitmap: ImageBitmap | null = null;
     try {
-      const bitmap = await createImageBitmap(file);
+      bitmap = await createImageBitmap(file);
       const scale = Math.min(1, 240 / bitmap.width, 180 / bitmap.height);
       const imageDataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -310,11 +311,12 @@ export function PdfWorkspace() {
       const id = crypto.randomUUID();
       const pageHeight = page?.view[3] ?? 792;
       add({ id, pageIndex: activePage - 1, x: 36, y: Math.max(36, pageHeight - bitmap.height * scale - 36), ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "image", width: bitmap.width * scale, height: bitmap.height * scale, imageDataUrl });
-      bitmap.close();
       setSelectedId(id);
       setError("");
     } catch {
       setError("This image could not be added to the PDF.");
+    } finally {
+      bitmap?.close();
     }
   };
 
