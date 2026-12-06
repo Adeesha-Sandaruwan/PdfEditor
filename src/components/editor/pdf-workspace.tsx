@@ -67,6 +67,10 @@ export function PdfWorkspace() {
       const project = isPdfProjectFile(file) ? await openPdfProjectFile(file) : null;
       const pdfFile = project?.pdfFile ?? file;
       const document = await loadPdf(pdfFile);
+      if (project && project.metadata.annotations.some((annotation) => annotation.pageIndex >= document.numPages)) {
+        await document.cleanup();
+        throw new PdfOpenError("This project contains edits for pages that no longer exist in its PDF.");
+      }
       if (openPdf) await openPdf.document.cleanup();
       setOpenPdf({ file: pdfFile, document, pageCount: document.numPages, openedAt: Date.now() });
       setActivePage(1);
@@ -82,7 +86,7 @@ export function PdfWorkspace() {
       clearPageHistory();
       setExportMessage("");
     } catch (reason) {
-      setError(reason instanceof PdfOpenError ? reason.message : "Something went wrong while opening this PDF.");
+      setError(reason instanceof Error ? reason.message : "Something went wrong while opening this PDF.");
     } finally {
       setIsLoading(false);
     }
