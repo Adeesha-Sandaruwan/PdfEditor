@@ -250,8 +250,9 @@ export function PdfWorkspace() {
   const extractPage = async (pageNumber: number) => {
     if (!openPdf || isPageProcessing || isExporting || isLoading || isSavingProject) return;
     try {
-      const source = annotations.length > 0
-        ? new File([await exportAnnotatedPdf(openPdf.file, annotations)], openPdf.file.name, { type: "application/pdf" })
+      const editedBytes = annotations.length > 0 ? await exportAnnotatedPdf(openPdf.file, annotations) : null;
+      const source = editedBytes
+        ? new File([new Uint8Array(editedBytes).buffer as ArrayBuffer], openPdf.file.name, { type: "application/pdf" })
         : openPdf.file;
       const extracted = await extractPdfPage(source, pageNumber - 1);
       downloadPdf(new Uint8Array(await extracted.arrayBuffer()), extracted.name);
