@@ -198,7 +198,8 @@ export function PdfWorkspace() {
 
   const changePage = (nextPage: number) => {
     if (!openPdf) return;
-    const pageNumber = Math.min(openPdf.pageCount, Math.max(1, nextPage));
+    if (!Number.isFinite(nextPage)) return;
+    const pageNumber = Math.min(openPdf.pageCount, Math.max(1, Math.trunc(nextPage)));
     setActivePage(pageNumber);
     setSelectedId(null);
     setTool("select");
