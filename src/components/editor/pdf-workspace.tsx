@@ -56,6 +56,7 @@ export function PdfWorkspace() {
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
 
   const openFile = useCallback(async (file: File) => {
+    if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
     setError("");
     if (file.size > MAX_FILE_SIZE) {
       setError("This PDF is larger than 250 MB. Try a smaller file for this early preview release.");
@@ -90,7 +91,7 @@ export function PdfWorkspace() {
     } finally {
       setIsLoading(false);
     }
-  }, [annotations.length, canUndoPage, clearPageHistory, loadAnnotations, openPdf, reset]);
+  }, [annotations.length, canUndoPage, clearPageHistory, isExporting, isLoading, isPageProcessing, isSavingProject, loadAnnotations, openPdf, reset]);
 
   useEffect(() => {
     let current = true;
@@ -167,6 +168,7 @@ export function PdfWorkspace() {
   }, [handleRedo, handleUndo, remove, selectedId]);
 
   const closeDocument = useCallback(() => {
+    if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
     if ((annotations.length > 0 || canUndoPage) && !window.confirm("Close this PDF and clear its unsaved changes from the workspace?")) return;
     void openPdf?.document.cleanup();
     setOpenPdf(null);
@@ -177,7 +179,7 @@ export function PdfWorkspace() {
     reset();
     clearPageHistory();
     setError("");
-  }, [annotations.length, canUndoPage, clearPageHistory, openPdf, reset]);
+  }, [annotations.length, canUndoPage, clearPageHistory, isExporting, isLoading, isPageProcessing, isSavingProject, openPdf, reset]);
 
   const downloadOriginal = useCallback(() => {
     if (!openPdf) return;
