@@ -110,26 +110,31 @@ External network requests may occur to obtain OCR runtime and language assets.
 
 ## Standalone Demo
 
-The demo component is available at:
+The standalone OCR demo is available at `/ocr-demo`.
 
-`src/components/ocr/ocr-demo.tsx`
+Start the application:
 
-It provides image selection, a built-in sample page, progress reporting, cancellation, word bounding boxes, confidence scores and structured JSON output.
-
-For isolated local testing, create a temporary `src/app/ocr-demo/page.tsx` file:
-
-```tsx
-import OcrDemo from "@/components/ocr/ocr-demo";
-
-export default function OcrDemoPage() {
-  return <OcrDemo />;
-}
+```bash
+npm run dev
 ```
 
-Run `npm run dev` and open `http://localhost:3000/ocr-demo`.
+Open `http://localhost:3000` and select **OCR Studio** from the workspace sidebar.
 
-The temporary route is not part of the OCR module's committed scope unless approved by the project maintainer.
+Alternatively, access `http://localhost:3000/ocr-demo` directly.
 
+The demo includes:
+
+- Page image selection
+- Built-in sample image
+- OCR progress and cancellation
+- Word-level bounding box overlays
+- Confidence scores
+- Structured JSON recognition results
+- Back to Workspace navigation
+
+When a PDF document is already open, the sidebar opens OCR Studio in a new browser tab to preserve the existing workspace.
+
+Dashboard navigation does not integrate OCR with the PDF editor. The OCR module continues to operate independently without modifying PDF contents.
 ## Testing
 
 Run the normalization unit tests:

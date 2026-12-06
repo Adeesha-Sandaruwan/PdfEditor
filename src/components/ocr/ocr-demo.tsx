@@ -1,5 +1,7 @@
 
 "use client";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -220,19 +222,38 @@ export default function OcrDemo() {
     <main className="min-h-screen bg-[#101018] p-5 text-white md:p-10">
       <div className="mx-auto max-w-7xl space-y-6">
 
-        <header>
-          <p className="text-sm font-medium tracking-widest text-violet-400">
-            EGOTECH PDF STUDIO
-          </p>
+      <header className="space-y-5">
 
-          <h1 className="mt-2 text-3xl font-bold">
-            OCR Studio
-          </h1>
+<Link
+  href="/"
+  prefetch={false}
+  className="inline-flex items-center gap-2 rounded-xl
+             border border-white/10 bg-white/5
+             px-4 py-2.5 text-sm text-zinc-300
+             transition hover:border-violet-500/40
+             hover:bg-violet-500/10 hover:text-violet-300
+             focus-visible:outline-2
+             focus-visible:outline-violet-400"
+>
+  <ArrowLeft size={16} />
+  Back to Workspace
+</Link>
 
-          <p className="mt-2 text-sm text-zinc-400">
-            Standalone browser-side text recognition.
-          </p>
-        </header>
+<div>
+  <p className="text-sm font-medium tracking-widest text-violet-400">
+    EGOTECH PDF STUDIO
+  </p>
+
+  <h1 className="mt-2 text-3xl font-bold">
+    OCR Studio
+  </h1>
+
+  <p className="mt-2 text-sm text-zinc-400">
+    Standalone browser-side text recognition.
+  </p>
+</div>
+
+</header>
 
         <section className="flex flex-wrap gap-3">
 

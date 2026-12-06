@@ -1,3 +1,6 @@
+
+import Link from "next/link";
+
 import {
   ArrowRight,
   CircleHelp,
@@ -7,39 +10,234 @@ import {
   LayoutGrid,
   LockKeyhole,
   Plus,
+  ScanText,
   Sparkles,
   TextCursorInput,
 } from "lucide-react";
+
 import { Brand } from "./brand";
 
-export function WorkspaceSidebar({ openFile, onAddText, hasDocument }: { openFile: () => void; onAddText: () => void; hasDocument: boolean }) {
+type WorkspaceSidebarProps = {
+  openFile: () => void;
+  onAddText: () => void;
+  hasDocument: boolean;
+};
+
+export function WorkspaceSidebar({
+  openFile,
+  onAddText,
+  hasDocument,
+}: WorkspaceSidebarProps) {
   return (
     <>
-      <div className="sidebar-brand"><Brand /></div>
-      <button onClick={openFile} className="focus-ring sidebar-new-button"><FilePlus2 size={15} /><span>New workspace</span><span className="sidebar-plus"><Plus size={13} /></span></button>
+      {/* Brand */}
+      <div className="sidebar-brand">
+        <Brand />
+      </div>
+
+      {/* New Workspace */}
+      <button
+        onClick={openFile}
+        className="focus-ring sidebar-new-button"
+      >
+        <FilePlus2 size={15} />
+        <span>New workspace</span>
+
+        <span className="sidebar-plus">
+          <Plus size={13} />
+        </span>
+      </button>
+
+      {/* Workspace Navigation */}
       <div className="sidebar-section">
-        <span className="eyebrow px-3">Workspace</span>
-        <nav className="mt-2 grid gap-1" aria-label="Workspace navigation">
-          <button className="sidebar-link sidebar-link-active"><LayoutGrid size={16} /><span>Editor</span><span className="nav-pip" /></button>
-          <button onClick={openFile} className="sidebar-link"><FolderOpen size={16} /><span>Open a file</span><span className="sidebar-shortcut">Ctrl/⌘ O</span></button>
-          <button className="sidebar-link" disabled title="Page organization is coming soon"><Files size={16} /><span>Organize pages</span><span className="soon-tag">Soon</span></button>
+
+        <span className="eyebrow px-3">
+          Workspace
+        </span>
+
+        <nav
+          className="mt-2 grid gap-1"
+          aria-label="Workspace navigation"
+        >
+
+          {/* Editor */}
+          <button className="sidebar-link sidebar-link-active">
+            <LayoutGrid size={16} />
+            <span>Editor</span>
+            <span className="nav-pip" />
+          </button>
+
+          {/* Open File */}
+          <button
+            onClick={openFile}
+            className="sidebar-link"
+          >
+            <FolderOpen size={16} />
+            <span>Open a file</span>
+
+            <span className="sidebar-shortcut">
+              Ctrl/⌘ O
+            </span>
+          </button>
+
+          {/* Organize Pages */}
+          <button
+            className="sidebar-link"
+            disabled
+            title="Page organization is coming soon"
+          >
+            <Files size={16} />
+            <span>Organize pages</span>
+
+            <span className="soon-tag">
+              Soon
+            </span>
+          </button>
+
+          {/* OCR Studio Navigation */}
+          <Link
+            href="/ocr-demo"
+            prefetch={false}
+            target={hasDocument ? "_blank" : undefined}
+            rel={
+              hasDocument
+                ? "noopener noreferrer"
+                : undefined
+            }
+            className="sidebar-link focus-ring"
+            title={
+              hasDocument
+                ? "Open OCR Studio in a new tab"
+                : "Open standalone OCR Studio"
+            }
+          >
+            <ScanText size={16} />
+
+            <span>OCR Studio</span>
+
+            <ArrowRight
+              size={14}
+              className="ml-auto text-slate-600"
+            />
+
+            {hasDocument && (
+              <span className="sr-only">
+                (opens in a new tab)
+              </span>
+            )}
+          </Link>
+
         </nav>
       </div>
+
+      {/* Upcoming Tools */}
       <div className="sidebar-section mt-7">
-        <span className="eyebrow px-3">Coming into focus</span>
-        <nav className="mt-2 grid gap-1" aria-label="Upcoming tools">
-          <button onClick={onAddText} disabled={!hasDocument} className="sidebar-link" title={hasDocument ? "Click a page to add text" : "Open a PDF first"}><TextCursorInput size={16} /><span>Add text</span></button>
-          <button className="sidebar-link" disabled title="Annotations are coming soon"><Sparkles size={16} /><span>Annotate</span></button>
+
+        <span className="eyebrow px-3">
+          Coming into focus
+        </span>
+
+        <nav
+          className="mt-2 grid gap-1"
+          aria-label="Upcoming tools"
+        >
+
+          {/* Add Text */}
+          <button
+            onClick={onAddText}
+            disabled={!hasDocument}
+            className="sidebar-link"
+            title={
+              hasDocument
+                ? "Click a page to add text"
+                : "Open a PDF first"
+            }
+          >
+            <TextCursorInput size={16} />
+            <span>Add text</span>
+          </button>
+
+          {/* Annotations */}
+          <button
+            className="sidebar-link"
+            disabled
+            title="Annotations are coming soon"
+          >
+            <Sparkles size={16} />
+            <span>Annotate</span>
+          </button>
+
         </nav>
       </div>
+
+      {/* Sidebar Bottom */}
       <div className="sidebar-bottom">
+
+        {/* Privacy Card */}
         <div className="local-card">
-          <div className="flex items-center gap-2 text-[11px] font-medium text-slate-200"><span className="local-shield"><LockKeyhole size={13} /></span>Private by design</div>
-          <p className="mt-2 text-[10px] leading-[1.55] text-slate-500">Your PDF stays in this browser session. It isn’t uploaded.</p>
-          <div className="mt-3 flex items-center gap-1.5 text-[9px] text-emerald-200/70"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> Local processing</div>
+
+          <div className="flex items-center gap-2 text-[11px] font-medium text-slate-200">
+
+            <span className="local-shield">
+              <LockKeyhole size={13} />
+            </span>
+
+            Private by design
+          </div>
+
+          <p className="mt-2 text-[10px] leading-[1.55] text-slate-500">
+            Your PDF stays in this browser session.
+            It isn’t uploaded.
+          </p>
+
+          <div className="mt-3 flex items-center gap-1.5 text-[9px] text-emerald-200/70">
+
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+
+            Local processing
+          </div>
+
         </div>
-        <button className="sidebar-link mt-3"><CircleHelp size={16} /><span>Help & feedback</span><ArrowRight size={14} className="ml-auto text-slate-600" /></button>
-        <div className="sidebar-profile"><div className="profile-orb">E</div><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-medium text-slate-200">EgoTECH Studio</p><p className="mt-0.5 text-[9px] text-slate-500">Free workspace</p></div><span className="text-slate-500">•••</span></div>
+
+        {/* Help and Feedback */}
+        <button className="sidebar-link mt-3">
+
+          <CircleHelp size={16} />
+
+          <span>Help & feedback</span>
+
+          <ArrowRight
+            size={14}
+            className="ml-auto text-slate-600"
+          />
+
+        </button>
+
+        {/* Workspace Profile */}
+        <div className="sidebar-profile">
+
+          <div className="profile-orb">
+            E
+          </div>
+
+          <div className="min-w-0 flex-1">
+
+            <p className="truncate text-[11px] font-medium text-slate-200">
+              EgoTECH Studio
+            </p>
+
+            <p className="mt-0.5 text-[9px] text-slate-500">
+              Free workspace
+            </p>
+
+          </div>
+
+          <span className="text-slate-500">
+            •••
+          </span>
+
+        </div>
+
       </div>
     </>
   );
