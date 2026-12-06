@@ -4,6 +4,7 @@ const PROJECT_MAGIC = new TextEncoder().encode("EGOTECHPDF1\n");
 // One 10 MB image becomes roughly 13.4 MB when base64 encoded. Leave room for
 // several images and JSON overhead while keeping project parsing bounded.
 const MAX_PROJECT_METADATA_BYTES = 64 * 1024 * 1024;
+const MAX_PROJECT_FILE_BYTES = 250 * 1024 * 1024;
 const MAX_PROJECT_ANNOTATIONS = 200;
 
 export type PdfProjectMetadata = {
@@ -60,7 +61,11 @@ export async function createPdfProjectFile(pdfFile: File, annotations: TextAnnot
     annotations,
   };
   const json = new TextEncoder().encode(JSON.stringify(metadata));
+  if (json.byteLength > MAX_PROJECT_METADATA_BYTES) throw new Error("This project has too much edit data to save safely.");
   const originalPdf = new Uint8Array(await pdfFile.arrayBuffer());
+  if (originalPdf.byteLength + PROJECT_MAGIC.byteLength + 4 + json.byteLength > MAX_PROJECT_FILE_BYTES) {
+    throw new Error("This editable project would exceed the 250 MB project size limit. Remove large images or use a smaller PDF.");
+  }
   const header = new Uint8Array(PROJECT_MAGIC.length + 4 + json.length);
   header.set(PROJECT_MAGIC, 0);
   new DataView(header.buffer).setUint32(PROJECT_MAGIC.length, json.length, false);
