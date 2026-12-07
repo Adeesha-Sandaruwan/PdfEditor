@@ -5,7 +5,7 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { FilePlus2, FileText, ShieldCheck, X } from "lucide-react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PdfViewer } from "./pdf-viewer";
-import { WorkspaceSidebar } from "./workspace-sidebar";
+import { WorkspaceSidebar, type WorkspacePanel } from "./workspace-sidebar";
 import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
 import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
@@ -39,6 +39,7 @@ export function PdfWorkspace() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [workspacePanel, setWorkspacePanel] = useState<WorkspacePanel>("editor");
   const [tool, setTool] = useState<PdfEditorTool>("select");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -77,6 +78,7 @@ export function PdfWorkspace() {
       setActivePage(1);
       setZoom(1);
       setSidebarOpen(false);
+      setWorkspacePanel("editor");
       setSelectedId(null);
       setTool("select");
       setSearchOpen(false);
@@ -429,7 +431,7 @@ export function PdfWorkspace() {
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setTool("text"); setSelectedId(null); setSidebarOpen(false); }} hasDocument={Boolean(openPdf)} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
           <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} />
           <div className="workspace-content">

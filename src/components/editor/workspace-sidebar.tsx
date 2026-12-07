@@ -2,6 +2,7 @@ import {
   ArrowRight,
   CircleHelp,
   FilePlus2,
+  Files,
   FolderOpen,
   LayoutGrid,
   LockKeyhole,
