@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import type { PdfEditorTool } from "@/lib/pdf/types";
+import type { PdfShapeTool } from "@/lib/pdf/types";
 
 type AnnotationLayerProps = {
   page: PDFPageProxy;
@@ -18,6 +19,7 @@ type AnnotationLayerProps = {
   onMoveStart: () => void;
   onMoveEnd: () => void;
   onCreateInk: (points: { x: number; y: number }[]) => void;
+  onCreateShape: (kind: PdfShapeTool, bounds: { x: number; y: number; width: number; height: number }) => void;
 };
 
 type DragStart = {
@@ -29,7 +31,7 @@ type DragStart = {
   rect: DOMRect;
 };
 
-export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedId, tool, onCreate, onSelect, onMove, onMoveStart, onMoveEnd, onCreateInk }: AnnotationLayerProps) {
+export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedId, tool, onCreate, onSelect, onMove, onMoveStart, onMoveEnd, onCreateInk, onCreateShape }: AnnotationLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<DragStart | null>(null);
   const [layerSize, setLayerSize] = useState<{ width: number; height: number } | null>(null);
@@ -38,6 +40,8 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
   const scaleY = layerSize ? layerSize.height / viewport.height : 1;
   const pageAnnotations = annotations.filter((annotation) => annotation.pageIndex === pageIndex);
   const [drawing, setDrawing] = useState<{ x: number; y: number }[] | null>(null);
+  const [shapeStart, setShapeStart] = useState<{ x: number; y: number } | null>(null);
+  const [shapeEnd, setShapeEnd] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -51,7 +55,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
   }, [page, scale]);
 
   const placeText = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget || !["text", "rectangle", "ellipse", "line", "arrow", "highlight", "link", "note", "stamp"].includes(tool)) return;
+    if (event.target !== event.currentTarget || !["text", "link", "note", "stamp"].includes(tool)) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const viewX = (event.clientX - rect.left) * (viewport.width / rect.width);
     const viewY = (event.clientY - rect.top) * (viewport.height / rect.height);
@@ -64,24 +68,31 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
     return viewport.convertToPdfPoint((event.clientX - rect.left) * (viewport.width / rect.width), (event.clientY - rect.top) * (viewport.height / rect.height));
   };
   const startDrawing = (event: PointerEvent<HTMLDivElement>) => {
-    if (tool !== "ink" || event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const [x, y] = pointerPoint(event);
-    setDrawing([{ x, y }]);
+    if (tool === "ink") setDrawing([{ x, y }]);
+    else if (["rectangle", "ellipse", "line", "arrow", "highlight"].includes(tool)) { setShapeStart({ x, y }); setShapeEnd({ x, y }); }
+    else return;
     onMoveStart();
   };
   const draw = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drawing) return;
     const [x, y] = pointerPoint(event);
+    if (shapeStart) { setShapeEnd({ x, y }); return; }
+    if (!drawing) return;
     const previous = drawing[drawing.length - 1];
     if (previous && Math.hypot(x - previous.x, y - previous.y) < 1.5) return;
     setDrawing((current) => current && current.length < 4000 ? [...current, { x, y }] : current);
   };
   const endDrawing = () => {
-    if (!drawing) return;
-    if (drawing.length > 1) onCreateInk(drawing);
+    if (drawing && drawing.length > 1) onCreateInk(drawing);
+    if (shapeStart && shapeEnd && Math.hypot(shapeEnd.x - shapeStart.x, shapeEnd.y - shapeStart.y) >= 3 && ["rectangle", "ellipse", "line", "arrow", "highlight"].includes(tool)) {
+      onCreateShape(tool as PdfShapeTool, { x: Math.min(shapeStart.x, shapeEnd.x), y: Math.min(shapeStart.y, shapeEnd.y), width: Math.abs(shapeEnd.x - shapeStart.x), height: Math.max(tool === "line" ? 2 : 3, Math.abs(shapeEnd.y - shapeStart.y)) });
+    }
     setDrawing(null);
+    setShapeStart(null);
+    setShapeEnd(null);
     onMoveEnd();
   };
 

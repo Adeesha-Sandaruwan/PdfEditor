@@ -5,6 +5,7 @@ import type { PDFPageProxy } from "pdfjs-dist";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import type { PdfSearchMatch } from "@/lib/pdf/search";
 import type { PdfEditorTool } from "@/lib/pdf/types";
+import type { PdfShapeTool } from "@/lib/pdf/types";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { AnnotationLayer } from "./annotation-layer";
 import { PdfSearchHighlightLayer } from "./pdf-search-highlight-layer";
@@ -25,13 +26,14 @@ type PdfCanvasProps = {
   onMoveStart?: () => void;
   onMoveEnd?: () => void;
   onCreateInk?: (points: { x: number; y: number }[]) => void;
+  onCreateShape?: (kind: PdfShapeTool, bounds: { x: number; y: number; width: number; height: number }) => void;
   searchMatches?: PdfSearchMatch[];
   activeSearchMatchId?: string | null;
   selectedSourceBlockId?: string | null;
   onSelectExistingText?: (block: PdfTextBlock) => void;
 };
 
-export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd, onCreateInk, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
+export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd, onCreateInk, onCreateShape, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
 
@@ -85,6 +87,7 @@ export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annota
           onMoveStart={onMoveStart ?? (() => undefined)}
           onMoveEnd={onMoveEnd ?? (() => undefined)}
           onCreateInk={onCreateInk ?? (() => undefined)}
+          onCreateShape={onCreateShape ?? (() => undefined)}
         />
       ) : null}
     </div>

@@ -18,6 +18,7 @@ import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
 import { usePdfSearch } from "./use-pdf-search";
 import type { PdfSearchMatch } from "@/lib/pdf/search";
 import type { PdfEditorTool } from "@/lib/pdf/types";
+import type { PdfShapeTool } from "@/lib/pdf/types";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { createReplacementCover } from "@/lib/pdf/text-replacement";
 import { usePageHistory } from "./use-page-history";
@@ -302,7 +303,7 @@ export function PdfWorkspace() {
       return;
     }
     const id = crypto.randomUUID();
-    const kind = tool === "rectangle" || tool === "ellipse" || tool === "line" || tool === "arrow" || tool === "highlight" || tool === "link" || tool === "note" || tool === "stamp" ? tool : "text";
+    const kind = tool === "link" || tool === "note" || tool === "stamp" ? tool : "text";
     let linkUrl: string | undefined;
     if (kind === "link") {
       const inputUrl = window.prompt("Enter the web address for this link:", "https://")?.trim();
@@ -311,7 +312,7 @@ export function PdfWorkspace() {
     }
     const objectText = kind === "note" ? "Add your note…" : kind === "stamp" ? (window.prompt("Choose a stamp label:", "APPROVED") ?? "APPROVED").trim().slice(0, 32) : kind === "link" ? "Link" : DEFAULT_TEXT_ANNOTATION.text;
     if (kind === "stamp" && !objectText) return;
-    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, text: objectText, kind, width: kind === "highlight" ? 110 : kind === "link" ? 150 : kind === "note" ? 180 : kind === "stamp" ? 130 : 120, height: kind === "highlight" ? 18 : kind === "link" ? 32 : kind === "line" || kind === "arrow" ? 2 : kind === "note" ? 100 : 56, fillColor: kind === "highlight" ? "#fde047" : kind === "note" ? "#fef3c7" : kind === "stamp" ? "#16a34a" : "#8b5cf6", opacity: kind === "highlight" ? .35 : kind === "note" || kind === "stamp" ? .95 : .2, linkUrl });
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, text: objectText, kind, width: kind === "link" ? 150 : kind === "note" ? 180 : kind === "stamp" ? 130 : 120, height: kind === "link" ? 32 : kind === "note" ? 100 : 56, fillColor: kind === "note" ? "#fef3c7" : kind === "stamp" ? "#16a34a" : "#8b5cf6", opacity: kind === "note" || kind === "stamp" ? .95 : .2, linkUrl });
     setSelectedId(id);
     setTool(kind === "text" ? "select" : kind);
   };
@@ -321,6 +322,14 @@ export function PdfWorkspace() {
     const [first] = points;
     const id = crypto.randomUUID();
     add({ id, pageIndex: activePage - 1, x: first.x, y: first.y, ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "ink", points, height: 2.5, color: "#1d4ed8" });
+    setSelectedId(id);
+  };
+
+  const createShape = (kind: PdfShapeTool, bounds: { x: number; y: number; width: number; height: number }) => {
+    if (!openPdf || annotations.length >= MAX_ANNOTATIONS) return;
+    const id = crypto.randomUUID();
+    const isHighlight = kind === "highlight";
+    add({ id, pageIndex: activePage - 1, ...bounds, ...DEFAULT_TEXT_ANNOTATION, text: "", kind, fillColor: isHighlight ? "#fde047" : "#8b5cf6", opacity: isHighlight ? .35 : .2 });
     setSelectedId(id);
   };
 
@@ -519,6 +528,7 @@ export function PdfWorkspace() {
                     onRedo={handleRedo}
                     onCreateText={createText}
                     onCreateInk={createInk}
+                    onCreateShape={createShape}
                     onSelectAnnotation={setSelectedId}
                     onMoveAnnotation={moveAnnotation}
                     onAnnotationChange={update}
