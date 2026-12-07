@@ -456,10 +456,10 @@ export function PdfWorkspace() {
     }
   };
 
-  const createBlankDocument = async () => {
+  const createBlankDocument = async (pageSize: "A4" | "Letter") => {
     if (isLoading) return;
     try {
-      const blank = await createBlankPdfFile("A4");
+      const blank = await createBlankPdfFile(pageSize);
       await openFile(blank);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "A blank document could not be created.");
@@ -578,7 +578,7 @@ export function PdfWorkspace() {
                     annotationMode={workspacePanel === "annotate"}
                   />}
                 </motion.section>
-              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={() => void createBlankDocument()} />}
+              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} />}
             </AnimatePresence>
           </div>
           {isDragging && <div className="drop-overlay" aria-live="polite"><div className="drop-overlay-card"><FilePlus2 size={24} /><span>Drop your PDF to open it</span></div></div>}
