@@ -51,6 +51,13 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       page.drawLine({ start: { x: annotation.x, y: annotation.y }, end: { x: annotation.x + (annotation.width ?? 120), y: annotation.y }, thickness: Math.max(1, annotation.height ?? 2), color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), opacity: annotation.opacity ?? 1 });
       continue;
     }
+    if (kind === "ink" && annotation.points?.length) {
+      const color = rgb(...colorFromHex(annotation.color));
+      for (let index = 1; index < annotation.points.length; index += 1) {
+        page.drawLine({ start: annotation.points[index - 1], end: annotation.points[index], thickness: annotation.height ?? 2.5, color, opacity: annotation.opacity ?? 1, lineCap: 1 });
+      }
+      continue;
+    }
     if (kind === "image" && annotation.imageDataUrl) {
       const [header, encoded] = annotation.imageDataUrl.split(",");
       const imageBytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
