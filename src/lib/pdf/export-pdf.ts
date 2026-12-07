@@ -128,14 +128,17 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       font = unicodeFont;
       font.encodeText(annotation.text);
     }
+    const textSize = annotation.sourceText && annotation.width
+      ? Math.max(4, Math.min(annotation.fontSize, annotation.fontSize * (annotation.width / Math.max(1, font.widthOfTextAtSize(annotation.text, annotation.fontSize)))))
+      : annotation.fontSize;
     page.drawText(annotation.text, {
       x: annotation.x,
       y: annotation.y,
       font,
-      size: annotation.fontSize,
+      size: textSize,
       color: rgb(...colorFromHex(annotation.color)),
-      maxWidth,
-      lineHeight: annotation.fontSize * 1.2,
+      maxWidth: annotation.sourceText ? annotation.width ?? maxWidth : maxWidth,
+      lineHeight: textSize * 1.2,
       rotate: degrees(-angle),
     });
   }

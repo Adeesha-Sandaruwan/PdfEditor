@@ -395,6 +395,8 @@ export function PdfWorkspace() {
       sourceBlockId: block.id,
       sourceFontName: block.sourceFontName,
       sourceFontFamily: block.sourceFontFamily,
+      width: block.width,
+      height: block.height,
       coverBoxes: [createReplacementCover(block)],
     });
     setSelectedId(id);
