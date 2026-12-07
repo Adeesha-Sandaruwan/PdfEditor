@@ -41,6 +41,10 @@ function validateAnnotations(value: unknown): TextAnnotation[] {
     if (item.kind !== undefined && !kinds.has(String(item.kind))) throw new Error("This project uses an unsupported edit type.");
     if (item.sourceText !== undefined && (typeof item.sourceText !== "string" || item.sourceText.length > 10000)) throw new Error("This project contains invalid source text.");
     if (item.sourceBlockId !== undefined && (typeof item.sourceBlockId !== "string" || item.sourceBlockId.length > 200)) throw new Error("This project contains an invalid source reference.");
+    if (item.sourceFontName !== undefined && (typeof item.sourceFontName !== "string" || item.sourceFontName.length > 255)) throw new Error("This project contains invalid source font metadata.");
+    if (item.sourceFontFamily !== undefined && (typeof item.sourceFontFamily !== "string" || item.sourceFontFamily.length > 255)) throw new Error("This project contains invalid source font metadata.");
+    if (item.underline !== undefined && typeof item.underline !== "boolean") throw new Error("This project contains invalid text formatting.");
+    if (item.strikethrough !== undefined && typeof item.strikethrough !== "boolean") throw new Error("This project contains invalid text formatting.");
     if (item.width !== undefined && !isFiniteBounded(item.width, 0, 100000)) throw new Error("This project contains an invalid object width.");
     if (item.height !== undefined && !isFiniteBounded(item.height, 0, 100000)) throw new Error("This project contains an invalid object height.");
     if (item.opacity !== undefined && !isFiniteBounded(item.opacity, 0, 1)) throw new Error("This project contains an invalid opacity value.");

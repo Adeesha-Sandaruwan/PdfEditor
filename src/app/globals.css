@@ -57,7 +57,7 @@ button { color: inherit; }
 .focus-ring:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
 .brand-mark { background: linear-gradient(145deg,#9b7bfa,#6d4bd2 62%,#4d38a1); box-shadow: 0 7px 24px rgb(115 81 225 / 30%), inset 0 1px rgb(255 255 255 / 24%); }
 .app-frame { padding: 14px; gap: 14px; }
-.app-sidebar { position: sticky; top: 14px; display: flex; width: 236px; height: calc(100dvh - 28px); min-height: 590px; flex: 0 0 236px; flex-direction: column; border-radius: 22px; padding: 22px 14px 13px; }
+.app-sidebar { position: sticky; top: 14px; display: flex; width: 236px; height: calc(100dvh - 28px); min-height: 0; flex: 0 0 236px; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(167 139 250 / 24%) transparent; border-radius: 22px; padding: 22px 14px 13px; }
 .sidebar-brand { padding: 0 5px 22px; }
 .sidebar-new-button { display: flex; width: 100%; align-items: center; gap: 9px; min-height: 40px; padding: 0 11px; border: 1px solid rgb(255 255 255 / 8%); border-radius: 11px; background: linear-gradient(110deg,rgb(139 92 246 / 14%),rgb(255 255 255 / 3%)); color: #e6ddff; text-align: left; font-size: 11px; font-weight: 550; transition: .18s ease; }
 .sidebar-new-button:hover { border-color: rgb(167 139 250 / 35%); background: rgb(139 92 246 / 17%); }
@@ -104,6 +104,11 @@ button { color: inherit; }
 .upload-card { width: 100%; min-height: 350px; transition: border-color .2s,transform .2s,box-shadow .2s; }
 .upload-card:hover { border-color: rgb(167 139 250 / 20%); box-shadow: 0 24px 90px rgb(0 0 0 / 28%),0 0 70px rgb(124 58 237 / 5%),inset 0 1px rgb(255 255 255 / 4%); }
 .upload-card-active { border-color: rgb(196 181 253 / 65%); box-shadow: 0 0 0 4px rgb(167 139 250 / 9%),0 25px 80px rgb(124 58 237 / 13%); }
+.blank-document-prompt { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; color: #747589; font-size: 10px; }
+.blank-document-prompt button { display: inline-flex; min-height: 34px; align-items: center; gap: 6px; border: 1px solid rgb(167 139 250 / 17%); border-radius: 8px; padding: 0 10px; background: rgb(139 92 246 / 7%); color: #d2c8f5; font-size: 10px; }
+.blank-document-prompt button:hover:not(:disabled) { border-color: rgb(167 139 250 / 38%); background: rgb(139 92 246 / 14%); }
+.blank-document-prompt button:disabled { opacity: .5; }
+.blank-document-prompt select { min-height: 34px; border: 1px solid rgb(255 255 255 / 9%); border-radius: 8px; background: #191a24; padding: 0 9px; color: #c8c6d4; font-size: 10px; }
 .upload-glow { position: absolute; top: -175px; left: 50%; width: min(70%,490px); height: 300px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse,rgb(139 92 246 / 15%),transparent 68%); filter: blur(12px); pointer-events: none; }
 .upload-icon-wrap { position: relative; border: 1px solid rgb(167 139 250 / 18%); background: radial-gradient(circle at 50% 35%,rgb(139 92 246 / 27%),rgb(92 64 155 / 12%) 65%,rgb(255 255 255 / 3%)); box-shadow: 0 12px 32px rgb(74 42 145 / 18%),inset 0 1px rgb(255 255 255 / 13%); }
 .upload-icon-orbit { position: absolute; inset: -7px; border: 1px solid rgb(167 139 250 / 10%); border-radius: 29px; }
@@ -222,9 +227,10 @@ button { color: inherit; }
 .annotation-tool-tray-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
 .annotation-tool-tray-heading h2 { color: #efedf7; font-size: 13px; font-weight: 600; }
 .annotation-tool-tray-heading p { margin-top: 3px; color: #858597; font-size: 10px; }
+.annotation-tool-scroll-hint { display: block; margin-top: 3px; color: #676a7e; font-size: 8px; }
 .annotation-image-tool { display: inline-flex; min-height: 33px; align-items: center; gap: 6px; border: 1px solid rgb(167 139 250 / 25%); border-radius: 7px; padding: 0 9px; color: #d7ccff; font-size: 10px; }
-.annotation-tool-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(92px,1fr)); gap: 6px; }
-.annotation-tool-option { display: grid; min-height: 63px; grid-template-columns: 20px 1fr; align-content: center; align-items: center; gap: 1px 4px; border: 1px solid rgb(255 255 255 / 6%); border-radius: 8px; padding: 7px; color: #bdbbc9; text-align: left; }
+.annotation-tool-grid { display: flex; width: 100%; min-width: 0; gap: 7px; overflow-x: auto; overscroll-behavior-inline: contain; padding: 1px 1px 8px; scrollbar-width: thin; scrollbar-color: rgb(167 139 250 / 30%) transparent; scroll-snap-type: x proximity; touch-action: pan-x; }
+.annotation-tool-option { display: grid; min-width: 142px; min-height: 63px; flex: 0 0 142px; grid-template-columns: 20px 1fr; align-content: center; align-items: center; gap: 1px 4px; border: 1px solid rgb(255 255 255 / 6%); border-radius: 8px; padding: 7px; color: #bdbbc9; text-align: left; scroll-snap-align: start; }
 .annotation-tool-option span { font-size: 10px; }
 .annotation-tool-option small { grid-column: 1 / -1; overflow: hidden; color: #77798b; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
 .annotation-tool-option:hover { background: rgb(255 255 255 / 4%); }
@@ -283,8 +289,7 @@ button { color: inherit; }
   .organizer-card-actions { flex-wrap: wrap; }
   .organizer-card-actions button { width: 26px; }
   .annotation-tool-tray-heading { align-items: flex-start; }
-  .annotation-tool-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .annotation-tool-option { min-width: 0; grid-template-columns: 18px 1fr; padding: 6px; }
+  .annotation-tool-option { min-width: 132px; flex-basis: 132px; grid-template-columns: 18px 1fr; padding: 6px; }
   .annotation-tool-option small { font-size: 7px; }
   .zoom-readout { min-width: 35px; }
   .app-frame { padding: 0; }
@@ -327,7 +332,7 @@ button { color: inherit; }
 .annotation-ink-preview { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .annotation-ink-preview path { pointer-events: none; }
 .annotation-cover { position: absolute; z-index: 0; pointer-events: none; }
-.annotation-layer-text { pointer-events: auto; cursor: crosshair; }
+.annotation-layer-text { pointer-events: auto; cursor: crosshair; touch-action: none; }
 .annotation-text { position: absolute; min-width: 24px; border: 1px dashed transparent; border-radius: 3px; padding: 1px 3px; transform: translateY(0); background: transparent; color: #191724; cursor: grab; font-family: Arial,Helvetica,sans-serif; font-weight: 400; line-height: 1.2; text-align: left; white-space: pre-wrap; pointer-events: auto; }
 .annotation-text:hover { border-color: rgb(124 58 237 / 45%); background: rgb(196 181 253 / 9%); }
 .annotation-text:active { cursor: grabbing; }
@@ -370,6 +375,10 @@ button { color: inherit; }
 .source-text-preview { border: 1px solid rgb(255 255 255 / 7%); border-radius: 8px; padding: 8px; background: rgb(255 255 255 / 2%); }
 .source-text-preview span { display: block; margin-bottom: 4px; color: #818395; font-size: 8px; }
 .source-text-preview p { margin: 0; color: #c1bfcd; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.source-font-info { display: grid; gap: 3px; border: 1px solid rgb(167 139 250 / 15%); border-radius: 8px; padding: 8px; background: rgb(139 92 246 / 5%); }
+.source-font-info span { color: #9693a8; font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
+.source-font-info strong { color: #e3dcf5; font-size: 10px; font-weight: 550; }
+.source-font-info small { overflow-wrap: anywhere; color: #77798c; font-size: 8px; }
 .replacement-warning { margin: 0; border: 1px solid rgb(251 191 36 / 17%); border-radius: 8px; padding: 8px; background: rgb(245 158 11 / 5%); color: #f5d68c; font-size: 9px; line-height: 1.55; }
 .replace-mode-note { max-width: 720px; margin: -5px auto 12px; color: #88899a; text-align: center; font-size: 9px; line-height: 1.5; }
 .delete-annotation-button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 7px; margin-top: 3px; border: 1px solid rgb(248 113 113 / 15%); border-radius: 8px; background: rgb(127 29 29 / 8%); color: #fca5a5; font-size: 9px; }
@@ -400,9 +409,10 @@ button { color: inherit; }
 .pdf-search-highlight-layer { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .pdf-search-highlight { position: absolute; border-radius: 2px; background: rgb(250 204 21 / 34%); box-shadow: 0 0 0 1px rgb(245 158 11 / 23%); }
 .pdf-search-highlight-active { background: rgb(251 146 60 / 54%); box-shadow: 0 0 0 1px rgb(249 115 22 / 74%),0 0 9px rgb(249 115 22 / 24%); }
-.existing-text-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.existing-text-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .existing-text-target { position: absolute; overflow: hidden; border: 1px solid transparent; border-radius: 2px; padding: 0; background: transparent; color: transparent; font-size: 8px; line-height: 1; text-align: left; white-space: pre; cursor: text; pointer-events: auto; }
 .existing-text-target:hover,.existing-text-target-selected { border-color: rgb(139 92 246 / 75%); background: rgb(167 139 250 / 25%); box-shadow: 0 0 0 2px rgb(139 92 246 / 13%); }
+.existing-text-target-highlight:hover { border-color: rgb(234 179 8 / 80%); background: rgb(250 204 21 / 36%); box-shadow: 0 0 0 2px rgb(234 179 8 / 18%); }
 .existing-text-status { position: absolute; top: 10px; left: 50%; max-width: calc(100% - 20px); margin: 0; transform: translateX(-50%); border: 1px solid rgb(255 255 255 / 9%); border-radius: 7px; padding: 5px 8px; background: rgb(20 21 30 / 90%); color: #9b9cac; font-size: 8px; text-align: center; }
 @media (max-width: 900px) {
   .viewer-body-inspector { grid-template-columns: minmax(0,1fr); }

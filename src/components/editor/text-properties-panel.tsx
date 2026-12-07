@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AlignLeft, Bold, CaseSensitive, Italic, Trash2, X } from "lucide-react";
+import { AlignLeft, Bold, CaseSensitive, Italic, List, ListOrdered, Strikethrough, Trash2, Underline, X } from "lucide-react";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 type TextPropertiesPanelProps = {
   annotation: TextAnnotation;
-  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
+  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "underline" | "strikethrough" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
   onDelete: () => void;
   onClose: () => void;
   onEditStart: () => void;
@@ -22,6 +22,26 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
   const hasFontStyle = kind === "text";
   const hasSizeControl = kind === "text" || kind === "ink";
   const maxTextLength = annotation.sourceText ? 10000 : 280;
+  const applyListStyle = (style: "bullet" | "numbered") => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const value = annotation.text;
+    const start = value.lastIndexOf("\n", Math.max(0, textarea.selectionStart - 1)) + 1;
+    const lineEnd = value.indexOf("\n", textarea.selectionEnd);
+    const end = lineEnd < 0 ? value.length : lineEnd;
+    const selectedLines = value.slice(start, end).split("\n");
+    const prefixPattern = /^\s*(?:[-*•]|\d+[.)])\s+/;
+    const alreadyStyled = selectedLines.every((line) => prefixPattern.test(line));
+    const nextLines = selectedLines.map((line, index) => {
+      const content = line.replace(prefixPattern, "");
+      if (alreadyStyled) return content;
+      return `${style === "bullet" ? "•" : `${index + 1}.`} ${content}`;
+    });
+    const nextText = `${value.slice(0, start)}${nextLines.join("\n")}${value.slice(end)}`;
+    onEditStart();
+    onChange({ text: nextText });
+    requestAnimationFrame(() => { textarea.focus(); textarea.setSelectionRange(start, start + nextLines.join("\n").length); });
+  };
   useEffect(() => {
     if (!hasEditableText) return;
     textareaRef.current?.focus({ preventScroll: true });
@@ -51,6 +71,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
       </>}
 
       {annotation.sourceText && <div className="source-text-preview"><span>Original text</span><p>{annotation.sourceText}</p></div>}
+      {annotation.sourceText && <div className="source-font-info"><span>Detected source style</span><strong>{annotation.sourceFontFamily || annotation.fontFamily} · {Number(annotation.fontSize.toFixed(2))} pt</strong>{annotation.sourceFontName && <small>PDF font resource: {annotation.sourceFontName}</small>}</div>}
       {annotation.sourceText && <p className="property-note">The replacement approximates the source style. Font, spacing, and ink color may differ; review the page before exporting.</p>}
 
       {hasFontStyle && <><div className="property-divider" />
@@ -70,7 +91,10 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
       <div className="format-toggle-row">
         <button type="button" aria-label="Bold" aria-pressed={annotation.bold} onClick={() => { onEditStart(); onChange({ bold: !annotation.bold }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.bold ? "format-toggle-active" : ""}`}><Bold size={15} /><span>Bold</span></button>
         <button type="button" aria-label="Italic" aria-pressed={annotation.italic} onClick={() => { onEditStart(); onChange({ italic: !annotation.italic }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.italic ? "format-toggle-active" : ""}`}><Italic size={15} /><span>Italic</span></button>
+        <button type="button" aria-label="Underline" aria-pressed={Boolean(annotation.underline)} onClick={() => { onEditStart(); onChange({ underline: !annotation.underline }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.underline ? "format-toggle-active" : ""}`}><Underline size={15} /><span>Underline</span></button>
+        <button type="button" aria-label="Strikethrough" aria-pressed={Boolean(annotation.strikethrough)} onClick={() => { onEditStart(); onChange({ strikethrough: !annotation.strikethrough }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.strikethrough ? "format-toggle-active" : ""}`}><Strikethrough size={15} /><span>Strike</span></button>
       </div>
+      <div className="format-toggle-row"><button type="button" className="focus-ring format-toggle" onClick={() => applyListStyle("bullet")}><List size={14} /><span>Bulleted lines</span></button><button type="button" className="focus-ring format-toggle" onClick={() => applyListStyle("numbered")}><ListOrdered size={14} /><span>Numbered lines</span></button></div>
       </>}
 
       {hasSizeControl && <><div className="property-divider" />
@@ -78,9 +102,9 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
       <input
         id="annotation-size"
         type="range"
-        min={kind === "ink" ? 1 : 8}
-        max={kind === "ink" ? 16 : 72}
-        step={kind === "ink" ? 0.5 : 1}
+        min={kind === "ink" ? 1 : annotation.sourceText ? 1 : 8}
+        max={kind === "ink" ? 16 : annotation.sourceText ? 512 : 72}
+        step={kind === "ink" ? 0.5 : annotation.sourceText ? 0.25 : 1}
         value={kind === "ink" ? annotation.height ?? 2.5 : annotation.fontSize}
         onPointerDown={onEditStart}
         onChange={(event) => onChange(kind === "ink" ? { height: Number(event.target.value) } : { fontSize: Number(event.target.value) })}
@@ -88,7 +112,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         onBlur={onEditEnd}
         className="property-range"
       />
-      <div className="property-range-labels"><span>{kind === "ink" ? "1 pt" : "8 pt"}</span><span>{kind === "ink" ? "16 pt" : "72 pt"}</span></div>
+      <div className="property-range-labels"><span>{kind === "ink" || annotation.sourceText ? "1 pt" : "8 pt"}</span><span>{kind === "ink" ? "16 pt" : annotation.sourceText ? "512 pt" : "72 pt"}</span></div>
       </>}
 
       {(kind === "text" || kind === "ink") && <><div className="property-divider" />

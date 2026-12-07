@@ -170,6 +170,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
               fontFamily: annotation.fontFamily === "TimesRoman" ? '"Times New Roman",serif' : annotation.fontFamily === "Courier" ? '"Courier New",monospace' : "Arial,Helvetica,sans-serif",
               fontWeight: annotation.bold ? 700 : 400,
               fontStyle: annotation.italic ? "italic" : "normal",
+              textDecoration: [annotation.underline ? "underline" : "", annotation.strikethrough ? "line-through" : ""].filter(Boolean).join(" ") || "none",
               maxWidth: isText ? `${Math.max(30, (viewport.width - viewX - 10) * scaleX)}px` : undefined,
               color: annotation.color,
             }}

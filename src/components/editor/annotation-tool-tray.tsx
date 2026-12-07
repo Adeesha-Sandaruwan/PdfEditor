@@ -19,8 +19,8 @@ const toolOptions: { tool: PdfEditorTool; label: string; hint: string; icon: typ
 export function AnnotationToolTray({ activeTool, onSelectTool, onChooseImage }: { activeTool: PdfEditorTool; onSelectTool: (tool: PdfEditorTool) => void; onChooseImage: () => void }) {
   return (
     <section className="annotation-tool-tray" aria-label="Annotation tools">
-      <div className="annotation-tool-tray-heading"><div><h2>Annotate your PDF</h2><p>Choose a tool, then place it on the page. Changes remain editable in this workspace.</p></div><button type="button" className="focus-ring annotation-image-tool" onClick={onChooseImage}><ImagePlus size={15} /><span>Add image</span></button></div>
-      <div className="annotation-tool-grid">
+      <div className="annotation-tool-tray-heading"><div><h2>Annotate your PDF</h2><p>Choose a tool, then place it on the page. Changes remain editable in this workspace.</p><small className="annotation-tool-scroll-hint">Swipe or scroll sideways to see every tool</small></div><button type="button" className="focus-ring annotation-image-tool" onClick={onChooseImage}><ImagePlus size={15} /><span>Add image</span></button></div>
+      <div className="annotation-tool-grid" role="region" aria-label="Scrollable annotation tools" tabIndex={0}>
         {toolOptions.map(({ tool, label, hint, icon: Icon }) => <button key={tool} type="button" className={`focus-ring annotation-tool-option ${activeTool === tool ? "annotation-tool-option-active" : ""}`} onClick={() => onSelectTool(tool)} aria-pressed={activeTool === tool}><Icon size={16} /><span>{label}</span><small>{hint}</small></button>)}
       </div>
       {activeTool === "replace" && <p className="annotation-tool-warning" role="note">Visual replacement only. The original PDF text remains underneath and can be recovered; this is not secure redaction.</p>}
