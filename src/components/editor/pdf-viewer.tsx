@@ -31,6 +31,7 @@ type PdfViewerProps = {
   onUndo: () => void;
   onRedo: () => void;
   onCreateText: (x: number, y: number) => void;
+  onCreateInk: (points: { x: number; y: number }[]) => void;
   onSelectAnnotation: (id: string) => void;
   onMoveAnnotation: (id: string, x: number, y: number) => void;
   onAnnotationChange: (id: string, changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
@@ -61,7 +62,7 @@ type PdfViewerProps = {
   annotationMode: boolean;
 };
 
-export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode }: PdfViewerProps) {
+export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onCreateInk, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode }: PdfViewerProps) {
   return (
     <div className="viewer-shell glass-panel">
       <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} />
@@ -84,6 +85,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
                   selectedId={selectedAnnotation?.id ?? null}
                   tool={tool}
                   onCreateText={onCreateText}
+                  onCreateInk={onCreateInk}
                   onSelectAnnotation={onSelectAnnotation}
                   onMoveAnnotation={(id, x, y) => onMoveAnnotation(id, x, y)}
                   onMoveStart={onEditStart}

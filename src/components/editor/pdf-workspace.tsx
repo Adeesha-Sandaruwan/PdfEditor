@@ -316,6 +316,14 @@ export function PdfWorkspace() {
     setTool(kind === "text" ? "select" : kind);
   };
 
+  const createInk = (points: { x: number; y: number }[]) => {
+    if (!openPdf || points.length < 2 || annotations.length >= MAX_ANNOTATIONS) return;
+    const [first] = points;
+    const id = crypto.randomUUID();
+    add({ id, pageIndex: activePage - 1, x: first.x, y: first.y, ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "ink", points, height: 2.5, color: "#1d4ed8" });
+    setSelectedId(id);
+  };
+
   const addImage = async (file: File) => {
     if (annotations.length >= MAX_ANNOTATIONS) {
       setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
@@ -501,6 +509,7 @@ export function PdfWorkspace() {
                     onUndo={handleUndo}
                     onRedo={handleRedo}
                     onCreateText={createText}
+                    onCreateInk={createInk}
                     onSelectAnnotation={setSelectedId}
                     onMoveAnnotation={(id, x, y) => update(id, { x, y })}
                     onAnnotationChange={update}
