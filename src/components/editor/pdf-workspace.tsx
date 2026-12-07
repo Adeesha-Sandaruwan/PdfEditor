@@ -302,14 +302,16 @@ export function PdfWorkspace() {
       return;
     }
     const id = crypto.randomUUID();
-    const kind = tool === "rectangle" || tool === "ellipse" || tool === "line" || tool === "highlight" || tool === "link" ? tool : "text";
+    const kind = tool === "rectangle" || tool === "ellipse" || tool === "line" || tool === "arrow" || tool === "highlight" || tool === "link" || tool === "note" || tool === "stamp" ? tool : "text";
     let linkUrl: string | undefined;
     if (kind === "link") {
       const inputUrl = window.prompt("Enter the web address for this link:", "https://")?.trim();
       if (!inputUrl) return;
       try { linkUrl = normalizeSafePdfLink(inputUrl); } catch (reason) { setError(reason instanceof Error ? reason.message : "Enter a valid web address."); return; }
     }
-    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, kind, width: kind === "highlight" ? 110 : kind === "link" ? 150 : 120, height: kind === "highlight" ? 18 : kind === "link" ? 32 : kind === "line" ? 2 : 56, fillColor: kind === "highlight" ? "#fde047" : "#8b5cf6", opacity: kind === "highlight" ? .35 : .2, linkUrl });
+    const objectText = kind === "note" ? "Add your note…" : kind === "stamp" ? (window.prompt("Choose a stamp label:", "APPROVED") ?? "APPROVED").trim().slice(0, 32) : kind === "link" ? "Link" : DEFAULT_TEXT_ANNOTATION.text;
+    if (kind === "stamp" && !objectText) return;
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, text: objectText, kind, width: kind === "highlight" ? 110 : kind === "link" ? 150 : kind === "note" ? 180 : kind === "stamp" ? 130 : 120, height: kind === "highlight" ? 18 : kind === "link" ? 32 : kind === "line" || kind === "arrow" ? 2 : kind === "note" ? 100 : 56, fillColor: kind === "highlight" ? "#fde047" : kind === "note" ? "#fef3c7" : kind === "stamp" ? "#16a34a" : "#8b5cf6", opacity: kind === "highlight" ? .35 : kind === "note" || kind === "stamp" ? .95 : .2, linkUrl });
     setSelectedId(id);
     setTool(kind === "text" ? "select" : kind);
   };

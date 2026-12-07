@@ -29,7 +29,7 @@ function isFiniteBounded(value: unknown, min: number, max: number): value is num
 
 function validateAnnotations(value: unknown): TextAnnotation[] {
   if (!Array.isArray(value) || value.length > MAX_ANNOTATIONS) throw new Error(`This project contains more than ${MAX_ANNOTATIONS} edits.`);
-  const kinds = new Set(["text", "rectangle", "ellipse", "line", "highlight", "image", "link"]);
+  const kinds = new Set(["text", "rectangle", "ellipse", "line", "arrow", "highlight", "image", "link", "ink", "note", "stamp"]);
   const fonts = new Set(["Helvetica", "TimesRoman", "Courier"]);
   const ids = new Set<string>();
   return value.map((item) => {
@@ -49,6 +49,8 @@ function validateAnnotations(value: unknown): TextAnnotation[] {
     if (item.linkUrl !== undefined && (typeof item.linkUrl !== "string" || item.linkUrl.length > 2048 || !/^https?:\/\//i.test(item.linkUrl))) throw new Error("This project contains an invalid link address.");
     if (item.kind === "image" && item.imageDataUrl === undefined) throw new Error("This project contains an image edit without image data.");
     if (item.kind === "link" && item.linkUrl === undefined) throw new Error("This project contains a link edit without a destination.");
+    if (item.points !== undefined && (!Array.isArray(item.points) || item.points.length > 4000 || item.points.some((point) => !isPlainRecord(point) || !isFiniteBounded(point.x, -100000, 100000) || !isFiniteBounded(point.y, -100000, 100000)))) throw new Error("This project contains an invalid drawing path.");
+    if (item.kind === "ink" && (!Array.isArray(item.points) || item.points.length < 2)) throw new Error("This project contains an incomplete drawing.");
     if (item.coverBoxes !== undefined && (!Array.isArray(item.coverBoxes) || item.coverBoxes.length > 20 || item.coverBoxes.some((box) => !isPlainRecord(box) || !isFiniteBounded(box.x, -100000, 100000) || !isFiniteBounded(box.y, -100000, 100000) || !isFiniteBounded(box.width, 0, 100000) || !isFiniteBounded(box.height, 0, 100000) || typeof box.color !== "string" || !/^#[\da-f]{6}$/i.test(box.color)))) {
       throw new Error("This project contains an invalid replacement area.");
     }
