@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import { Brand } from "./brand";
 
-export function WorkspaceSidebar({ openFile, onAddText, hasDocument }: { openFile: () => void; onAddText: () => void; hasDocument: boolean }) {
+export type WorkspacePanel = "editor" | "organize" | "annotate";
+
+export function WorkspaceSidebar({ openFile, onAddText, onOpenEditor, onOpenOrganizer, onOpenAnnotate, activePanel, hasDocument }: { openFile: () => void; onAddText: () => void; onOpenEditor: () => void; onOpenOrganizer: () => void; onOpenAnnotate: () => void; activePanel: WorkspacePanel; hasDocument: boolean }) {
   return (
     <>
       <div className="sidebar-brand"><Brand /></div>
@@ -20,16 +22,16 @@ export function WorkspaceSidebar({ openFile, onAddText, hasDocument }: { openFil
       <div className="sidebar-section">
         <span className="eyebrow px-3">Workspace</span>
         <nav className="mt-2 grid gap-1" aria-label="Workspace navigation">
-          <button className="sidebar-link sidebar-link-active"><LayoutGrid size={16} /><span>Editor</span><span className="nav-pip" /></button>
+          <button onClick={onOpenEditor} className={`sidebar-link ${activePanel === "editor" ? "sidebar-link-active" : ""}`}><LayoutGrid size={16} /><span>Editor</span>{activePanel === "editor" && <span className="nav-pip" />}</button>
           <button onClick={openFile} className="sidebar-link"><FolderOpen size={16} /><span>Open a file</span><span className="sidebar-shortcut">Ctrl/⌘ O</span></button>
-          <button className="sidebar-link" disabled title="Page organization is coming soon"><Files size={16} /><span>Organize pages</span><span className="soon-tag">Soon</span></button>
+          <button onClick={onOpenOrganizer} disabled={!hasDocument} className={`sidebar-link ${activePanel === "organize" ? "sidebar-link-active" : ""}`} title={hasDocument ? "Open page organizer" : "Open a PDF first"}><Files size={16} /><span>Organize pages</span>{activePanel === "organize" && <span className="nav-pip" />}</button>
         </nav>
       </div>
       <div className="sidebar-section mt-7">
-        <span className="eyebrow px-3">Coming into focus</span>
+        <span className="eyebrow px-3">Annotate</span>
         <nav className="mt-2 grid gap-1" aria-label="Upcoming tools">
           <button onClick={onAddText} disabled={!hasDocument} className="sidebar-link" title={hasDocument ? "Click a page to add text" : "Open a PDF first"}><TextCursorInput size={16} /><span>Add text</span></button>
-          <button className="sidebar-link" disabled title="Annotations are coming soon"><Sparkles size={16} /><span>Annotate</span></button>
+          <button onClick={onOpenAnnotate} disabled={!hasDocument} className={`sidebar-link ${activePanel === "annotate" ? "sidebar-link-active" : ""}`} title={hasDocument ? "Open annotation tools" : "Open a PDF first"}><Sparkles size={16} /><span>Annotation tools</span>{activePanel === "annotate" && <span className="nav-pip" />}</button>
         </nav>
       </div>
       <div className="sidebar-bottom">

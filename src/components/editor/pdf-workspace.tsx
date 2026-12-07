@@ -5,7 +5,8 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { FilePlus2, FileText, ShieldCheck, X } from "lucide-react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PdfViewer } from "./pdf-viewer";
-import { WorkspaceSidebar } from "./workspace-sidebar";
+import { PageOrganizer } from "./page-organizer";
+import { WorkspaceSidebar, type WorkspacePanel } from "./workspace-sidebar";
 import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
 import { loadPdf, PdfOpenError } from "@/lib/pdf/load-pdf";
@@ -17,10 +18,11 @@ import { exportAnnotatedPdf, makeEditedFilename } from "@/lib/pdf/export-pdf";
 import { usePdfSearch } from "./use-pdf-search";
 import type { PdfSearchMatch } from "@/lib/pdf/search";
 import type { PdfEditorTool } from "@/lib/pdf/types";
+import type { PdfShapeTool } from "@/lib/pdf/types";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { createReplacementCover } from "@/lib/pdf/text-replacement";
 import { usePageHistory } from "./use-page-history";
-import { deletePdfPage, duplicatePdfPage, extractPdfPage, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, type PageActionResult } from "@/lib/pdf/page-operations";
+import { deletePdfPage, deletePdfPages, duplicatePdfPage, duplicatePdfPages, extractPdfPage, extractPdfPages, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, rotatePdfPages, type PageActionResult } from "@/lib/pdf/page-operations";
 import { createPdfProjectFile, isPdfProjectFile, openPdfProjectFile } from "@/lib/pdf/project-file";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
@@ -32,6 +34,7 @@ export function PdfWorkspace() {
   const dragDepth = useRef(0);
   const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
   const [activePage, setActivePage] = useState(1);
+  const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [loadedPage, setLoadedPage] = useState<{ documentId: OpenPdf["document"]; number: number; page: PDFPageProxy } | null>(null);
   const page = loadedPage && loadedPage.documentId === openPdf?.document && loadedPage.number === activePage ? loadedPage.page : null;
   const [zoom, setZoom] = useState(1);
@@ -39,6 +42,7 @@ export function PdfWorkspace() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [workspacePanel, setWorkspacePanel] = useState<WorkspacePanel>("editor");
   const [tool, setTool] = useState<PdfEditorTool>("select");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -75,8 +79,10 @@ export function PdfWorkspace() {
       if (openPdf) await openPdf.document.cleanup();
       setOpenPdf({ file: pdfFile, document, pageCount: document.numPages, openedAt: Date.now() });
       setActivePage(1);
+      setSelectedPages([]);
       setZoom(1);
       setSidebarOpen(false);
+      setWorkspacePanel("editor");
       setSelectedId(null);
       setTool("select");
       setSearchOpen(false);
@@ -247,6 +253,25 @@ export function PdfWorkspace() {
     void applyPageOperation(() => deletePdfPage(openPdf.file, pageNumber - 1), nextActive);
   };
   const insertBlankPage = (position: number) => openPdf && void applyPageOperation(() => insertBlankPdfPage(openPdf.file, position), position + 1);
+  const rotatePages = (pages: number[]) => openPdf && void applyPageOperation(() => rotatePdfPages(openPdf.file, pages.map((number) => number - 1)));
+  const duplicatePages = (pages: number[]) => openPdf && void applyPageOperation(() => duplicatePdfPages(openPdf.file, pages.map((number) => number - 1)), Math.min(openPdf.pageCount, Math.max(...pages) + 1));
+  const deletePages = (pages: number[]) => {
+    if (!openPdf || pages.length === 0 || pages.length >= openPdf.pageCount || !window.confirm(`Delete ${pages.length} selected page${pages.length === 1 ? "" : "s"}? This can be undone.`)) return;
+    const removed = new Set(pages);
+    const beforeActive = pages.filter((number) => number < activePage).length;
+    const nextActive = removed.has(activePage) ? Math.max(1, activePage - beforeActive) : activePage - beforeActive;
+    void applyPageOperation(() => deletePdfPages(openPdf.file, pages.map((number) => number - 1)), nextActive);
+    setSelectedPages([]);
+  };
+  const extractPages = async (pages: number[]) => {
+    if (!openPdf || isPageProcessing || isExporting || isLoading || isSavingProject) return;
+    try {
+      const editedBytes = annotations.length ? await exportAnnotatedPdf(openPdf.file, annotations) : null;
+      const source = editedBytes ? new File([new Uint8Array(editedBytes).buffer as ArrayBuffer], openPdf.file.name, { type: "application/pdf" }) : openPdf.file;
+      const extracted = await extractPdfPages(source, pages.map((number) => number - 1));
+      downloadPdf(new Uint8Array(await extracted.arrayBuffer()), extracted.name);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The selected pages could not be extracted."); }
+  };
   const extractPage = async (pageNumber: number) => {
     if (!openPdf || isPageProcessing || isExporting || isLoading || isSavingProject) return;
     try {
@@ -278,16 +303,34 @@ export function PdfWorkspace() {
       return;
     }
     const id = crypto.randomUUID();
-    const kind = tool === "rectangle" || tool === "ellipse" || tool === "line" || tool === "highlight" || tool === "link" ? tool : "text";
+    const kind = tool === "link" || tool === "note" || tool === "stamp" ? tool : "text";
     let linkUrl: string | undefined;
     if (kind === "link") {
       const inputUrl = window.prompt("Enter the web address for this link:", "https://")?.trim();
       if (!inputUrl) return;
       try { linkUrl = normalizeSafePdfLink(inputUrl); } catch (reason) { setError(reason instanceof Error ? reason.message : "Enter a valid web address."); return; }
     }
-    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, kind, width: kind === "highlight" ? 110 : kind === "link" ? 150 : 120, height: kind === "highlight" ? 18 : kind === "link" ? 32 : kind === "line" ? 2 : 56, fillColor: kind === "highlight" ? "#fde047" : "#8b5cf6", opacity: kind === "highlight" ? .35 : .2, linkUrl });
+    const objectText = kind === "note" ? "Add your note…" : kind === "stamp" ? (window.prompt("Choose a stamp label:", "APPROVED") ?? "APPROVED").trim().slice(0, 32) : kind === "link" ? "Link" : DEFAULT_TEXT_ANNOTATION.text;
+    if (kind === "stamp" && !objectText) return;
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, text: objectText, kind, width: kind === "link" ? 150 : kind === "note" ? 180 : kind === "stamp" ? 130 : 120, height: kind === "link" ? 32 : kind === "note" ? 100 : 56, fillColor: kind === "note" ? "#fef3c7" : kind === "stamp" ? "#16a34a" : "#8b5cf6", opacity: kind === "note" || kind === "stamp" ? .95 : .2, linkUrl });
     setSelectedId(id);
     setTool(kind === "text" ? "select" : kind);
+  };
+
+  const createInk = (points: { x: number; y: number }[]) => {
+    if (!openPdf || points.length < 2 || annotations.length >= MAX_ANNOTATIONS) return;
+    const [first] = points;
+    const id = crypto.randomUUID();
+    add({ id, pageIndex: activePage - 1, x: first.x, y: first.y, ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "ink", points, height: 2.5, color: "#1d4ed8" });
+    setSelectedId(id);
+  };
+
+  const createShape = (kind: PdfShapeTool, bounds: { x: number; y: number; width: number; height: number }) => {
+    if (!openPdf || annotations.length >= MAX_ANNOTATIONS) return;
+    const id = crypto.randomUUID();
+    const isHighlight = kind === "highlight";
+    add({ id, pageIndex: activePage - 1, ...bounds, ...DEFAULT_TEXT_ANNOTATION, text: "", kind, fillColor: isHighlight ? "#fde047" : "#8b5cf6", opacity: isHighlight ? .35 : .2 });
+    setSelectedId(id);
   };
 
   const addImage = async (file: File) => {
@@ -363,6 +406,15 @@ export function PdfWorkspace() {
     setSelectedId(null);
   };
 
+  const moveAnnotation = (id: string, x: number, y: number) => {
+    const current = annotations.find((annotation) => annotation.id === id);
+    if (current?.kind === "ink" && current.points) {
+      const dx = x - current.x;
+      const dy = y - current.y;
+      update(id, { x, y, points: current.points.map((point) => ({ x: point.x + dx, y: point.y + dy })) });
+    } else update(id, { x, y });
+  };
+
   const exportPdf = async () => {
     if (!openPdf || annotations.length === 0 || isExporting || isPageProcessing || isLoading || isSavingProject) return;
     setIsExporting(true);
@@ -429,7 +481,7 @@ export function PdfWorkspace() {
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setTool("text"); setSelectedId(null); setSidebarOpen(false); }} hasDocument={Boolean(openPdf)} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
           <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} />
           <div className="workspace-content">
@@ -444,7 +496,25 @@ export function PdfWorkspace() {
                   {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
                   {isPageProcessing && <div className="loading-toast" role="status"><span className="loading-ring" />Updating pages locally…</div>}
-                  <PdfViewer
+                  {workspacePanel === "organize" ? <PageOrganizer
+                    document={openPdf.document}
+                    pageCount={openPdf.pageCount}
+                    activePage={activePage}
+                    selectedPages={selectedPages}
+                    isProcessing={isPageProcessing}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
+                    onSelectPage={changePage}
+                    onSelectionChange={setSelectedPages}
+                    onReorder={reorderPages}
+                    onRotate={rotatePages}
+                    onDuplicate={duplicatePages}
+                    onDelete={deletePages}
+                    onExtract={extractPages}
+                    onInsertBlank={insertBlankPage}
+                  /> : <PdfViewer
                     document={openPdf.document}
                     page={page}
                     pageCount={openPdf.pageCount}
@@ -461,8 +531,10 @@ export function PdfWorkspace() {
                     onUndo={handleUndo}
                     onRedo={handleRedo}
                     onCreateText={createText}
+                    onCreateInk={createInk}
+                    onCreateShape={createShape}
                     onSelectAnnotation={setSelectedId}
-                    onMoveAnnotation={(id, x, y) => update(id, { x, y })}
+                    onMoveAnnotation={moveAnnotation}
                     onAnnotationChange={update}
                     onAnnotationDelete={deleteSelected}
                     onEditStart={begin}
@@ -488,7 +560,8 @@ export function PdfWorkspace() {
                     onInsertBlankPage={insertBlankPage}
                     isPageProcessing={isPageProcessing}
                     onChooseImage={() => imageInputRef.current?.click()}
-                  />
+                    annotationMode={workspacePanel === "annotate"}
+                  />}
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
             </AnimatePresence>

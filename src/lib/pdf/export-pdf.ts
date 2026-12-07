@@ -51,6 +51,34 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       page.drawLine({ start: { x: annotation.x, y: annotation.y }, end: { x: annotation.x + (annotation.width ?? 120), y: annotation.y }, thickness: Math.max(1, annotation.height ?? 2), color: rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6")), opacity: annotation.opacity ?? 1 });
       continue;
     }
+    if (kind === "arrow") {
+      const start = { x: annotation.x, y: annotation.y };
+      const end = { x: annotation.x + (annotation.width ?? 120), y: annotation.y + (annotation.height ?? 56) };
+      const color = rgb(...colorFromHex(annotation.fillColor ?? "#8b5cf6"));
+      const angle = Math.atan2(end.y - start.y, end.x - start.x);
+      const headLength = 12;
+      page.drawLine({ start, end, thickness: 2, color });
+      for (const side of [-1, 1]) page.drawLine({ start: end, end: { x: end.x - headLength * Math.cos(angle) + side * 5 * Math.sin(angle), y: end.y - headLength * Math.sin(angle) - side * 5 * Math.cos(angle) }, thickness: 2, color });
+      continue;
+    }
+    if (kind === "note" || kind === "stamp") {
+      const width = annotation.width ?? 180;
+      const height = annotation.height ?? 80;
+      const fill = rgb(...colorFromHex(annotation.fillColor ?? (kind === "note" ? "#fef3c7" : "#16a34a")));
+      const opacity = annotation.opacity ?? .95;
+      page.drawRectangle({ x: annotation.x, y: annotation.y, width, height, color: fill, opacity: kind === "note" ? opacity : opacity * .15, borderColor: fill, borderWidth: kind === "stamp" ? 2 : 1, borderOpacity: opacity });
+      const font = await pdfDocument.embedFont(kind === "stamp" ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
+      const size = kind === "stamp" ? 14 : 10;
+      page.drawText(annotation.text, { x: annotation.x + 7, y: annotation.y + height - size - 7, font, size, color: rgb(...colorFromHex(kind === "stamp" ? annotation.fillColor ?? "#15803d" : "#422006")), opacity, maxWidth: Math.max(12, width - 14), lineHeight: size * 1.25 });
+      continue;
+    }
+    if (kind === "ink" && annotation.points?.length) {
+      const color = rgb(...colorFromHex(annotation.color));
+      for (let index = 1; index < annotation.points.length; index += 1) {
+        page.drawLine({ start: annotation.points[index - 1], end: annotation.points[index], thickness: annotation.height ?? 2.5, color, opacity: annotation.opacity ?? 1, lineCap: 1 });
+      }
+      continue;
+    }
     if (kind === "image" && annotation.imageDataUrl) {
       const [header, encoded] = annotation.imageDataUrl.split(",");
       const imageBytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
