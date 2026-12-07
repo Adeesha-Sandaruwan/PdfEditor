@@ -369,7 +369,7 @@ export function PdfWorkspace() {
     }
   };
 
-  const selectExistingText = useCallback((block: PdfTextBlock) => {
+  const selectExistingText = useCallback((block: PdfTextBlock, coverColor?: string) => {
     const existing = annotations.find((annotation) => annotation.sourceBlockId === block.id);
     if (existing) {
       setSelectedId(existing.id);
@@ -398,7 +398,7 @@ export function PdfWorkspace() {
       sourceFontFamily: block.sourceFontFamily,
       width: block.width,
       height: block.height,
-      coverBoxes: [createReplacementCover(block)],
+      coverBoxes: [createReplacementCover(block, coverColor)],
     });
     setSelectedId(id);
     setTool("replace");

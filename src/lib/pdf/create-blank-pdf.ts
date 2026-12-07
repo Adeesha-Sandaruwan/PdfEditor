@@ -1,9 +1,9 @@
-const PAGE_SIZES = {
+export type BlankPageSize = "A4" | "Letter";
+
+const PAGE_SIZES: Record<BlankPageSize, [number, number]> = {
   A4: [595.28, 841.89],
   Letter: [612, 792],
-} as const;
-
-export type BlankPageSize = keyof typeof PAGE_SIZES;
+};
 
 export async function createBlankPdfFile(pageSize: BlankPageSize = "A4", title = "Untitled document") {
   const { PDFDocument } = await import("pdf-lib");

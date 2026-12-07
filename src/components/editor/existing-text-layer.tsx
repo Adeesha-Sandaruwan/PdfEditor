@@ -5,12 +5,38 @@ import type { PDFPageProxy } from "pdfjs-dist";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { extractEditableTextBlocks } from "@/lib/pdf/text-blocks";
 
+function sampleBackgroundColor(layer: HTMLDivElement | null, left: number, top: number, width: number, height: number) {
+  const canvas = layer?.parentElement?.querySelector("canvas");
+  const context = canvas?.getContext("2d", { willReadFrequently: true });
+  const layerRect = layer?.getBoundingClientRect();
+  const canvasRect = canvas?.getBoundingClientRect();
+  if (!canvas || !context || !layerRect || !canvasRect) return undefined;
+  try {
+    const ratioX = canvas.width / canvasRect.width;
+    const ratioY = canvas.height / canvasRect.height;
+    const points = [
+      [left + width * .2, top - 2], [left + width * .8, top - 2],
+      [left + width * .2, top + height + 2], [left + width * .8, top + height + 2],
+      [left - 2, top + height / 2], [left + width + 2, top + height / 2],
+    ];
+    const colors = points.map(([x, y]) => {
+      const canvasX = Math.max(0, Math.min(canvas.width - 1, Math.round((layerRect.left + x - canvasRect.left) * ratioX)));
+      const canvasY = Math.max(0, Math.min(canvas.height - 1, Math.round((layerRect.top + y - canvasRect.top) * ratioY)));
+      return context.getImageData(canvasX, canvasY, 1, 1).data;
+    }).filter((pixel) => pixel[3] > 180).sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+    const pixel = colors[Math.floor(colors.length / 2)];
+    return pixel ? `#${[pixel[0], pixel[1], pixel[2]].map((value) => value.toString(16).padStart(2, "0")).join("")}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSelect }: {
   page: PDFPageProxy;
   scale: number;
   enabled: boolean;
   selectedBlockId: string | null;
-  onSelect: (block: PdfTextBlock) => void;
+  onSelect: (block: PdfTextBlock, coverColor?: string) => void;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [blocksState, setBlocksState] = useState<{ page: PDFPageProxy; blocks: PdfTextBlock[]; unavailableReason: string } | null>(null);
@@ -61,7 +87,7 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
             className={`focus-ring existing-text-target ${selectedBlockId === block.id ? "existing-text-target-selected" : ""}`}
             aria-label={`Select existing text to replace: ${block.text}`}
             title="Click to select and replace this text"
-            onClick={(event) => { event.stopPropagation(); onSelect(block); }}
+            onClick={(event) => { event.stopPropagation(); onSelect(block, sampleBackgroundColor(layerRef.current, left * scaleX, top * scaleY, width * scaleX, height * scaleY)); }}
             style={{
               left: `${left * scaleX}px`,
               top: `${top * scaleY}px`,
