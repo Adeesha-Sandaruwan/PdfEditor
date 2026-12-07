@@ -265,6 +265,23 @@ button { color: inherit; }
   .viewer-icon-button { width: 26px; height: 26px; }
   .page-indicator { min-width: 43px; }
   .page-indicator input { width: 19px; }
+  .page-organizer-workspace { min-height: 70vh; padding: 13px; }
+  .organizer-heading { align-items: flex-start; flex-direction: column; }
+  .organizer-heading-actions { width: 100%; }
+  .organizer-heading-actions button { flex: 1; justify-content: center; }
+  .organizer-toolbar { align-items: flex-start; flex-direction: column; }
+  .organizer-actions { width: 100%; justify-content: space-between; }
+  .organizer-actions button { flex: 1; padding: 0 5px; }
+  .organizer-actions button span { font-size: 9px; }
+  .organizer-select-controls { margin-left: auto; }
+  .organizer-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .organizer-preview .page-thumb-paper,.organizer-preview .page-thumb-paper .pdf-paper { min-height: 125px; }
+  .organizer-card-actions { flex-wrap: wrap; }
+  .organizer-card-actions button { width: 26px; }
+  .annotation-tool-tray-heading { align-items: flex-start; }
+  .annotation-tool-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .annotation-tool-option { min-width: 0; grid-template-columns: 18px 1fr; padding: 6px; }
+  .annotation-tool-option small { font-size: 7px; }
   .zoom-readout { min-width: 35px; }
   .app-frame { padding: 0; }
   .app-main { min-height: 100dvh; border: 0; border-radius: 0; }
