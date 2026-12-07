@@ -104,6 +104,10 @@ button { color: inherit; }
 .upload-card { width: 100%; min-height: 350px; transition: border-color .2s,transform .2s,box-shadow .2s; }
 .upload-card:hover { border-color: rgb(167 139 250 / 20%); box-shadow: 0 24px 90px rgb(0 0 0 / 28%),0 0 70px rgb(124 58 237 / 5%),inset 0 1px rgb(255 255 255 / 4%); }
 .upload-card-active { border-color: rgb(196 181 253 / 65%); box-shadow: 0 0 0 4px rgb(167 139 250 / 9%),0 25px 80px rgb(124 58 237 / 13%); }
+.blank-document-prompt { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; color: #747589; font-size: 10px; }
+.blank-document-prompt button { display: inline-flex; min-height: 34px; align-items: center; gap: 6px; border: 1px solid rgb(167 139 250 / 17%); border-radius: 8px; padding: 0 10px; background: rgb(139 92 246 / 7%); color: #d2c8f5; font-size: 10px; }
+.blank-document-prompt button:hover:not(:disabled) { border-color: rgb(167 139 250 / 38%); background: rgb(139 92 246 / 14%); }
+.blank-document-prompt button:disabled { opacity: .5; }
 .upload-glow { position: absolute; top: -175px; left: 50%; width: min(70%,490px); height: 300px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse,rgb(139 92 246 / 15%),transparent 68%); filter: blur(12px); pointer-events: none; }
 .upload-icon-wrap { position: relative; border: 1px solid rgb(167 139 250 / 18%); background: radial-gradient(circle at 50% 35%,rgb(139 92 246 / 27%),rgb(92 64 155 / 12%) 65%,rgb(255 255 255 / 3%)); box-shadow: 0 12px 32px rgb(74 42 145 / 18%),inset 0 1px rgb(255 255 255 / 13%); }
 .upload-icon-orbit { position: absolute; inset: -7px; border: 1px solid rgb(167 139 250 / 10%); border-radius: 29px; }

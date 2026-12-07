@@ -25,6 +25,7 @@ import { usePageHistory } from "./use-page-history";
 import { deletePdfPage, deletePdfPages, duplicatePdfPage, duplicatePdfPages, extractPdfPage, extractPdfPages, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, rotatePdfPages, type PageActionResult } from "@/lib/pdf/page-operations";
 import { createPdfProjectFile, isPdfProjectFile, openPdfProjectFile } from "@/lib/pdf/project-file";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
+import { createBlankPdfFile } from "@/lib/pdf/create-blank-pdf";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -455,6 +456,16 @@ export function PdfWorkspace() {
     }
   };
 
+  const createBlankDocument = async () => {
+    if (isLoading) return;
+    try {
+      const blank = await createBlankPdfFile("A4");
+      await openFile(blank);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "A blank document could not be created.");
+    }
+  };
+
   const handleDragEnter = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
     dragDepth.current += 1;
@@ -567,7 +578,7 @@ export function PdfWorkspace() {
                     annotationMode={workspacePanel === "annotate"}
                   />}
                 </motion.section>
-              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
+              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={() => void createBlankDocument()} />}
             </AnimatePresence>
           </div>
           {isDragging && <div className="drop-overlay" aria-live="polite"><div className="drop-overlay-card"><FilePlus2 size={24} /><span>Drop your PDF to open it</span></div></div>}
