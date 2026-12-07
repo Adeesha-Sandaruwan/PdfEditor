@@ -5,6 +5,7 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { FilePlus2, FileText, ShieldCheck, X } from "lucide-react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PdfViewer } from "./pdf-viewer";
+import { PageOrganizer } from "./page-organizer";
 import { WorkspaceSidebar, type WorkspacePanel } from "./workspace-sidebar";
 import { WorkspaceTopbar } from "./workspace-topbar";
 import { WelcomeView } from "./welcome-view";
@@ -20,7 +21,7 @@ import type { PdfEditorTool } from "@/lib/pdf/types";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { createReplacementCover } from "@/lib/pdf/text-replacement";
 import { usePageHistory } from "./use-page-history";
-import { deletePdfPage, duplicatePdfPage, extractPdfPage, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, type PageActionResult } from "@/lib/pdf/page-operations";
+import { deletePdfPage, deletePdfPages, duplicatePdfPage, duplicatePdfPages, extractPdfPage, extractPdfPages, insertBlankPdfPage, remapAnnotationsForPageAction, reorderPdfPages, rotatePdfPage, rotatePdfPages, type PageActionResult } from "@/lib/pdf/page-operations";
 import { createPdfProjectFile, isPdfProjectFile, openPdfProjectFile } from "@/lib/pdf/project-file";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
@@ -32,6 +33,7 @@ export function PdfWorkspace() {
   const dragDepth = useRef(0);
   const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
   const [activePage, setActivePage] = useState(1);
+  const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [loadedPage, setLoadedPage] = useState<{ documentId: OpenPdf["document"]; number: number; page: PDFPageProxy } | null>(null);
   const page = loadedPage && loadedPage.documentId === openPdf?.document && loadedPage.number === activePage ? loadedPage.page : null;
   const [zoom, setZoom] = useState(1);
@@ -76,6 +78,7 @@ export function PdfWorkspace() {
       if (openPdf) await openPdf.document.cleanup();
       setOpenPdf({ file: pdfFile, document, pageCount: document.numPages, openedAt: Date.now() });
       setActivePage(1);
+      setSelectedPages([]);
       setZoom(1);
       setSidebarOpen(false);
       setWorkspacePanel("editor");
@@ -249,6 +252,25 @@ export function PdfWorkspace() {
     void applyPageOperation(() => deletePdfPage(openPdf.file, pageNumber - 1), nextActive);
   };
   const insertBlankPage = (position: number) => openPdf && void applyPageOperation(() => insertBlankPdfPage(openPdf.file, position), position + 1);
+  const rotatePages = (pages: number[]) => openPdf && void applyPageOperation(() => rotatePdfPages(openPdf.file, pages.map((number) => number - 1)));
+  const duplicatePages = (pages: number[]) => openPdf && void applyPageOperation(() => duplicatePdfPages(openPdf.file, pages.map((number) => number - 1)), Math.min(openPdf.pageCount, Math.max(...pages) + 1));
+  const deletePages = (pages: number[]) => {
+    if (!openPdf || pages.length === 0 || pages.length >= openPdf.pageCount || !window.confirm(`Delete ${pages.length} selected page${pages.length === 1 ? "" : "s"}? This can be undone.`)) return;
+    const removed = new Set(pages);
+    const beforeActive = pages.filter((number) => number < activePage).length;
+    const nextActive = removed.has(activePage) ? Math.max(1, activePage - beforeActive) : activePage - beforeActive;
+    void applyPageOperation(() => deletePdfPages(openPdf.file, pages.map((number) => number - 1)), nextActive);
+    setSelectedPages([]);
+  };
+  const extractPages = async (pages: number[]) => {
+    if (!openPdf || isPageProcessing || isExporting || isLoading || isSavingProject) return;
+    try {
+      const editedBytes = annotations.length ? await exportAnnotatedPdf(openPdf.file, annotations) : null;
+      const source = editedBytes ? new File([new Uint8Array(editedBytes).buffer as ArrayBuffer], openPdf.file.name, { type: "application/pdf" }) : openPdf.file;
+      const extracted = await extractPdfPages(source, pages.map((number) => number - 1));
+      downloadPdf(new Uint8Array(await extracted.arrayBuffer()), extracted.name);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The selected pages could not be extracted."); }
+  };
   const extractPage = async (pageNumber: number) => {
     if (!openPdf || isPageProcessing || isExporting || isLoading || isSavingProject) return;
     try {
@@ -446,7 +468,21 @@ export function PdfWorkspace() {
                   {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
                   {isPageProcessing && <div className="loading-toast" role="status"><span className="loading-ring" />Updating pages locally…</div>}
-                  <PdfViewer
+                  {workspacePanel === "organize" ? <PageOrganizer
+                    document={openPdf.document}
+                    pageCount={openPdf.pageCount}
+                    activePage={activePage}
+                    selectedPages={selectedPages}
+                    isProcessing={isPageProcessing}
+                    onSelectPage={changePage}
+                    onSelectionChange={setSelectedPages}
+                    onReorder={reorderPages}
+                    onRotate={rotatePages}
+                    onDuplicate={duplicatePages}
+                    onDelete={deletePages}
+                    onExtract={extractPages}
+                    onInsertBlank={insertBlankPage}
+                  /> : <PdfViewer
                     document={openPdf.document}
                     page={page}
                     pageCount={openPdf.pageCount}
@@ -490,7 +526,7 @@ export function PdfWorkspace() {
                     onInsertBlankPage={insertBlankPage}
                     isPageProcessing={isPageProcessing}
                     onChooseImage={() => imageInputRef.current?.click()}
-                  />
+                  />}
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} />}
             </AnimatePresence>
