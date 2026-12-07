@@ -20,6 +20,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
   const hasFill = ["rectangle", "ellipse", "line", "arrow", "highlight", "link", "note", "stamp"].includes(kind);
   const hasEditableText = ["text", "note", "stamp"].includes(kind);
   const hasFontStyle = kind === "text";
+  const hasSizeControl = kind === "text" || kind === "ink";
   const maxTextLength = annotation.sourceText ? 10000 : 280;
   useEffect(() => {
     if (!hasEditableText) return;
@@ -72,14 +73,14 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
       </div>
       </>}
 
-      <div className="property-divider" />
+      {hasSizeControl && <><div className="property-divider" />
       <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="annotation-size"><span className="inline-flex items-center gap-1.5"><AlignLeft size={12} /> {kind === "ink" ? "Stroke width" : "Font size"}</span></label><span className="property-value">{kind === "ink" ? `${annotation.height ?? 2.5} pt` : `${annotation.fontSize} pt`}</span></div>
       <input
         id="annotation-size"
         type="range"
         min={kind === "ink" ? 1 : 8}
         max={kind === "ink" ? 16 : 72}
-        step="1"
+        step={kind === "ink" ? 0.5 : 1}
         value={kind === "ink" ? annotation.height ?? 2.5 : annotation.fontSize}
         onPointerDown={onEditStart}
         onChange={(event) => onChange(kind === "ink" ? { height: Number(event.target.value) } : { fontSize: Number(event.target.value) })}
@@ -88,16 +89,18 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         className="property-range"
       />
       <div className="property-range-labels"><span>{kind === "ink" ? "1 pt" : "8 pt"}</span><span>{kind === "ink" ? "16 pt" : "72 pt"}</span></div>
+      </>}
 
-      <div className="property-divider" />
+      {(kind === "text" || kind === "ink") && <><div className="property-divider" />
       <label className="property-label" htmlFor="annotation-color">{kind === "ink" ? "Pen color" : "Text color"}</label>
       <div className="color-property-row">
         <span className="color-preview" style={{ backgroundColor: annotation.color }} />
         <input id="annotation-color" type="color" value={annotation.color} onFocus={onEditStart} onChange={(event) => onChange({ color: event.target.value })} onBlur={onEditEnd} className="property-color focus-ring" />
         <span className="property-value uppercase">{annotation.color}</span>
       </div>
+      </>}
 
-      {kind !== "text" && <>
+      {kind !== "text" && kind !== "ink" && <>
         <div className="property-divider" />
         <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="object-width">Width</label><span className="property-value">{Math.round(annotation.width ?? 120)} pt</span></div>
         <input id="object-width" type="range" min="8" max="720" step="2" value={Math.round(annotation.width ?? 120)} onPointerDown={onEditStart} onChange={(event) => onChange({ width: Number(event.target.value) })} onPointerUp={onEditEnd} onBlur={onEditEnd} className="property-range" />

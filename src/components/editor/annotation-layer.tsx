@@ -68,7 +68,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
     return viewport.convertToPdfPoint((event.clientX - rect.left) * (viewport.width / rect.width), (event.clientY - rect.top) * (viewport.height / rect.height));
   };
   const startDrawing = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget || (tool !== "ink" && !["rectangle", "ellipse", "line", "arrow", "highlight"].includes(tool))) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const [x, y] = pointerPoint(event);
@@ -145,13 +145,16 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
         const [viewX, viewY] = viewport.convertToViewportPoint(annotation.x, annotation.y);
         const kind = annotation.kind ?? "text";
         const isText = kind === "text";
-        const shapeWidth = (annotation.width ?? 120) * scale * scaleX;
-        const shapeHeight = (annotation.height ?? 56) * scale * scaleY;
+        const inkPoints = kind === "ink" ? (annotation.points ?? []).map((point) => viewport.convertToViewportPoint(point.x, point.y)) : [];
+        const inkLeft = inkPoints.length ? Math.min(...inkPoints.map(([x]) => x)) : viewX;
+        const inkTop = inkPoints.length ? Math.min(...inkPoints.map(([, y]) => y)) : viewY;
+        const shapeWidth = kind === "ink" ? Math.max(24, (Math.max(...inkPoints.map(([x]) => x)) - inkLeft) * scaleX) : (annotation.width ?? 120) * scale * scaleX;
+        const shapeHeight = kind === "ink" ? Math.max(24, (Math.max(...inkPoints.map(([, y]) => y)) - inkTop) * scaleY) : (annotation.height ?? 56) * scale * scaleY;
         return (
           <button
             key={annotation.id}
             type="button"
-            aria-label={`${kind === "text" ? "Text" : kind}: ${annotation.text || "empty"}. Drag to move.`}
+            aria-label={kind === "ink" ? "Drawing annotation. Select and drag to move." : `${kind === "text" ? "Text" : kind}: ${annotation.text || "empty"}. Drag to move.`}
             aria-pressed={selectedId === annotation.id}
             onPointerDown={(event) => startDrag(event, annotation)}
             onPointerMove={move}
@@ -159,8 +162,8 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
             onPointerCancel={endDrag}
             className={`annotation-text ${selectedId === annotation.id ? "annotation-text-selected" : ""}`}
             style={{
-              left: `${viewX * scaleX}px`,
-              top: `${(viewY - (isText ? annotation.fontSize * scale * 0.88 : (annotation.height ?? 56) * scale)) * scaleY}px`,
+              left: `${(kind === "ink" ? inkLeft : viewX) * scaleX}px`,
+              top: `${(kind === "ink" ? inkTop : viewY - (isText ? annotation.fontSize * scale * 0.88 : (annotation.height ?? 56) * scale)) * scaleY}px`,
               width: isText ? undefined : `${shapeWidth}px`,
               height: isText ? undefined : `${shapeHeight}px`,
               fontSize: `${annotation.fontSize * scale * scaleY}px`,

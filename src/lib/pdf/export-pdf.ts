@@ -65,10 +65,11 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       const width = annotation.width ?? 180;
       const height = annotation.height ?? 80;
       const fill = rgb(...colorFromHex(annotation.fillColor ?? (kind === "note" ? "#fef3c7" : "#16a34a")));
-      page.drawRectangle({ x: annotation.x, y: annotation.y, width, height, color: fill, opacity: kind === "note" ? 1 : .12, borderColor: fill, borderWidth: kind === "stamp" ? 2 : 1 });
+      const opacity = annotation.opacity ?? .95;
+      page.drawRectangle({ x: annotation.x, y: annotation.y, width, height, color: fill, opacity: kind === "note" ? opacity : opacity * .15, borderColor: fill, borderWidth: kind === "stamp" ? 2 : 1, borderOpacity: opacity });
       const font = await pdfDocument.embedFont(kind === "stamp" ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
       const size = kind === "stamp" ? 14 : 10;
-      page.drawText(annotation.text, { x: annotation.x + 7, y: annotation.y + height - size - 7, font, size, color: rgb(...colorFromHex(kind === "stamp" ? annotation.fillColor ?? "#15803d" : "#422006")), maxWidth: Math.max(12, width - 14), lineHeight: size * 1.25 });
+      page.drawText(annotation.text, { x: annotation.x + 7, y: annotation.y + height - size - 7, font, size, color: rgb(...colorFromHex(kind === "stamp" ? annotation.fillColor ?? "#15803d" : "#422006")), opacity, maxWidth: Math.max(12, width - 14), lineHeight: size * 1.25 });
       continue;
     }
     if (kind === "ink" && annotation.points?.length) {

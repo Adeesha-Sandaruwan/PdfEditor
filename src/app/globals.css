@@ -191,6 +191,10 @@ button { color: inherit; }
 .organizer-actions,.organizer-page-window { display: flex; align-items: center; gap: 6px; }
 .organizer-select-controls button { display: inline-flex; min-height: 28px; align-items: center; gap: 4px; border-radius: 6px; padding: 0 6px; color: #aaa9ba; font-size: 9px; }
 .organizer-select-controls button:hover:not(:disabled) { background: rgb(255 255 255 / 6%); }
+.organizer-history-controls { display: flex; align-items: center; gap: 3px; margin-left: auto; }
+.organizer-history-controls button { display: inline-flex; min-height: 28px; align-items: center; gap: 4px; border-radius: 6px; padding: 0 7px; color: #aaa9ba; font-size: 9px; }
+.organizer-history-controls button:hover:not(:disabled) { background: rgb(255 255 255 / 6%); }
+.organizer-history-controls button:disabled { opacity: .35; }
 .organizer-actions button,.organizer-page-window button { display: inline-flex; min-height: 31px; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgb(255 255 255 / 7%); border-radius: 7px; padding: 0 9px; color: #c9c7d5; font-size: 10px; }
 .organizer-actions button:hover:not(:disabled),.organizer-page-window button:hover:not(:disabled) { background: rgb(255 255 255 / 6%); }
 .organizer-actions button:disabled,.organizer-page-window button:disabled { cursor: not-allowed; opacity: .35; }
@@ -321,7 +325,7 @@ button { color: inherit; }
 
 .annotation-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .annotation-ink-preview { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.annotation-ink-preview path { pointer-events: stroke; cursor: pointer; }
+.annotation-ink-preview path { pointer-events: none; }
 .annotation-cover { position: absolute; z-index: 0; pointer-events: none; }
 .annotation-layer-text { pointer-events: auto; cursor: crosshair; }
 .annotation-text { position: absolute; min-width: 24px; border: 1px dashed transparent; border-radius: 3px; padding: 1px 3px; transform: translateY(0); background: transparent; color: #191724; cursor: grab; font-family: Arial,Helvetica,sans-serif; font-weight: 400; line-height: 1.2; text-align: left; white-space: pre-wrap; pointer-events: auto; }

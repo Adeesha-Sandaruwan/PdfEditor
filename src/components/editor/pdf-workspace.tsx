@@ -502,6 +502,10 @@ export function PdfWorkspace() {
                     activePage={activePage}
                     selectedPages={selectedPages}
                     isProcessing={isPageProcessing}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
                     onSelectPage={changePage}
                     onSelectionChange={setSelectedPages}
                     onReorder={reorderPages}

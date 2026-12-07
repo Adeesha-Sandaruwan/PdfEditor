@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type DragEvent } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Download, FilePlus2, ListChecks, RotateCw, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Download, FilePlus2, ListChecks, Redo2, RotateCw, Trash2, Undo2, X } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LazyPageThumbnail } from "./page-strip";
 
@@ -11,6 +11,10 @@ type PageOrganizerProps = {
   activePage: number;
   selectedPages: number[];
   isProcessing: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
   onSelectPage: (page: number) => void;
   onSelectionChange: (pages: number[]) => void;
   onReorder: (from: number, to: number) => void;
@@ -21,7 +25,7 @@ type PageOrganizerProps = {
   onInsertBlank: (position: number) => void;
 };
 
-export function PageOrganizer({ document, pageCount, activePage, selectedPages, isProcessing, onSelectPage, onSelectionChange, onReorder, onRotate, onDuplicate, onDelete, onExtract, onInsertBlank }: PageOrganizerProps) {
+export function PageOrganizer({ document, pageCount, activePage, selectedPages, isProcessing, canUndo, canRedo, onUndo, onRedo, onSelectPage, onSelectionChange, onReorder, onRotate, onDuplicate, onDelete, onExtract, onInsertBlank }: PageOrganizerProps) {
   const [draggedPage, setDraggedPage] = useState<number | null>(null);
   const rangeAnchor = useRef<number | null>(null);
   const pagesPerWindow = 40;
@@ -53,6 +57,7 @@ export function PageOrganizer({ document, pageCount, activePage, selectedPages, 
       </header>
       <div className="organizer-toolbar">
         <div className="organizer-selection-count" aria-live="polite">{selectedPages.length ? `${selectedPages.length} page${selectedPages.length === 1 ? "" : "s"} selected` : `${pageCount} pages`}</div>
+        <div className="organizer-history-controls"><button type="button" className="focus-ring" onClick={onUndo} disabled={!canUndo || isProcessing} aria-label="Undo page or annotation change"><Undo2 size={14} /> Undo</button><button type="button" className="focus-ring" onClick={onRedo} disabled={!canRedo || isProcessing} aria-label="Redo page or annotation change"><Redo2 size={14} /> Redo</button></div>
         <div className="organizer-select-controls"><button type="button" className="focus-ring" onClick={() => onSelectionChange(visiblePages)} disabled={isProcessing}><ListChecks size={13} /> Select visible</button>{selectedPages.length > 0 && <button type="button" className="focus-ring" onClick={() => onSelectionChange([])} disabled={isProcessing}><X size={13} /> Clear</button>}</div>
         <div className="organizer-actions">
           <button type="button" className="focus-ring" onClick={() => run(onRotate)} disabled={isProcessing}><RotateCw size={14} /><span>Rotate</span></button>
