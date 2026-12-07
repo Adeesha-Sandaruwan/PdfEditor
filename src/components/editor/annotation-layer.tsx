@@ -154,7 +154,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
               color: annotation.color,
             }}
           >
-            {isText ? annotation.text || " " : kind === "image" && annotation.imageDataUrl ? <span className="annotation-added-image" role="img" aria-label="Added image" style={{ backgroundImage: `url("${annotation.imageDataUrl}")` }} /> : kind === "link" ? <span className="annotation-shape-visual annotation-shape-link">Link ↗</span> : <span className={`annotation-shape-visual annotation-shape-${kind}`} style={{ backgroundColor: kind === "line" ? "transparent" : annotation.fillColor ?? "#8b5cf6", borderColor: annotation.fillColor ?? "#8b5cf6", opacity: annotation.opacity ?? .25 }} />}
+            {isText ? annotation.text || " " : kind === "image" && annotation.imageDataUrl ? <span className="annotation-added-image" role="img" aria-label="Added image" style={{ backgroundImage: `url("${annotation.imageDataUrl}")` }} /> : kind === "note" ? <span className="annotation-note-visual">{annotation.text}</span> : kind === "stamp" ? <span className="annotation-stamp-visual">{annotation.text}</span> : kind === "link" ? <span className="annotation-shape-visual annotation-shape-link">Link ↗</span> : <span className={`annotation-shape-visual annotation-shape-${kind}`} style={{ backgroundColor: kind === "line" || kind === "arrow" ? "transparent" : annotation.fillColor ?? "#8b5cf6", borderColor: annotation.fillColor ?? "#8b5cf6", opacity: annotation.opacity ?? .25 }} />}
           </button>
         );
       })}

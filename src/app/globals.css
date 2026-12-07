@@ -315,6 +315,8 @@ button { color: inherit; }
 .annotation-shape-ellipse { border-radius: 50%; }
 .annotation-shape-highlight { border: 0; border-radius: 2px; mix-blend-mode: multiply; }
 .annotation-shape-link { border: 1px dashed; border-radius: 4px; background: rgb(139 92 246 / 5%) !important; }
+.annotation-note-visual { position: absolute; inset: 0; overflow: hidden; border: 1px solid #eab308; border-radius: 5px; background: #fef3c7; padding: 7px; color: #422006; font-size: 10px; line-height: 1.35; text-align: left; white-space: pre-wrap; }
+.annotation-stamp-visual { position: absolute; inset: 0; display: grid; place-items: center; border: 2px solid currentColor; border-radius: 5px; background: rgb(22 163 74 / 10%); color: #15803d; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; transform: rotate(-5deg); }
 .annotation-shape-line { inset: 50% 0 auto; height: 0; border-width: 0 0 2px; }
 .annotation-added-image { position: absolute; inset: 0; display: block; background-position: center; background-repeat: no-repeat; background-size: contain; pointer-events: none; }
 .viewer-body-inspector { grid-template-columns: 102px minmax(0,1fr) 220px; }
