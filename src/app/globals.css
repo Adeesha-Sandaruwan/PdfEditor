@@ -214,6 +214,18 @@ button { color: inherit; }
 .organizer-card-actions button:hover:not(:disabled) { background: rgb(255 255 255 / 7%); color: #e7e3f5; }
 .organizer-card-actions button:disabled { opacity: .3; }
 .organizer-footer { border-top: 1px solid var(--line); padding-top: 12px; color: #77798b; font-size: 10px; }
+.annotation-tool-tray { border-bottom: 1px solid var(--line); background: rgb(18 19 28 / 65%); padding: 15px clamp(12px,2vw,24px); }
+.annotation-tool-tray-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+.annotation-tool-tray-heading h2 { color: #efedf7; font-size: 13px; font-weight: 600; }
+.annotation-tool-tray-heading p { margin-top: 3px; color: #858597; font-size: 10px; }
+.annotation-image-tool { display: inline-flex; min-height: 33px; align-items: center; gap: 6px; border: 1px solid rgb(167 139 250 / 25%); border-radius: 7px; padding: 0 9px; color: #d7ccff; font-size: 10px; }
+.annotation-tool-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(92px,1fr)); gap: 6px; }
+.annotation-tool-option { display: grid; min-height: 63px; grid-template-columns: 20px 1fr; align-content: center; align-items: center; gap: 1px 4px; border: 1px solid rgb(255 255 255 / 6%); border-radius: 8px; padding: 7px; color: #bdbbc9; text-align: left; }
+.annotation-tool-option span { font-size: 10px; }
+.annotation-tool-option small { grid-column: 1 / -1; overflow: hidden; color: #77798b; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.annotation-tool-option:hover { background: rgb(255 255 255 / 4%); }
+.annotation-tool-option-active { border-color: rgb(167 139 250 / 45%); background: rgb(139 92 246 / 12%); color: #e3dbff; }
+.annotation-tool-warning { margin-top: 9px; color: #fcd58b; font-size: 9px; }
 @keyframes shimmer { to { background-position-x: -200%; } }
 .pdf-stage { position: relative; display: flex; min-width: 0; max-height: min(70vh,760px); flex-direction: column; align-items: center; overflow: auto; padding: 22px 28px 32px; background: radial-gradient(ellipse at 50% 20%,rgb(46 43 63 / 27%),transparent 58%),#15161f; }
 .pdf-stage-note { display: flex; align-items: center; gap: 7px; align-self: flex-start; margin: 0 auto 15px; color: #77798b; font-size: 9px; }
