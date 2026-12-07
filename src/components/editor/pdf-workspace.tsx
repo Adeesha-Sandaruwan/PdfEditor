@@ -397,6 +397,15 @@ export function PdfWorkspace() {
     setSelectedId(null);
   };
 
+  const moveAnnotation = (id: string, x: number, y: number) => {
+    const current = annotations.find((annotation) => annotation.id === id);
+    if (current?.kind === "ink" && current.points) {
+      const dx = x - current.x;
+      const dy = y - current.y;
+      update(id, { x, y, points: current.points.map((point) => ({ x: point.x + dx, y: point.y + dy })) });
+    } else update(id, { x, y });
+  };
+
   const exportPdf = async () => {
     if (!openPdf || annotations.length === 0 || isExporting || isPageProcessing || isLoading || isSavingProject) return;
     setIsExporting(true);
@@ -511,7 +520,7 @@ export function PdfWorkspace() {
                     onCreateText={createText}
                     onCreateInk={createInk}
                     onSelectAnnotation={setSelectedId}
-                    onMoveAnnotation={(id, x, y) => update(id, { x, y })}
+                    onMoveAnnotation={moveAnnotation}
                     onAnnotationChange={update}
                     onAnnotationDelete={deleteSelected}
                     onEditStart={begin}
