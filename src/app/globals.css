@@ -179,6 +179,9 @@ button { color: inherit; }
 .page-thumb-skeleton { width: 100%; min-height: 80px; background: linear-gradient(90deg,#dedde4 20%,#f0eff4 50%,#dedde4 80%); background-size: 200% 100%; animation: shimmer 1.4s ease infinite; }
 .page-organizer-workspace { min-height: min(72vh,820px); overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: rgb(18 19 28 / 82%); padding: clamp(16px,3vw,30px); }
 .organizer-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; }
+.organizer-heading-actions,.organizer-select-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.organizer-insert-before { display: inline-flex; min-height: 36px; align-items: center; gap: 7px; border: 1px solid rgb(255 255 255 / 10%); border-radius: 9px; padding: 0 10px; color: #c7c6d3; font-size: 10px; }
+.organizer-insert-before:disabled { opacity: .5; }
 .organizer-heading h2 { margin-top: 7px; color: #f4f2fb; font-size: clamp(20px,3vw,27px); font-weight: 600; letter-spacing: -.04em; }
 .organizer-heading p:not(.eyebrow) { margin-top: 5px; color: #8d8d9e; font-size: 12px; }
 .organizer-add-page { display: inline-flex; min-height: 38px; align-items: center; gap: 8px; border: 1px solid rgb(167 139 250 / 24%); border-radius: 9px; background: rgb(139 92 246 / 11%); padding: 0 12px; color: #ddd3ff; font-size: 11px; }
@@ -186,6 +189,8 @@ button { color: inherit; }
 .organizer-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-block: 1px solid var(--line); padding: 10px 0; }
 .organizer-selection-count,.organizer-page-window { color: #aaa9ba; font-size: 10px; }
 .organizer-actions,.organizer-page-window { display: flex; align-items: center; gap: 6px; }
+.organizer-select-controls button { display: inline-flex; min-height: 28px; align-items: center; gap: 4px; border-radius: 6px; padding: 0 6px; color: #aaa9ba; font-size: 9px; }
+.organizer-select-controls button:hover:not(:disabled) { background: rgb(255 255 255 / 6%); }
 .organizer-actions button,.organizer-page-window button { display: inline-flex; min-height: 31px; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgb(255 255 255 / 7%); border-radius: 7px; padding: 0 9px; color: #c9c7d5; font-size: 10px; }
 .organizer-actions button:hover:not(:disabled),.organizer-page-window button:hover:not(:disabled) { background: rgb(255 255 255 / 6%); }
 .organizer-actions button:disabled,.organizer-page-window button:disabled { cursor: not-allowed; opacity: .35; }

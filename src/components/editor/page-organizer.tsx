@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type DragEvent } from "react";
-import { Check, ChevronLeft, ChevronRight, Copy, Download, FilePlus2, RotateCw, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, FilePlus2, ListChecks, RotateCw, Trash2, X } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LazyPageThumbnail } from "./page-strip";
 
@@ -49,10 +49,11 @@ export function PageOrganizer({ document, pageCount, activePage, selectedPages, 
     <section className="page-organizer-workspace" aria-label="Organize PDF pages">
       <header className="organizer-heading">
         <div><p className="eyebrow">DOCUMENT STRUCTURE</p><h2>Organize pages</h2><p>Reorder, rotate, duplicate, extract, or remove pages.</p></div>
-        <button type="button" className="focus-ring organizer-add-page" onClick={() => onInsertBlank(pageCount)} disabled={isProcessing}><FilePlus2 size={15} /> Add blank page</button>
+        <div className="organizer-heading-actions"><button type="button" className="focus-ring organizer-insert-before" onClick={() => onInsertBlank((selectedPages.length ? Math.min(...selectedPages) : activePage) - 1)} disabled={isProcessing}><FilePlus2 size={14} /> Insert before</button><button type="button" className="focus-ring organizer-add-page" onClick={() => onInsertBlank(pageCount)} disabled={isProcessing}><FilePlus2 size={15} /> Add blank page</button></div>
       </header>
       <div className="organizer-toolbar">
         <div className="organizer-selection-count" aria-live="polite">{selectedPages.length ? `${selectedPages.length} page${selectedPages.length === 1 ? "" : "s"} selected` : `${pageCount} pages`}</div>
+        <div className="organizer-select-controls"><button type="button" className="focus-ring" onClick={() => onSelectionChange(visiblePages)} disabled={isProcessing}><ListChecks size={13} /> Select visible</button>{selectedPages.length > 0 && <button type="button" className="focus-ring" onClick={() => onSelectionChange([])} disabled={isProcessing}><X size={13} /> Clear</button>}</div>
         <div className="organizer-actions">
           <button type="button" className="focus-ring" onClick={() => run(onRotate)} disabled={isProcessing}><RotateCw size={14} /><span>Rotate</span></button>
           <button type="button" className="focus-ring" onClick={() => run(onDuplicate)} disabled={isProcessing}><Copy size={14} /><span>Duplicate</span></button>
