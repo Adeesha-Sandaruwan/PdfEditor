@@ -11,6 +11,8 @@ export type TextAnnotation = {
   color: string;
   bold: boolean;
   italic: boolean;
+  underline?: boolean;
+  strikethrough?: boolean;
   /** Source PDF area that this text visually covers during export. */
   coverBoxes?: PdfCoverBox[];
   sourceText?: string;

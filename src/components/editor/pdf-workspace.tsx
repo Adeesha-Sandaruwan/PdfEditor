@@ -370,6 +370,24 @@ export function PdfWorkspace() {
   };
 
   const selectExistingText = useCallback((block: PdfTextBlock, coverColor?: string) => {
+    if (tool === "highlight") {
+      const existingHighlight = annotations.find((annotation) => annotation.kind === "highlight" && annotation.sourceBlockId === block.id);
+      if (existingHighlight) {
+        setSelectedId(existingHighlight.id);
+        setTool("select");
+        return;
+      }
+      if (annotations.length >= MAX_ANNOTATIONS) {
+        setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
+        return;
+      }
+      const id = crypto.randomUUID();
+      add({ id, pageIndex: block.pageIndex, x: block.x, y: block.y - block.height * .18, ...DEFAULT_TEXT_ANNOTATION, text: "", kind: "highlight", sourceBlockId: block.id, width: block.width, height: block.height * 1.18, fillColor: "#fde047", opacity: .36 });
+      setSelectedId(id);
+      setTool("select");
+      setError("");
+      return;
+    }
     const existing = annotations.find((annotation) => annotation.sourceBlockId === block.id);
     if (existing) {
       setSelectedId(existing.id);
@@ -403,7 +421,7 @@ export function PdfWorkspace() {
     setSelectedId(id);
     setTool("replace");
     setError("");
-  }, [add, annotations]);
+  }, [add, annotations, tool]);
 
   const deleteSelected = () => {
     if (!selectedId) return;

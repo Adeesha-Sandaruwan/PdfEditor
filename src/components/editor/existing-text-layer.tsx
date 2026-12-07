@@ -31,10 +31,11 @@ function sampleBackgroundColor(layer: HTMLDivElement | null, left: number, top: 
   }
 }
 
-export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSelect }: {
+export function ExistingTextLayer({ page, scale, enabled, mode, selectedBlockId, onSelect }: {
   page: PDFPageProxy;
   scale: number;
   enabled: boolean;
+  mode: "replace" | "highlight";
   selectedBlockId: string | null;
   onSelect: (block: PdfTextBlock, coverColor?: string) => void;
 }) {
@@ -84,9 +85,9 @@ export function ExistingTextLayer({ page, scale, enabled, selectedBlockId, onSel
           <button
             key={block.id}
             type="button"
-            className={`focus-ring existing-text-target ${selectedBlockId === block.id ? "existing-text-target-selected" : ""}`}
-            aria-label={`Select existing text to replace: ${block.text}`}
-            title="Click to select and replace this text"
+            className={`focus-ring existing-text-target ${mode === "highlight" ? "existing-text-target-highlight" : ""} ${selectedBlockId === block.id ? "existing-text-target-selected" : ""}`}
+            aria-label={`${mode === "highlight" ? "Highlight" : "Select to replace"} existing text: ${block.text}`}
+            title={mode === "highlight" ? "Click to highlight this detected text run" : "Click to select and replace this text"}
             onClick={(event) => { event.stopPropagation(); onSelect(block, sampleBackgroundColor(layerRef.current, left * scaleX, top * scaleY, width * scaleX, height * scaleY)); }}
             style={{
               left: `${left * scaleX}px`,

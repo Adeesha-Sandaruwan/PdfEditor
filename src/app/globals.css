@@ -409,9 +409,10 @@ button { color: inherit; }
 .pdf-search-highlight-layer { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .pdf-search-highlight { position: absolute; border-radius: 2px; background: rgb(250 204 21 / 34%); box-shadow: 0 0 0 1px rgb(245 158 11 / 23%); }
 .pdf-search-highlight-active { background: rgb(251 146 60 / 54%); box-shadow: 0 0 0 1px rgb(249 115 22 / 74%),0 0 9px rgb(249 115 22 / 24%); }
-.existing-text-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.existing-text-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .existing-text-target { position: absolute; overflow: hidden; border: 1px solid transparent; border-radius: 2px; padding: 0; background: transparent; color: transparent; font-size: 8px; line-height: 1; text-align: left; white-space: pre; cursor: text; pointer-events: auto; }
 .existing-text-target:hover,.existing-text-target-selected { border-color: rgb(139 92 246 / 75%); background: rgb(167 139 250 / 25%); box-shadow: 0 0 0 2px rgb(139 92 246 / 13%); }
+.existing-text-target-highlight:hover { border-color: rgb(234 179 8 / 80%); background: rgb(250 204 21 / 36%); box-shadow: 0 0 0 2px rgb(234 179 8 / 18%); }
 .existing-text-status { position: absolute; top: 10px; left: 50%; max-width: calc(100% - 20px); margin: 0; transform: translateX(-50%); border: 1px solid rgb(255 255 255 / 9%); border-radius: 7px; padding: 5px 8px; background: rgb(20 21 30 / 90%); color: #9b9cac; font-size: 8px; text-align: center; }
 @media (max-width: 900px) {
   .viewer-body-inspector { grid-template-columns: minmax(0,1fr); }

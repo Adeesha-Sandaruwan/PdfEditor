@@ -36,7 +36,7 @@ type PdfViewerProps = {
   onCreateShape: (kind: PdfShapeTool, bounds: { x: number; y: number; width: number; height: number }) => void;
   onSelectAnnotation: (id: string) => void;
   onMoveAnnotation: (id: string, x: number, y: number) => void;
-  onAnnotationChange: (id: string, changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
+  onAnnotationChange: (id: string, changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "underline" | "strikethrough" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
   onAnnotationDelete: () => void;
   onEditStart: () => void;
   onEditEnd: () => void;
@@ -75,6 +75,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
         <div className="pdf-stage custom-scrollbar">
           <div className="pdf-stage-note"><span className={`h-1.5 w-1.5 rounded-full ${tool === "replace" ? "bg-violet-300" : "bg-emerald-300"}`} /> {tool === "replace" ? "Click selectable text to replace it" : "Private preview"} <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
           {tool === "replace" && <p className="replace-mode-note" role="status">Scanned pages, rotated or vertical text, and text converted to shapes cannot be selected yet. OCR is not included.</p>}
+          {tool === "highlight" && <p className="replace-mode-note" role="status">Tap a detected text run to highlight it precisely, or drag across the page to mark a custom area.</p>}
           <AnimatePresence mode="wait">
             {page ? (
               <motion.div key={activePage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .16 }}>

@@ -72,7 +72,7 @@ export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annota
         <canvas ref={canvasRef} role="img" aria-label={label} className="block h-auto max-w-full" />
       )}
       <PdfSearchHighlightLayer page={page} scale={scale} matches={searchMatches} activeMatchId={activeSearchMatchId} />
-      {onSelectExistingText && <ExistingTextLayer page={page} scale={scale} enabled={tool === "replace"} selectedBlockId={selectedSourceBlockId} onSelect={onSelectExistingText} />}
+      {onSelectExistingText && <ExistingTextLayer page={page} scale={scale} enabled={tool === "replace" || tool === "highlight"} mode={tool === "highlight" ? "highlight" : "replace"} selectedBlockId={selectedSourceBlockId} onSelect={onSelectExistingText} />}
       {annotations.length > 0 || tool !== "select" && tool !== "replace" ? (
         <AnnotationLayer
           page={page}

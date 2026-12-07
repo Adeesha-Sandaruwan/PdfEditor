@@ -131,6 +131,7 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
     const textSize = annotation.sourceText && annotation.width
       ? Math.max(4, Math.min(annotation.fontSize, annotation.fontSize * (annotation.width / Math.max(1, font.widthOfTextAtSize(annotation.text, annotation.fontSize)))))
       : annotation.fontSize;
+    const lineHeight = textSize * 1.2;
     page.drawText(annotation.text, {
       x: annotation.x,
       y: annotation.y,
@@ -138,9 +139,20 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       size: textSize,
       color: rgb(...colorFromHex(annotation.color)),
       maxWidth: annotation.sourceText ? annotation.width ?? maxWidth : maxWidth,
-      lineHeight: textSize * 1.2,
+      lineHeight,
       rotate: degrees(-angle),
     });
+    if (annotation.underline || annotation.strikethrough) {
+      const rotation = -angle * Math.PI / 180;
+      for (const [lineIndex, line] of annotation.text.split("\n").entries()) {
+        const lineWidth = Math.min(font.widthOfTextAtSize(line, textSize), annotation.sourceText ? annotation.width ?? maxWidth : maxWidth);
+        const offsets = [annotation.underline ? -Math.max(1, textSize * .08) : null, annotation.strikethrough ? textSize * .32 : null].filter((value): value is number => value !== null);
+        for (const offset of offsets) {
+          const start = { x: annotation.x - Math.sin(rotation) * offset, y: annotation.y - lineIndex * lineHeight + Math.cos(rotation) * offset };
+          page.drawLine({ start, end: { x: start.x + lineWidth * Math.cos(rotation), y: start.y + lineWidth * Math.sin(rotation) }, thickness: Math.max(.5, textSize * .045), color: rgb(...colorFromHex(annotation.color)) });
+        }
+      }
+    }
   }
 
   return pdfDocument.save({ useObjectStreams: true });
