@@ -129,7 +129,13 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
         const points = annotation.points ?? [];
         const path = points.map((point, index) => { const [x, y] = viewport.convertToViewportPoint(point.x, point.y); return `${index === 0 ? "M" : "L"}${x} ${y}`; }).join(" ");
         return <path key={annotation.id} d={path} fill="none" stroke={annotation.color} strokeWidth={annotation.height ?? 3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" onClick={() => annotation.id !== "drawing-preview" && onSelect(annotation.id)} />;
-      })}</g></svg>
+      })}{shapeStart && shapeEnd && (() => {
+        const [x1, y1] = viewport.convertToViewportPoint(shapeStart.x, shapeStart.y);
+        const [x2, y2] = viewport.convertToViewportPoint(shapeEnd.x, shapeEnd.y);
+        const left = Math.min(x1, x2); const top = Math.min(y1, y2); const width = Math.abs(x2 - x1); const height = Math.abs(y2 - y1);
+        const color = tool === "highlight" ? "#eab308" : "#8b5cf6";
+        return tool === "line" || tool === "arrow" ? <path d={`M${x1} ${y1} L${x2} ${y2}`} fill="none" stroke={color} strokeWidth="2" strokeDasharray="5 3" /> : <rect x={left} y={top} width={width} height={height} fill={color} fillOpacity={tool === "highlight" ? .28 : .08} stroke={color} strokeWidth="2" strokeDasharray="5 3" />;
+      })()}</g></svg>
       {pageAnnotations.flatMap((annotation) => (annotation.coverBoxes ?? []).map((cover, index) => {
         const first = viewport.convertToViewportPoint(cover.x, cover.y + cover.height);
         const second = viewport.convertToViewportPoint(cover.x + cover.width, cover.y);
