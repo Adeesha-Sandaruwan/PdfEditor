@@ -387,12 +387,14 @@ export function PdfWorkspace() {
       y: block.y,
       text: block.text,
       fontFamily: block.fontFamily,
-      fontSize: Math.round(block.fontSize),
+      fontSize: block.fontSize,
       color: "#191724",
       bold: block.bold,
       italic: block.italic,
       sourceText: block.text,
       sourceBlockId: block.id,
+      sourceFontName: block.sourceFontName,
+      sourceFontFamily: block.sourceFontFamily,
       coverBoxes: [createReplacementCover(block)],
     });
     setSelectedId(id);

@@ -11,6 +11,8 @@ export type PdfTextBlock = {
   height: number;
   fontSize: number;
   fontFamily: "Helvetica" | "TimesRoman" | "Courier";
+  sourceFontName: string;
+  sourceFontFamily: string;
   bold: boolean;
   italic: boolean;
 };
@@ -20,6 +22,7 @@ type StyledItem = PdfTextItem & {
   fontName: string;
   fontSize: number;
   fontFamily: PdfTextBlock["fontFamily"];
+  sourceFontFamily: string;
   bold: boolean;
   italic: boolean;
   baseline: number;
@@ -48,6 +51,7 @@ function normalizeText(item: PdfTextItem, sourceIndex: number, styles: Record<st
     ...item,
     sourceIndex,
     fontName,
+    sourceFontFamily: fontFamilyName,
     fontSize,
     fontFamily: family,
     bold: /bold|black|heavy/i.test(fontName),
@@ -107,6 +111,8 @@ export async function extractEditableTextBlocks(page: PDFPageProxy, pageIndex: n
         height: Math.max(height, first.fontSize),
         fontSize: first.fontSize,
         fontFamily: first.fontFamily,
+        sourceFontName: first.fontName,
+        sourceFontFamily: first.sourceFontFamily,
         bold: first.bold,
         italic: first.italic,
       };
