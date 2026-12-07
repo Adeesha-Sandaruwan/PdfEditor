@@ -21,7 +21,7 @@ type PageStripProps = {
   onInsertBlank: (position: number) => void;
 };
 
-function LazyPageThumbnail({ document, pageNumber }: { document: PDFDocumentProxy; pageNumber: number }) {
+export function LazyPageThumbnail({ document, pageNumber }: { document: PDFDocumentProxy; pageNumber: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState<{ document: PDFDocumentProxy; page: PDFPageProxy } | null>(null);
   useEffect(() => {

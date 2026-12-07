@@ -17,15 +17,25 @@ import {
 
 import { Brand } from "./brand";
 
+export type WorkspacePanel = "editor" | "organize" | "annotate";
+
 type WorkspaceSidebarProps = {
   openFile: () => void;
   onAddText: () => void;
+  onOpenEditor: () => void;
+  onOpenOrganizer: () => void;
+  onOpenAnnotate: () => void;
+  activePanel: WorkspacePanel;
   hasDocument: boolean;
 };
 
 export function WorkspaceSidebar({
   openFile,
   onAddText,
+  onOpenEditor,
+  onOpenOrganizer,
+  onOpenAnnotate,
+  activePanel,
   hasDocument,
 }: WorkspaceSidebarProps) {
   return (
@@ -50,7 +60,6 @@ export function WorkspaceSidebar({
 
       {/* Workspace Navigation */}
       <div className="sidebar-section">
-
         <span className="eyebrow px-3">
           Workspace
         </span>
@@ -59,12 +68,14 @@ export function WorkspaceSidebar({
           className="mt-2 grid gap-1"
           aria-label="Workspace navigation"
         >
-
           {/* Editor */}
-          <button className="sidebar-link sidebar-link-active">
+          <button
+            onClick={onOpenEditor}
+            className={`sidebar-link ${activePanel === "editor" ? "sidebar-link-active" : ""}`}
+          >
             <LayoutGrid size={16} />
             <span>Editor</span>
-            <span className="nav-pip" />
+            {activePanel === "editor" && <span className="nav-pip" />}
           </button>
 
           {/* Open File */}
@@ -74,7 +85,6 @@ export function WorkspaceSidebar({
           >
             <FolderOpen size={16} />
             <span>Open a file</span>
-
             <span className="sidebar-shortcut">
               Ctrl/⌘ O
             </span>
@@ -82,16 +92,14 @@ export function WorkspaceSidebar({
 
           {/* Organize Pages */}
           <button
-            className="sidebar-link"
-            disabled
-            title="Page organization is coming soon"
+            onClick={onOpenOrganizer}
+            disabled={!hasDocument}
+            className={`sidebar-link ${activePanel === "organize" ? "sidebar-link-active" : ""}`}
+            title={hasDocument ? "Open page organizer" : "Open a PDF first"}
           >
             <Files size={16} />
             <span>Organize pages</span>
-
-            <span className="soon-tag">
-              Soon
-            </span>
+            {activePanel === "organize" && <span className="nav-pip" />}
           </button>
 
           {/* OCR Studio Navigation */}
@@ -112,9 +120,7 @@ export function WorkspaceSidebar({
             }
           >
             <ScanText size={16} />
-
             <span>OCR Studio</span>
-
             <ArrowRight
               size={14}
               className="ml-auto text-slate-600"
@@ -126,15 +132,13 @@ export function WorkspaceSidebar({
               </span>
             )}
           </Link>
-
         </nav>
       </div>
 
       {/* Upcoming Tools */}
       <div className="sidebar-section mt-7">
-
         <span className="eyebrow px-3">
-          Coming into focus
+          Annotate
         </span>
 
         <nav
@@ -157,16 +161,17 @@ export function WorkspaceSidebar({
             <span>Add text</span>
           </button>
 
-          {/* Annotations */}
+          {/* Annotation Tools */}
           <button
-            className="sidebar-link"
-            disabled
-            title="Annotations are coming soon"
+            onClick={onOpenAnnotate}
+            disabled={!hasDocument}
+            className={`sidebar-link ${activePanel === "annotate" ? "sidebar-link-active" : ""}`}
+            title={hasDocument ? "Open annotation tools" : "Open a PDF first"}
           >
             <Sparkles size={16} />
-            <span>Annotate</span>
+            <span>Annotation tools</span>
+            {activePanel === "annotate" && <span className="nav-pip" />}
           </button>
-
         </nav>
       </div>
 

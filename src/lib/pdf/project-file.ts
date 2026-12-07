@@ -29,7 +29,7 @@ function isFiniteBounded(value: unknown, min: number, max: number): value is num
 
 function validateAnnotations(value: unknown): TextAnnotation[] {
   if (!Array.isArray(value) || value.length > MAX_ANNOTATIONS) throw new Error(`This project contains more than ${MAX_ANNOTATIONS} edits.`);
-  const kinds = new Set(["text", "rectangle", "ellipse", "line", "highlight", "image", "link"]);
+  const kinds = new Set(["text", "rectangle", "ellipse", "line", "arrow", "highlight", "image", "link", "ink", "note", "stamp"]);
   const fonts = new Set(["Helvetica", "TimesRoman", "Courier"]);
   const ids = new Set<string>();
   return value.map((item) => {
@@ -41,6 +41,10 @@ function validateAnnotations(value: unknown): TextAnnotation[] {
     if (item.kind !== undefined && !kinds.has(String(item.kind))) throw new Error("This project uses an unsupported edit type.");
     if (item.sourceText !== undefined && (typeof item.sourceText !== "string" || item.sourceText.length > 10000)) throw new Error("This project contains invalid source text.");
     if (item.sourceBlockId !== undefined && (typeof item.sourceBlockId !== "string" || item.sourceBlockId.length > 200)) throw new Error("This project contains an invalid source reference.");
+    if (item.sourceFontName !== undefined && (typeof item.sourceFontName !== "string" || item.sourceFontName.length > 255)) throw new Error("This project contains invalid source font metadata.");
+    if (item.sourceFontFamily !== undefined && (typeof item.sourceFontFamily !== "string" || item.sourceFontFamily.length > 255)) throw new Error("This project contains invalid source font metadata.");
+    if (item.underline !== undefined && typeof item.underline !== "boolean") throw new Error("This project contains invalid text formatting.");
+    if (item.strikethrough !== undefined && typeof item.strikethrough !== "boolean") throw new Error("This project contains invalid text formatting.");
     if (item.width !== undefined && !isFiniteBounded(item.width, 0, 100000)) throw new Error("This project contains an invalid object width.");
     if (item.height !== undefined && !isFiniteBounded(item.height, 0, 100000)) throw new Error("This project contains an invalid object height.");
     if (item.opacity !== undefined && !isFiniteBounded(item.opacity, 0, 1)) throw new Error("This project contains an invalid opacity value.");
@@ -49,6 +53,8 @@ function validateAnnotations(value: unknown): TextAnnotation[] {
     if (item.linkUrl !== undefined && (typeof item.linkUrl !== "string" || item.linkUrl.length > 2048 || !/^https?:\/\//i.test(item.linkUrl))) throw new Error("This project contains an invalid link address.");
     if (item.kind === "image" && item.imageDataUrl === undefined) throw new Error("This project contains an image edit without image data.");
     if (item.kind === "link" && item.linkUrl === undefined) throw new Error("This project contains a link edit without a destination.");
+    if (item.points !== undefined && (!Array.isArray(item.points) || item.points.length > 4000 || item.points.some((point) => !isPlainRecord(point) || !isFiniteBounded(point.x, -100000, 100000) || !isFiniteBounded(point.y, -100000, 100000)))) throw new Error("This project contains an invalid drawing path.");
+    if (item.kind === "ink" && (!Array.isArray(item.points) || item.points.length < 2)) throw new Error("This project contains an incomplete drawing.");
     if (item.coverBoxes !== undefined && (!Array.isArray(item.coverBoxes) || item.coverBoxes.length > 20 || item.coverBoxes.some((box) => !isPlainRecord(box) || !isFiniteBounded(box.x, -100000, 100000) || !isFiniteBounded(box.y, -100000, 100000) || !isFiniteBounded(box.width, 0, 100000) || !isFiniteBounded(box.height, 0, 100000) || typeof box.color !== "string" || !/^#[\da-f]{6}$/i.test(box.color)))) {
       throw new Error("This project contains an invalid replacement area.");
     }

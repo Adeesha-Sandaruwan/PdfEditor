@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AlignLeft, Bold, CaseSensitive, Italic, Trash2, X } from "lucide-react";
+import { AlignLeft, Bold, CaseSensitive, Italic, List, ListOrdered, Strikethrough, Trash2, Underline, X } from "lucide-react";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 type TextPropertiesPanelProps = {
   annotation: TextAnnotation;
-  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
+  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "underline" | "strikethrough" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
   onDelete: () => void;
   onClose: () => void;
   onEditStart: () => void;
@@ -17,12 +17,36 @@ type TextPropertiesPanelProps = {
 export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, onEditStart, onEditEnd }: TextPropertiesPanelProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const kind = annotation.kind ?? "text";
-  const hasFill = ["rectangle", "ellipse", "line", "highlight", "link"].includes(kind);
+  const hasFill = ["rectangle", "ellipse", "line", "arrow", "highlight", "link", "note", "stamp"].includes(kind);
+  const hasEditableText = ["text", "note", "stamp"].includes(kind);
+  const hasFontStyle = kind === "text";
+  const hasSizeControl = kind === "text" || kind === "ink";
   const maxTextLength = annotation.sourceText ? 10000 : 280;
+  const applyListStyle = (style: "bullet" | "numbered") => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const value = annotation.text;
+    const start = value.lastIndexOf("\n", Math.max(0, textarea.selectionStart - 1)) + 1;
+    const lineEnd = value.indexOf("\n", textarea.selectionEnd);
+    const end = lineEnd < 0 ? value.length : lineEnd;
+    const selectedLines = value.slice(start, end).split("\n");
+    const prefixPattern = /^\s*(?:[-*•]|\d+[.)])\s+/;
+    const alreadyStyled = selectedLines.every((line) => prefixPattern.test(line));
+    const nextLines = selectedLines.map((line, index) => {
+      const content = line.replace(prefixPattern, "");
+      if (alreadyStyled) return content;
+      return `${style === "bullet" ? "•" : `${index + 1}.`} ${content}`;
+    });
+    const nextText = `${value.slice(0, start)}${nextLines.join("\n")}${value.slice(end)}`;
+    onEditStart();
+    onChange({ text: nextText });
+    requestAnimationFrame(() => { textarea.focus(); textarea.setSelectionRange(start, start + nextLines.join("\n").length); });
+  };
   useEffect(() => {
+    if (!hasEditableText) return;
     textareaRef.current?.focus({ preventScroll: true });
     textareaRef.current?.select();
-  }, [annotation.id]);
+  }, [annotation.id, hasEditableText]);
 
   return (
     <aside className="text-properties glass-panel" aria-label="Text properties">
@@ -30,7 +54,7 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         <div className="flex items-center gap-2"><span className="properties-icon"><CaseSensitive size={16} /></span><div><p className="text-[11px] font-semibold text-slate-200">{annotation.sourceText ? "Replace existing text" : kind === "text" ? "Text properties" : `${kind[0].toUpperCase()}${kind.slice(1)} properties`}</p><p className="mt-0.5 text-[9px] text-slate-500">Page {annotation.pageIndex + 1}</p></div></div>
         <button onClick={onClose} className="focus-ring properties-close" aria-label="Close properties"><X size={15} /></button>
       </div>
-      <label className="property-label" htmlFor="annotation-copy">Text</label>
+      {hasEditableText && <><label className="property-label" htmlFor="annotation-copy">{kind === "note" ? "Note text" : kind === "stamp" ? "Stamp label" : "Text"}</label>
       <textarea
         ref={textareaRef}
         id="annotation-copy"
@@ -44,11 +68,13 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         placeholder="Type your text…"
       />
       <div className="flex justify-between text-[9px] text-slate-600"><span>{annotation.sourceText ? "Replacement text" : "New text overlay"}</span><span>{annotation.text.length}/{maxTextLength}</span></div>
+      </>}
 
       {annotation.sourceText && <div className="source-text-preview"><span>Original text</span><p>{annotation.sourceText}</p></div>}
+      {annotation.sourceText && <div className="source-font-info"><span>Detected source style</span><strong>{annotation.sourceFontFamily || annotation.fontFamily} · {Number(annotation.fontSize.toFixed(2))} pt</strong>{annotation.sourceFontName && <small>PDF font resource: {annotation.sourceFontName}</small>}</div>}
       {annotation.sourceText && <p className="property-note">The replacement approximates the source style. Font, spacing, and ink color may differ; review the page before exporting.</p>}
 
-      <div className="property-divider" />
+      {hasFontStyle && <><div className="property-divider" />
       <label className="property-label" htmlFor="annotation-font">Font family</label>
       <select
         id="annotation-font"
@@ -65,34 +91,40 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
       <div className="format-toggle-row">
         <button type="button" aria-label="Bold" aria-pressed={annotation.bold} onClick={() => { onEditStart(); onChange({ bold: !annotation.bold }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.bold ? "format-toggle-active" : ""}`}><Bold size={15} /><span>Bold</span></button>
         <button type="button" aria-label="Italic" aria-pressed={annotation.italic} onClick={() => { onEditStart(); onChange({ italic: !annotation.italic }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.italic ? "format-toggle-active" : ""}`}><Italic size={15} /><span>Italic</span></button>
+        <button type="button" aria-label="Underline" aria-pressed={Boolean(annotation.underline)} onClick={() => { onEditStart(); onChange({ underline: !annotation.underline }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.underline ? "format-toggle-active" : ""}`}><Underline size={15} /><span>Underline</span></button>
+        <button type="button" aria-label="Strikethrough" aria-pressed={Boolean(annotation.strikethrough)} onClick={() => { onEditStart(); onChange({ strikethrough: !annotation.strikethrough }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.strikethrough ? "format-toggle-active" : ""}`}><Strikethrough size={15} /><span>Strike</span></button>
       </div>
+      <div className="format-toggle-row"><button type="button" className="focus-ring format-toggle" onClick={() => applyListStyle("bullet")}><List size={14} /><span>Bulleted lines</span></button><button type="button" className="focus-ring format-toggle" onClick={() => applyListStyle("numbered")}><ListOrdered size={14} /><span>Numbered lines</span></button></div>
+      </>}
 
-      <div className="property-divider" />
-      <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="annotation-size"><span className="inline-flex items-center gap-1.5"><AlignLeft size={12} /> Font size</span></label><span className="property-value">{annotation.fontSize} pt</span></div>
+      {hasSizeControl && <><div className="property-divider" />
+      <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="annotation-size"><span className="inline-flex items-center gap-1.5"><AlignLeft size={12} /> {kind === "ink" ? "Stroke width" : "Font size"}</span></label><span className="property-value">{kind === "ink" ? `${annotation.height ?? 2.5} pt` : `${annotation.fontSize} pt`}</span></div>
       <input
         id="annotation-size"
         type="range"
-        min="8"
-        max="72"
-        step="1"
-        value={annotation.fontSize}
+        min={kind === "ink" ? 1 : annotation.sourceText ? 1 : 8}
+        max={kind === "ink" ? 16 : annotation.sourceText ? 512 : 72}
+        step={kind === "ink" ? 0.5 : annotation.sourceText ? 0.25 : 1}
+        value={kind === "ink" ? annotation.height ?? 2.5 : annotation.fontSize}
         onPointerDown={onEditStart}
-        onChange={(event) => onChange({ fontSize: Number(event.target.value) })}
+        onChange={(event) => onChange(kind === "ink" ? { height: Number(event.target.value) } : { fontSize: Number(event.target.value) })}
         onPointerUp={onEditEnd}
         onBlur={onEditEnd}
         className="property-range"
       />
-      <div className="property-range-labels"><span>8 pt</span><span>72 pt</span></div>
+      <div className="property-range-labels"><span>{kind === "ink" || annotation.sourceText ? "1 pt" : "8 pt"}</span><span>{kind === "ink" ? "16 pt" : annotation.sourceText ? "512 pt" : "72 pt"}</span></div>
+      </>}
 
-      <div className="property-divider" />
-      <label className="property-label" htmlFor="annotation-color">Text color</label>
+      {(kind === "text" || kind === "ink") && <><div className="property-divider" />
+      <label className="property-label" htmlFor="annotation-color">{kind === "ink" ? "Pen color" : "Text color"}</label>
       <div className="color-property-row">
         <span className="color-preview" style={{ backgroundColor: annotation.color }} />
         <input id="annotation-color" type="color" value={annotation.color} onFocus={onEditStart} onChange={(event) => onChange({ color: event.target.value })} onBlur={onEditEnd} className="property-color focus-ring" />
         <span className="property-value uppercase">{annotation.color}</span>
       </div>
+      </>}
 
-      {kind !== "text" && <>
+      {kind !== "text" && kind !== "ink" && <>
         <div className="property-divider" />
         <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="object-width">Width</label><span className="property-value">{Math.round(annotation.width ?? 120)} pt</span></div>
         <input id="object-width" type="range" min="8" max="720" step="2" value={Math.round(annotation.width ?? 120)} onPointerDown={onEditStart} onChange={(event) => onChange({ width: Number(event.target.value) })} onPointerUp={onEditEnd} onBlur={onEditEnd} className="property-range" />

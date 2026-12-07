@@ -1,8 +1,10 @@
 "use client";
 
 import { motion } from "motion/react";
-import { BookOpenText, LockKeyhole, ShieldCheck, Sparkles, X } from "lucide-react";
+import { BookOpenText, FilePlus2, LockKeyhole, ShieldCheck, Sparkles, X } from "lucide-react";
 import { UploadCard } from "./upload-card";
+import { useState } from "react";
+import type { BlankPageSize } from "@/lib/pdf/create-blank-pdf";
 
 type WelcomeViewProps = {
   error: string;
@@ -11,9 +13,11 @@ type WelcomeViewProps = {
   onBrowse: () => void;
   onDrop: (file: File) => void;
   onDismissError: () => void;
+  onCreateBlank: (pageSize: BlankPageSize) => void;
 };
 
-export function WelcomeView({ error, isDragging, isLoading, onBrowse, onDrop, onDismissError }: WelcomeViewProps) {
+export function WelcomeView({ error, isDragging, isLoading, onBrowse, onDrop, onDismissError, onCreateBlank }: WelcomeViewProps) {
+  const [blankPageSize, setBlankPageSize] = useState<BlankPageSize>("A4");
   return (
     <motion.section
       key="welcome"
@@ -27,6 +31,7 @@ export function WelcomeView({ error, isDragging, isLoading, onBrowse, onDrop, on
         <p>Your documents deserve a workspace that feels as clear as your thinking.</p>
       </div>
       <UploadCard onBrowse={onBrowse} onDrop={onDrop} isDragging={isDragging} />
+      <div className="blank-document-prompt"><span>Starting fresh?</span><label className="sr-only" htmlFor="blank-page-size">Blank page size</label><select id="blank-page-size" className="focus-ring" value={blankPageSize} onChange={(event) => setBlankPageSize(event.target.value as BlankPageSize)} disabled={isLoading}><option value="A4">A4</option><option value="Letter">US Letter</option></select><button type="button" className="focus-ring" onClick={() => onCreateBlank(blankPageSize)} disabled={isLoading}><FilePlus2 size={15} /> Create blank PDF</button></div>
       {error && <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={onDismissError} aria-label="Dismiss error"><X size={14} /></button></motion.div>}
       {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Reading your PDF locally…</div>}
       <div className="feature-row">
