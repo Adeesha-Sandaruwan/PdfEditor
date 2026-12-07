@@ -14,7 +14,7 @@ import { Brand } from "./brand";
 
 export type WorkspacePanel = "editor" | "organize" | "annotate";
 
-export function WorkspaceSidebar({ openFile, onAddText, onOpenOrganizer, onOpenAnnotate, activePanel, hasDocument }: { openFile: () => void; onAddText: () => void; onOpenOrganizer: () => void; onOpenAnnotate: () => void; activePanel: WorkspacePanel; hasDocument: boolean }) {
+export function WorkspaceSidebar({ openFile, onAddText, onOpenEditor, onOpenOrganizer, onOpenAnnotate, activePanel, hasDocument }: { openFile: () => void; onAddText: () => void; onOpenEditor: () => void; onOpenOrganizer: () => void; onOpenAnnotate: () => void; activePanel: WorkspacePanel; hasDocument: boolean }) {
   return (
     <>
       <div className="sidebar-brand"><Brand /></div>
@@ -22,7 +22,7 @@ export function WorkspaceSidebar({ openFile, onAddText, onOpenOrganizer, onOpenA
       <div className="sidebar-section">
         <span className="eyebrow px-3">Workspace</span>
         <nav className="mt-2 grid gap-1" aria-label="Workspace navigation">
-          <button onClick={() => onOpenAnnotate()} className={`sidebar-link ${activePanel === "editor" ? "sidebar-link-active" : ""}`}><LayoutGrid size={16} /><span>Editor</span>{activePanel === "editor" && <span className="nav-pip" />}</button>
+          <button onClick={onOpenEditor} className={`sidebar-link ${activePanel === "editor" ? "sidebar-link-active" : ""}`}><LayoutGrid size={16} /><span>Editor</span>{activePanel === "editor" && <span className="nav-pip" />}</button>
           <button onClick={openFile} className="sidebar-link"><FolderOpen size={16} /><span>Open a file</span><span className="sidebar-shortcut">Ctrl/⌘ O</span></button>
           <button onClick={onOpenOrganizer} disabled={!hasDocument} className={`sidebar-link ${activePanel === "organize" ? "sidebar-link-active" : ""}`} title={hasDocument ? "Open page organizer" : "Open a PDF first"}><Files size={16} /><span>Organize pages</span>{activePanel === "organize" && <span className="nav-pip" />}</button>
         </nav>
