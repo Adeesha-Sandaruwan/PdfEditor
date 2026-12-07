@@ -43,7 +43,8 @@ function normalizeText(item: PdfTextItem, sourceIndex: number, styles: Record<st
   const style = fontName ? styles[fontName] : null;
   const fontFamilyName = style && typeof style === "object" && "fontFamily" in style && typeof style.fontFamily === "string" ? style.fontFamily : fontName;
   const family = fontFamilyFromName(fontFamilyName);
-  const fontSize = Math.max(6, Math.min(72, Math.hypot(item.transform[0], item.transform[1]) || item.height));
+  const rawFontSize = Math.hypot(item.transform[0], item.transform[1]) || item.height;
+  const fontSize = Math.max(1, Math.min(512, Number.isFinite(rawFontSize) ? rawFontSize : 12));
   const angle = Math.atan2(item.transform[1], item.transform[0]);
   const vertical = Boolean(style && typeof style === "object" && "vertical" in style && style.vertical === true);
   const direction = "dir" in item && item.dir === "rtl" ? "rtl" : "ltr";

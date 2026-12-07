@@ -369,6 +369,10 @@ button { color: inherit; }
 .source-text-preview { border: 1px solid rgb(255 255 255 / 7%); border-radius: 8px; padding: 8px; background: rgb(255 255 255 / 2%); }
 .source-text-preview span { display: block; margin-bottom: 4px; color: #818395; font-size: 8px; }
 .source-text-preview p { margin: 0; color: #c1bfcd; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.source-font-info { display: grid; gap: 3px; border: 1px solid rgb(167 139 250 / 15%); border-radius: 8px; padding: 8px; background: rgb(139 92 246 / 5%); }
+.source-font-info span { color: #9693a8; font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
+.source-font-info strong { color: #e3dcf5; font-size: 10px; font-weight: 550; }
+.source-font-info small { overflow-wrap: anywhere; color: #77798c; font-size: 8px; }
 .replacement-warning { margin: 0; border: 1px solid rgb(251 191 36 / 17%); border-radius: 8px; padding: 8px; background: rgb(245 158 11 / 5%); color: #f5d68c; font-size: 9px; line-height: 1.55; }
 .replace-mode-note { max-width: 720px; margin: -5px auto 12px; color: #88899a; text-align: center; font-size: 9px; line-height: 1.5; }
 .delete-annotation-button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 7px; margin-top: 3px; border: 1px solid rgb(248 113 113 / 15%); border-radius: 8px; background: rgb(127 29 29 / 8%); color: #fca5a5; font-size: 9px; }
