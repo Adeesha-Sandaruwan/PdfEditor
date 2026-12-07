@@ -17,6 +17,7 @@ type AnnotationLayerProps = {
   onMove: (id: string, x: number, y: number) => void;
   onMoveStart: () => void;
   onMoveEnd: () => void;
+  onCreateInk: (points: { x: number; y: number }[]) => void;
 };
 
 type DragStart = {
@@ -28,7 +29,7 @@ type DragStart = {
   rect: DOMRect;
 };
 
-export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedId, tool, onCreate, onSelect, onMove, onMoveStart, onMoveEnd }: AnnotationLayerProps) {
+export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedId, tool, onCreate, onSelect, onMove, onMoveStart, onMoveEnd, onCreateInk }: AnnotationLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<DragStart | null>(null);
   const [layerSize, setLayerSize] = useState<{ width: number; height: number } | null>(null);
@@ -36,6 +37,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
   const scaleX = layerSize ? layerSize.width / viewport.width : 1;
   const scaleY = layerSize ? layerSize.height / viewport.height : 1;
   const pageAnnotations = annotations.filter((annotation) => annotation.pageIndex === pageIndex);
+  const [drawing, setDrawing] = useState<{ x: number; y: number }[] | null>(null);
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -49,12 +51,38 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
   }, [page, scale]);
 
   const placeText = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget || !["text", "rectangle", "ellipse", "line", "highlight", "link"].includes(tool)) return;
+    if (event.target !== event.currentTarget || !["text", "rectangle", "ellipse", "line", "arrow", "highlight", "link", "note", "stamp"].includes(tool)) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const viewX = (event.clientX - rect.left) * (viewport.width / rect.width);
     const viewY = (event.clientY - rect.top) * (viewport.height / rect.height);
     const [x, y] = viewport.convertToPdfPoint(viewX, viewY);
     onCreate(x, y);
+  };
+
+  const pointerPoint = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return viewport.convertToPdfPoint((event.clientX - rect.left) * (viewport.width / rect.width), (event.clientY - rect.top) * (viewport.height / rect.height));
+  };
+  const startDrawing = (event: PointerEvent<HTMLDivElement>) => {
+    if (tool !== "ink" || event.target !== event.currentTarget) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const [x, y] = pointerPoint(event);
+    setDrawing([{ x, y }]);
+    onMoveStart();
+  };
+  const draw = (event: PointerEvent<HTMLDivElement>) => {
+    if (!drawing) return;
+    const [x, y] = pointerPoint(event);
+    const previous = drawing[drawing.length - 1];
+    if (previous && Math.hypot(x - previous.x, y - previous.y) < 1.5) return;
+    setDrawing((current) => current && current.length < 4000 ? [...current, { x, y }] : current);
+  };
+  const endDrawing = () => {
+    if (!drawing) return;
+    if (drawing.length > 1) onCreateInk(drawing);
+    setDrawing(null);
+    onMoveEnd();
   };
 
   const startDrag = (event: PointerEvent<HTMLButtonElement>, annotation: TextAnnotation) => {
@@ -85,7 +113,12 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
   };
 
   return (
-    <div ref={layerRef} className={`annotation-layer ${tool !== "select" && tool !== "replace" ? "annotation-layer-text" : ""}`} onClick={placeText} aria-label="PDF text annotations">
+    <div ref={layerRef} className={`annotation-layer ${tool !== "select" && tool !== "replace" ? "annotation-layer-text" : ""}`} onClick={placeText} onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={endDrawing} onPointerCancel={endDrawing} aria-label="PDF text annotations">
+      <svg className="annotation-ink-preview" viewBox={`0 0 ${viewport.width} ${viewport.height}`} aria-hidden="true"><g>{[...pageAnnotations.filter((annotation) => annotation.kind === "ink"), ...(drawing ? [{ id: "drawing-preview", points: drawing, color: "#1d4ed8", height: 3 } as TextAnnotation] : [])].map((annotation) => {
+        const points = annotation.points ?? [];
+        const path = points.map((point, index) => { const [x, y] = viewport.convertToViewportPoint(point.x, point.y); return `${index === 0 ? "M" : "L"}${x} ${y}`; }).join(" ");
+        return <path key={annotation.id} d={path} fill="none" stroke={annotation.color} strokeWidth={annotation.height ?? 3} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" onClick={() => annotation.id !== "drawing-preview" && onSelect(annotation.id)} />;
+      })}</g></svg>
       {pageAnnotations.flatMap((annotation) => (annotation.coverBoxes ?? []).map((cover, index) => {
         const first = viewport.convertToViewportPoint(cover.x, cover.y + cover.height);
         const second = viewport.convertToViewportPoint(cover.x + cover.width, cover.y);

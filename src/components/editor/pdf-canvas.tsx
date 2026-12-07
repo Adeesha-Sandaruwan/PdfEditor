@@ -24,13 +24,14 @@ type PdfCanvasProps = {
   onMoveAnnotation?: (id: string, x: number, y: number) => void;
   onMoveStart?: () => void;
   onMoveEnd?: () => void;
+  onCreateInk?: (points: { x: number; y: number }[]) => void;
   searchMatches?: PdfSearchMatch[];
   activeSearchMatchId?: string | null;
   selectedSourceBlockId?: string | null;
   onSelectExistingText?: (block: PdfTextBlock) => void;
 };
 
-export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
+export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd, onCreateInk, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
 
@@ -83,6 +84,7 @@ export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annota
           onMove={onMoveAnnotation ?? (() => undefined)}
           onMoveStart={onMoveStart ?? (() => undefined)}
           onMoveEnd={onMoveEnd ?? (() => undefined)}
+          onCreateInk={onCreateInk ?? (() => undefined)}
         />
       ) : null}
     </div>
