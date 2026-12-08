@@ -476,6 +476,26 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
 .app-frame[data-theme="light"] .upload-icon-wrap > svg:first-of-type { color: #6540bd; }
 .app-frame[data-theme="light"] .upload-card .inline-flex { border-color: rgb(31 41 55 / 14%); background: rgb(31 41 55 / 4%); color: #41475a; }
 .app-frame[data-theme="light"] .upload-card > div > p { color: #53596d; }
+.app-frame[data-theme="light"] .sidebar-brand .text-white { color: #24283a; }
+.app-frame[data-theme="light"] .sidebar-brand .text-violet-200\/65 { color: #62508f; }
+.app-frame[data-theme="light"] .local-card .text-slate-200 { color: #303548; }
+.app-frame[data-theme="light"] .local-card p.text-slate-500 { color: #535a6c; }
+.app-frame[data-theme="light"] .local-card > div:last-child { color: #187447; }
+.app-frame[data-theme="light"] .annotation-tool-tray-heading h2 { color: #292d40; }
+.app-frame[data-theme="light"] .annotation-tool-tray-heading p,
+.app-frame[data-theme="light"] .annotation-tool-scroll-hint { color: #5e6476; }
+.app-frame[data-theme="light"] .annotation-image-tool { border-color: #c5b3f3; background: #f4f0ff; color: #5634a5; }
+.app-frame[data-theme="light"] .annotation-image-tool:hover { border-color: #9b7be0; background: #ece5ff; color: #432286; }
+.app-frame[data-theme="light"] .property-label { color: #50566a; }
+.app-frame[data-theme="light"] .property-textarea { border-color: #cbd0dc; background: #fff; color: #252a3b; }
+.app-frame[data-theme="light"] .property-textarea::placeholder { color: #656b7c; }
+.app-frame[data-theme="light"] .property-value,
+.app-frame[data-theme="light"] .property-range-labels { color: #555b6d; }
+.app-frame[data-theme="light"] .source-text-preview span,
+.app-frame[data-theme="light"] .source-font-info span { color: #555b6d; }
+.app-frame[data-theme="light"] .source-font-info small { color: #5f6576; }
+.app-frame[data-theme="light"] .property-note { color: #51586a; }
+.app-frame[data-theme="light"] .replacement-warning { border-color: #d8bd78; background: #fff8e6; color: #654b14; }
 
 /* OCR Studio uses the same saved preference as the main workspace. */
 .ocr-studio[data-theme="light"] { background: #f2f4f8; color: #202334; }
