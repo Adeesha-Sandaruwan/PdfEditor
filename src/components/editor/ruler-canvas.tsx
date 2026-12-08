@@ -62,7 +62,7 @@ export function RulerCanvas({ page, scale, enabled, children }: Props) {
   };
 
   if (!enabled) return <>{children}</>;
-  return <div className="ruler-frame" style={{ width: viewport.width + 22 }}>
+  return <div className="ruler-frame" style={{ width: viewport.width + 30 }}>
     <div className="ruler-corner">{guides.length > 0 ? <button type="button" onClick={() => setGuides([])} aria-label="Clear alignment guides" title="Clear guides"><X size={11}/></button> : <span>in</span>}</div>
     <div className="document-ruler document-ruler-horizontal" aria-label="Horizontal ruler in inches; drag onto the page to add a guide" onPointerDown={(event) => positionFromPointer("x", event)}>
       {horizontalTicks.map((tick) => <span key={tick} className={`ruler-tick ${tick % 4 === 0 ? "ruler-tick-major" : tick % 2 === 0 ? "ruler-tick-medium" : ""}`} style={{ left: tick * 18 * scale }}>{tick % 4 === 0 && <small>{tick / 4}</small>}</span>)}

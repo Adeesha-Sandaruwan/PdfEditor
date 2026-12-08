@@ -37,6 +37,16 @@ export function PageOcrDialog({ page, pageNumber, remaining, onClose, onAccept }
     } finally { if (controller.current === abort) controller.current = null; setBusy(false); }
   };
   const cancel = () => controller.current?.abort();
+  const acceptReviewedWords = () => {
+    const fields = [...document.querySelectorAll<HTMLInputElement>("[data-ocr-id]")];
+    const accepted = words.flatMap((word, index) => {
+      const field = fields[index];
+      const checked = field?.closest("label")?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked;
+      const text = field?.value.trim() ?? word.text;
+      return checked && text ? [{ ...word, text }] : [];
+    }).slice(0, remaining);
+    onAccept(accepted);
+  };
   return <div className="fixed inset-0 z-50 grid place-items-center bg-black/65 p-3 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
     <section role="dialog" aria-modal="true" aria-labelledby="ocr-title" className="glass-panel flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#14151f] shadow-2xl">
       <header className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><h2 id="ocr-title" className="flex items-center gap-2 text-sm font-semibold"><ScanText size={17}/> Recognize page {pageNumber}</h2><p className="mt-1 text-xs text-slate-400">Local processing · English · Review every result before adding it.</p></div><button className="focus-ring rounded-lg p-2 text-slate-400" aria-label="Close OCR" disabled={busy} onClick={onClose}><X size={16}/></button></header>
@@ -48,7 +58,7 @@ export function PageOcrDialog({ page, pageNumber, remaining, onClose, onAccept }
         {!busy && words.length === 0 && <div className="py-5 text-center"><p className="text-sm text-slate-300">{hasRun ? "No words were recognized on this page." : "Scan this page for text"}</p><button onClick={() => void start()} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-violet-500 px-4 py-2 text-sm font-medium text-white"><ScanText size={15}/> {hasRun ? "Try again" : "Start recognition"}</button></div>}
         {words.length > 0 && <><div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400"><span>{words.length} words available for review{words.length === MAX_REVIEW_WORDS ? " (review is capped at 500 words per page)" : ""}.</span><span>{remaining > 0 ? `Select up to ${remaining}; extra words are skipped.` : "The document object limit is reached. Remove an object before adding OCR text."}</span></div><div className="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">{words.map((word) => <label key={word.id} className="flex items-center gap-2 rounded-lg border border-white/8 bg-white/[.025] p-2"><input type="checkbox" defaultChecked className="accent-violet-400"/><input aria-label={`Correct ${word.text}`} defaultValue={word.text} data-ocr-id={word.id} className="min-w-0 flex-1 bg-transparent text-sm outline-none"/><span title="OCR confidence" className={`text-[10px] ${word.confidence < 55 ? "text-amber-300" : "text-slate-500"}`}>{Math.round(word.confidence)}%</span></label>)}</div></>}
       </div>
-      <footer className="flex justify-end gap-2 border-t border-white/10 px-5 py-3"><button onClick={onClose} disabled={busy} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Close</button>{words.length > 0 && <button disabled={remaining <= 0} onClick={() => { const fields = document.querySelectorAll<HTMLInputElement>("[data-ocr-id]"); const edits = new Map([...fields].map((input) => [input.dataset.ocrId, input.value])); const checks = [...document.querySelectorAll<HTMLInputElement>('label:has([data-ocr-id]) input[type="checkbox"]')]; const accepted = words.map((word, index) => ({ ...word, text: edits.get(word.id)?.trim() ?? word.text })).filter((word) => word.text && checks[index]?.checked).slice(0, remaining); onAccept(accepted); }} className="inline-flex items-center gap-2 rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"><Check size={14}/> Add reviewed text</button>}</footer>
+      <footer className="flex justify-end gap-2 border-t border-white/10 px-5 py-3"><button onClick={onClose} disabled={busy} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Close</button>{words.length > 0 && <button disabled={remaining <= 0} onClick={acceptReviewedWords} className="inline-flex items-center gap-2 rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"><Check size={14}/> Add reviewed text</button>}</footer>
     </section>
   </div>;
 }
