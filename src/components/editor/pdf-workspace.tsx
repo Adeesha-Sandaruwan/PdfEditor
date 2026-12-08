@@ -28,6 +28,7 @@ import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 import { createBlankPdfFile } from "@/lib/pdf/create-blank-pdf";
 import { PageOcrDialog } from "@/components/ocr/page-ocr-dialog";
 import type { OcrWord } from "@/lib/ocr/types";
+import { clearRecoveryDraft, readRecoveryDraft, saveRecoveryDraft, type RecoveryDraft } from "@/lib/pdf/local-recovery";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -59,9 +60,63 @@ export function PdfWorkspace() {
   const [isPageProcessing, setIsPageProcessing] = useState(false);
   const [isSavingProject, setIsSavingProject] = useState(false);
   const [ocrOpen, setOcrOpen] = useState(false);
+  const [recoveryCandidate, setRecoveryCandidate] = useState<RecoveryDraft | null>(null);
+  const [recoveryChecked, setRecoveryChecked] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState("");
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryEnabled, setRecoveryEnabled] = useState(true);
   const canUndo = canUndoText || canUndoPage;
   const canRedo = canRedoText || canRedoPage;
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
+
+  useEffect(() => {
+    let active = true;
+    void readRecoveryDraft().then((draft) => {
+      if (!active) return;
+      if (draft?.file instanceof File && Array.isArray(draft.annotations)) setRecoveryCandidate(draft);
+      setRecoveryChecked(true);
+    }).catch(() => { if (active) { setRecoveryMessage("Local recovery storage is unavailable in this browser."); setRecoveryChecked(true); } });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!recoveryChecked || recoveryCandidate || !recoveryEnabled || !openPdf) return;
+    const timer = window.setTimeout(() => {
+      void saveRecoveryDraft({ file: openPdf.file, annotations, activePage, savedAt: Date.now() })
+        .then(() => setRecoveryMessage("Changes are being saved on this device."))
+        .catch(() => setRecoveryMessage("Local recovery could not save this document. Download a project to keep a copy."));
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [activePage, annotations, openPdf, recoveryCandidate, recoveryChecked, recoveryEnabled]);
+
+  const clearSavedData = useCallback(async () => {
+    setRecoveryEnabled(false);
+    setRecoveryBusy(true);
+    try { await clearRecoveryDraft(); setRecoveryMessage("Saved recovery data cleared. New work will not be autosaved until you reload the workspace."); }
+    catch { setRecoveryMessage("Saved recovery data could not be cleared."); setRecoveryEnabled(true); }
+    finally { setRecoveryBusy(false); }
+  }, []);
+
+  const discardRecovery = useCallback(async () => {
+    setRecoveryBusy(true);
+    try { await clearRecoveryDraft(); setRecoveryCandidate(null); setRecoveryMessage("Recovered draft discarded."); }
+    catch { setRecoveryMessage("Saved recovery data could not be cleared."); }
+    finally { setRecoveryBusy(false); }
+  }, []);
+
+  const restoreRecovery = useCallback(async () => {
+    if (!recoveryCandidate) return;
+    setRecoveryBusy(true); setError("");
+    try {
+      const document = await loadPdf(recoveryCandidate.file);
+      setOpenPdf({ file: recoveryCandidate.file, document, pageCount: document.numPages, openedAt: Date.now() });
+      loadAnnotations(recoveryCandidate.annotations);
+      setActivePage(Math.min(Math.max(1, recoveryCandidate.activePage), document.numPages));
+      setRecoveryCandidate(null);
+      setRecoveryMessage("Recovered your last local draft.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The recovered document could not be opened."); }
+    finally { setRecoveryBusy(false); }
+  }, [loadAnnotations, recoveryCandidate]);
 
   const acceptOcrWords = useCallback((words: OcrWord[]) => {
     if (!page || !openPdf) return;
@@ -532,8 +587,9 @@ export function PdfWorkspace() {
         </AnimatePresence>
         <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} />
           {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
+          {recoveryCandidate && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="glass-panel w-full max-w-md rounded-2xl border border-white/10 bg-[#14151f] p-5 shadow-2xl"><h2 id="recovery-title" className="text-base font-semibold text-white">Recover your last document?</h2><p className="mt-2 text-sm leading-6 text-slate-400"><strong className="text-slate-200">{recoveryCandidate.file.name}</strong> · {recoveryCandidate.annotations.length} edits · saved {new Date(recoveryCandidate.savedAt).toLocaleString()}</p><p className="mt-2 text-xs leading-5 text-slate-500">This recovery copy is stored in this browser on this device.</p><div className="mt-5 flex justify-end gap-2"><button disabled={recoveryBusy} onClick={() => void discardRecovery()} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Discard</button><button disabled={recoveryBusy} onClick={() => void restoreRecovery()} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white">{recoveryBusy ? "Working…" : "Restore document"}</button></div></section></div>}
           <div className="workspace-content">
             <AnimatePresence mode="wait" initial={false}>
               {openPdf ? (
@@ -544,6 +600,7 @@ export function PdfWorkspace() {
                   </div>
                   {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
                   {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
+                  {recoveryMessage && <p role="status" className="px-1 text-[10px] text-slate-500">{recoveryMessage}</p>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
                   {isPageProcessing && <div className="loading-toast" role="status"><span className="loading-ring" />Updating pages locally…</div>}
                   {workspacePanel === "organize" ? <PageOrganizer
