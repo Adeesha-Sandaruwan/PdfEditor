@@ -31,6 +31,7 @@ import type { OcrWord } from "@/lib/ocr/types";
 import { clearRecoveryDraft, readRecoveryDraft, saveRecoveryDraft, type RecoveryDraft } from "@/lib/pdf/local-recovery";
 import { ExportDialog } from "./export-dialog";
 import { flattenAnnotatedPdf } from "@/lib/pdf/flatten-pdf";
+import { HelpFeedbackDialog } from "./help-feedback-dialog";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -69,6 +70,7 @@ export function PdfWorkspace() {
   const [recoveryEnabled, setRecoveryEnabled] = useState(true);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [exportOpen, setExportOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [flattenProgress, setFlattenProgress] = useState<{ current: number; total: number } | null>(null);
   const flattenController = useRef<AbortController | null>(null);
   const canUndo = canUndoText || canUndoPage;
@@ -612,8 +614,9 @@ export function PdfWorkspace() {
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} /></aside>
         <main className="app-main min-w-0 flex-1">
+          {helpOpen && <HelpFeedbackDialog onClose={() => setHelpOpen(false)} />}
           <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} />
           {exportOpen && <ExportDialog busy={isExporting || isSavingProject} progress={flattenProgress} onClose={() => setExportOpen(false)} onCancel={() => flattenController.current?.abort()} onPreserve={() => void exportPdf()} onFlatten={() => void exportFlattened()} onProject={() => { setExportOpen(false); void saveProject(); }} />}
           {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}

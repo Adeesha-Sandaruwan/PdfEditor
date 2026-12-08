@@ -27,6 +27,7 @@ type WorkspaceSidebarProps = {
   onOpenAnnotate: () => void;
   activePanel: WorkspacePanel;
   hasDocument: boolean;
+  onHelp: () => void;
 };
 
 export function WorkspaceSidebar({
@@ -37,6 +38,7 @@ export function WorkspaceSidebar({
   onOpenAnnotate,
   activePanel,
   hasDocument,
+  onHelp,
 }: WorkspaceSidebarProps) {
   return (
     <>
@@ -205,7 +207,7 @@ export function WorkspaceSidebar({
         </div>
 
         {/* Help and Feedback */}
-        <button className="sidebar-link mt-3">
+        <button onClick={onHelp} className="sidebar-link mt-3">
 
           <CircleHelp size={16} />
 
