@@ -1,4 +1,4 @@
-import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2, Trash2 } from "lucide-react";
+import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2, Trash2, Sun, Moon } from "lucide-react";
 import { Brand } from "./brand";
 
 type WorkspaceTopbarProps = {
@@ -12,9 +12,11 @@ type WorkspaceTopbarProps = {
   onToggleSidebar: () => void;
   onOcr: () => void;
   onClearRecovery: () => void;
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
 };
 
-export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, onOcr, onClearRecovery }: WorkspaceTopbarProps) {
+export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, onOcr, onClearRecovery, theme, onToggleTheme }: WorkspaceTopbarProps) {
   return (
     <header className="app-topbar glass-panel">
       <div className="flex min-w-0 items-center gap-3">
@@ -31,6 +33,7 @@ export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, has
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="connection-pill hidden sm:inline-flex"><span /> On device</div>
+        <button onClick={onToggleTheme} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} className="focus-ring topbar-icon-button"><span className="sr-only">{theme === "dark" ? <Sun size={15}/> : <Moon size={15}/>}</span>{theme === "dark" ? <Sun size={15}/> : <Moon size={15}/>}</button>
         <button onClick={onClearRecovery} title="Clear saved recovery data" aria-label="Clear saved recovery data" className="focus-ring topbar-icon-button hidden sm:grid"><Trash2 size={15}/></button>
         {fileName ? (
           <>
