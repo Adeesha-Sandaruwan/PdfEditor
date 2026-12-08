@@ -13,6 +13,7 @@ export type TextAnnotation = {
   italic: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  textAlign?: "left" | "center" | "right" | "justify";
   /** Source PDF area that this text visually covers during export. */
   coverBoxes?: PdfCoverBox[];
   sourceText?: string;
@@ -27,6 +28,8 @@ export type TextAnnotation = {
   opacity?: number;
   imageDataUrl?: string;
   linkUrl?: string;
+  /** Marks user-reviewed text inserted from local OCR. */
+  ocrSource?: boolean;
 };
 
 export type PdfCoverBox = {

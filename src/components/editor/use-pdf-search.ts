@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { extractPdfSearchIndex, searchPdfPages, type PdfSearchPage, type PdfSearchProgress } from "@/lib/pdf/search";
+import type { TextAnnotation } from "@/lib/pdf/annotations";
 
 const EMPTY_PAGES: PdfSearchPage[] = [];
 
-export function usePdfSearch(document: PDFDocumentProxy | null) {
+export function usePdfSearch(document: PDFDocumentProxy | null, annotations: TextAnnotation[] = []) {
   const [state, setState] = useState<{
     document: PDFDocumentProxy | null;
     pages: PdfSearchPage[];
@@ -58,8 +59,16 @@ export function usePdfSearch(document: PDFDocumentProxy | null) {
   }, [document, state.document, state.indexed, state.isIndexing]);
 
   const search = useCallback((query: string) => {
-    return searchPdfPages(pages, query);
-  }, [pages]);
+    const original = searchPdfPages(pages, query);
+    const needle = query.trim().toLocaleLowerCase();
+    if (!needle) return original;
+    const recognized = annotations.filter((item) => item.ocrSource && item.text.toLocaleLowerCase().includes(needle)).map((item, index) => {
+      const start = item.text.toLocaleLowerCase().indexOf(needle);
+      const width = Math.max(8, item.width ?? item.fontSize * item.text.length * 0.5);
+      return { id: `ocr:${item.id}:${index}`, pageNumber: item.pageIndex + 1, start, end: start + needle.length, snippet: item.text, boxes: [{ x: item.x, y: item.y, width, height: item.height ?? item.fontSize }] };
+    });
+    return [...original, ...recognized].slice(0, 500);
+  }, [annotations, pages]);
 
   return { pages, progress, isIndexing, error, indexDocument, search, isIndexed };
 }

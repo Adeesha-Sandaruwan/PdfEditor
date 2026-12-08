@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AlignLeft, Bold, CaseSensitive, Italic, List, ListOrdered, Strikethrough, Trash2, Underline, X } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, CaseSensitive, Italic, List, ListOrdered, Strikethrough, Trash2, Underline, X } from "lucide-react";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 type TextPropertiesPanelProps = {
   annotation: TextAnnotation;
-  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "underline" | "strikethrough" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
+  onChange: (changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "underline" | "strikethrough" | "textAlign" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
   onDelete: () => void;
   onClose: () => void;
   onEditStart: () => void;
@@ -94,6 +94,12 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         <button type="button" aria-label="Underline" aria-pressed={Boolean(annotation.underline)} onClick={() => { onEditStart(); onChange({ underline: !annotation.underline }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.underline ? "format-toggle-active" : ""}`}><Underline size={15} /><span>Underline</span></button>
         <button type="button" aria-label="Strikethrough" aria-pressed={Boolean(annotation.strikethrough)} onClick={() => { onEditStart(); onChange({ strikethrough: !annotation.strikethrough }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.strikethrough ? "format-toggle-active" : ""}`}><Strikethrough size={15} /><span>Strike</span></button>
       </div>
+      <label className="property-label">Paragraph alignment</label>
+      <div className="format-toggle-row" role="group" aria-label="Paragraph alignment">
+        {([ ["left", AlignLeft, "Left"], ["center", AlignCenter, "Center"], ["right", AlignRight, "Right"], ["justify", AlignJustify, "Justify"] ] as const).map(([alignment, Icon, label]) => <button key={alignment} type="button" aria-label={`${label} align`} aria-pressed={(annotation.textAlign ?? "left") === alignment} onClick={() => { onEditStart(); onChange({ textAlign: alignment }); onEditEnd(); }} className={`focus-ring format-toggle ${(annotation.textAlign ?? "left") === alignment ? "format-toggle-active" : ""}`}><Icon size={14}/><span>{label}</span></button>)}
+      </div>
+      <div className="flex items-center justify-between"><label className="property-label !mb-0" htmlFor="annotation-text-width">Text box width</label><span className="property-value">{Math.round(annotation.width ?? 240)} pt</span></div>
+      <input id="annotation-text-width" type="range" min="24" max="1200" step="4" value={Math.min(1200, Math.max(24, annotation.width ?? 240))} onPointerDown={onEditStart} onChange={(event) => onChange({ width: Number(event.target.value) })} onPointerUp={onEditEnd} onBlur={onEditEnd} className="property-range" />
       <div className="format-toggle-row"><button type="button" className="focus-ring format-toggle" onClick={() => applyListStyle("bullet")}><List size={14} /><span>Bulleted lines</span></button><button type="button" className="focus-ring format-toggle" onClick={() => applyListStyle("numbered")}><ListOrdered size={14} /><span>Numbered lines</span></button></div>
       </>}
 

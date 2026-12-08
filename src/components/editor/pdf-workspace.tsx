@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { FilePlus2, FileText, ShieldCheck, X } from "lucide-react";
+import { FilePlus2, FileText, ShieldCheck, X, ScanText } from "lucide-react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PdfViewer } from "./pdf-viewer";
 import { PageOrganizer } from "./page-organizer";
@@ -26,6 +26,12 @@ import { deletePdfPage, deletePdfPages, duplicatePdfPage, duplicatePdfPages, ext
 import { createPdfProjectFile, isPdfProjectFile, openPdfProjectFile } from "@/lib/pdf/project-file";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 import { createBlankPdfFile } from "@/lib/pdf/create-blank-pdf";
+import { PageOcrDialog } from "@/components/ocr/page-ocr-dialog";
+import type { OcrWord } from "@/lib/ocr/types";
+import { clearRecoveryDraft, readRecoveryDraft, saveRecoveryDraft, type RecoveryDraft } from "@/lib/pdf/local-recovery";
+import { ExportDialog } from "./export-dialog";
+import { flattenAnnotatedPdf } from "@/lib/pdf/flatten-pdf";
+import { HelpFeedbackDialog } from "./help-feedback-dialog";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -51,14 +57,104 @@ export function PdfWorkspace() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMatches, setSearchMatches] = useState<PdfSearchMatch[]>([]);
   const [activeSearchMatchId, setActiveSearchMatchId] = useState<string | null>(null);
-  const { progress: searchProgress, isIndexing: isSearchIndexing, error: searchError, indexDocument, search, isIndexed: isSearchIndexed } = usePdfSearch(openPdf?.document ?? null);
   const { annotations, canUndo: canUndoText, canRedo: canRedoText, add, update, remove, begin, end, undo, redo, reset, load: loadAnnotations } = useTextAnnotations();
+  const { progress: searchProgress, isIndexing: isSearchIndexing, error: searchError, indexDocument, search, isIndexed: isSearchIndexed } = usePdfSearch(openPdf?.document ?? null, annotations);
   const { canUndo: canUndoPage, canRedo: canRedoPage, record: recordPageHistory, undo: undoPageHistory, redo: redoPageHistory, clear: clearPageHistory } = usePageHistory();
   const [isPageProcessing, setIsPageProcessing] = useState(false);
   const [isSavingProject, setIsSavingProject] = useState(false);
+  const [ocrOpen, setOcrOpen] = useState(false);
+  const [recoveryCandidate, setRecoveryCandidate] = useState<RecoveryDraft | null>(null);
+  const [recoveryChecked, setRecoveryChecked] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState("");
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryEnabled, setRecoveryEnabled] = useState(true);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [exportOpen, setExportOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [flattenProgress, setFlattenProgress] = useState<{ current: number; total: number } | null>(null);
+  const flattenController = useRef<AbortController | null>(null);
   const canUndo = canUndoText || canUndoPage;
   const canRedo = canRedoText || canRedoPage;
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
+
+  useEffect(() => {
+    let active = true;
+    void readRecoveryDraft().then((draft) => {
+      if (!active) return;
+      if (draft?.file instanceof File && Array.isArray(draft.annotations)) setRecoveryCandidate(draft);
+      setRecoveryChecked(true);
+    }).catch(() => { if (active) { setRecoveryMessage("Local recovery storage is unavailable in this browser."); setRecoveryChecked(true); } });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem("egotech-pdf-theme");
+      if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+    } catch { /* Theme remains usable for this session when storage is unavailable. */ }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      try { window.localStorage.setItem("egotech-pdf-theme", next); } catch { /* Keep the in-memory choice. */ }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!recoveryChecked || recoveryCandidate || !recoveryEnabled || !openPdf) return;
+    const timer = window.setTimeout(() => {
+      void saveRecoveryDraft({ file: openPdf.file, annotations, activePage, savedAt: Date.now() })
+        .then(() => setRecoveryMessage("Changes are being saved on this device."))
+        .catch(() => setRecoveryMessage("Local recovery could not save this document. Download a project to keep a copy."));
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [activePage, annotations, openPdf, recoveryCandidate, recoveryChecked, recoveryEnabled]);
+
+  const clearSavedData = useCallback(async () => {
+    setRecoveryEnabled(false);
+    setRecoveryBusy(true);
+    try { await clearRecoveryDraft(); setRecoveryMessage("Saved recovery data cleared. New work will not be autosaved until you reload the workspace."); }
+    catch { setRecoveryMessage("Saved recovery data could not be cleared."); setRecoveryEnabled(true); }
+    finally { setRecoveryBusy(false); }
+  }, []);
+
+  const discardRecovery = useCallback(async () => {
+    setRecoveryBusy(true);
+    try { await clearRecoveryDraft(); setRecoveryCandidate(null); setRecoveryMessage("Recovered draft discarded."); }
+    catch { setRecoveryMessage("Saved recovery data could not be cleared."); }
+    finally { setRecoveryBusy(false); }
+  }, []);
+
+  const restoreRecovery = useCallback(async () => {
+    if (!recoveryCandidate) return;
+    setRecoveryBusy(true); setError("");
+    try {
+      const document = await loadPdf(recoveryCandidate.file);
+      setOpenPdf({ file: recoveryCandidate.file, document, pageCount: document.numPages, openedAt: Date.now() });
+      loadAnnotations(recoveryCandidate.annotations);
+      setActivePage(Math.min(Math.max(1, recoveryCandidate.activePage), document.numPages));
+      setWorkspacePanel("annotate");
+      setTool("replace");
+      setRecoveryCandidate(null);
+      setRecoveryMessage("Recovered your last local draft.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The recovered document could not be opened."); }
+    finally { setRecoveryBusy(false); }
+  }, [loadAnnotations, recoveryCandidate]);
+
+  const acceptOcrWords = useCallback((words: OcrWord[]) => {
+    if (!page || !openPdf) return;
+    const viewport = page.getViewport({ scale: 1 });
+    const created = words.slice(0, Math.max(0, MAX_ANNOTATIONS - annotations.length)).map((word) => {
+      const [left, bottom] = viewport.convertToPdfPoint(word.bbox.x * viewport.width, (word.bbox.y + word.bbox.height) * viewport.height);
+      const [right, top] = viewport.convertToPdfPoint((word.bbox.x + word.bbox.width) * viewport.width, word.bbox.y * viewport.height);
+      return { id: crypto.randomUUID(), pageIndex: activePage - 1, x: left, y: bottom, width: Math.max(2, right - left), height: Math.max(4, top - bottom), text: word.text, fontFamily: "Helvetica" as const, fontSize: Math.max(5, top - bottom), color: "#191724", bold: false, italic: false, ocrSource: true };
+    });
+    for (const annotation of created) add(annotation);
+    setOcrOpen(false);
+    setExportMessage(`${created.length} reviewed OCR word${created.length === 1 ? "" : "s"} added as searchable text. Review visual alignment before exporting.`);
+  }, [activePage, add, annotations.length, openPdf, page]);
 
   const openFile = useCallback(async (file: File) => {
     if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
@@ -83,9 +179,9 @@ export function PdfWorkspace() {
       setSelectedPages([]);
       setZoom(1);
       setSidebarOpen(false);
-      setWorkspacePanel("editor");
+      setWorkspacePanel("annotate");
       setSelectedId(null);
-      setTool("select");
+      setTool("replace");
       setSearchOpen(false);
       setSearchMatches([]);
       setActiveSearchMatchId(null);
@@ -187,16 +283,6 @@ export function PdfWorkspace() {
     clearPageHistory();
     setError("");
   }, [annotations.length, canUndoPage, clearPageHistory, isExporting, isLoading, isPageProcessing, isSavingProject, openPdf, reset]);
-
-  const downloadOriginal = useCallback(() => {
-    if (!openPdf) return;
-    const url = URL.createObjectURL(openPdf.file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = openPdf.file.name;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, [openPdf]);
 
   const handleDrop = useCallback((file: File) => {
     setIsDragging(false);
@@ -439,12 +525,13 @@ export function PdfWorkspace() {
   };
 
   const exportPdf = async () => {
-    if (!openPdf || annotations.length === 0 || isExporting || isPageProcessing || isLoading || isSavingProject) return;
+    if (!openPdf || isExporting || isPageProcessing || isLoading || isSavingProject) return;
     setIsExporting(true);
     setError("");
     try {
       const bytes = await exportAnnotatedPdf(openPdf.file, annotations);
-      downloadPdf(bytes, makeEditedFilename(openPdf.file.name));
+      downloadPdf(bytes, annotations.length ? makeEditedFilename(openPdf.file.name) : openPdf.file.name);
+      setExportOpen(false);
       setExportMessage(annotations.some((annotation) => annotation.sourceText)
         ? "Export ready. Covered source text remains recoverable; this is not secure redaction."
         : "Your edited PDF is ready in your downloads.");
@@ -457,6 +544,21 @@ export function PdfWorkspace() {
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const exportFlattened = async () => {
+    if (!openPdf || isExporting || isPageProcessing || isLoading || isSavingProject) return;
+    setIsExporting(true); setFlattenProgress({ current: 0, total: openPdf.pageCount }); setError("");
+    const controller = new AbortController(); flattenController.current = controller;
+    try {
+      const bytes = await flattenAnnotatedPdf(openPdf.file, annotations, (current, total) => setFlattenProgress({ current, total }), controller.signal);
+      downloadPdf(bytes, makeEditedFilename(openPdf.file.name).replace(/\.pdf$/i, "-flattened.pdf"));
+      setExportMessage("Flattened PDF downloaded. Page content is now image-only; searchable text and interactive features were removed.");
+      setExportOpen(false);
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === "AbortError") { setExportMessage("Flattening was cancelled. Your document has not been changed."); return; }
+      setError(reason instanceof Error ? reason.message : "The flattened export could not be created. Your original document remains unchanged.");
+    } finally { flattenController.current = null; setIsExporting(false); setFlattenProgress(null); }
   };
 
   const saveProject = async () => {
@@ -508,15 +610,19 @@ export function PdfWorkspace() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="app-backdrop" aria-hidden="true" />
-      <div className="app-frame relative z-[1] flex min-h-dvh w-full" onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={(event) => event.preventDefault()} onDrop={handleDropOnApp}>
+      <div className="app-frame relative z-[1] flex min-h-dvh w-full" data-theme={theme} onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={(event) => event.preventDefault()} onDrop={handleDropOnApp}>
         <input ref={inputRef} type="file" accept="application/pdf,.pdf,.egopdf,application/vnd.egotech.pdf-project" className="sr-only" aria-label="Choose a PDF or EgoTECH project from your device" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void openFile(file); event.currentTarget.value = ""; }} />
         <input ref={imageInputRef} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Choose an image to add to the PDF" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void addImage(file); event.currentTarget.value = ""; }} />
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} /></aside>
         <main className="app-main min-w-0 flex-1">
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} />
+          {helpOpen && <HelpFeedbackDialog onClose={() => setHelpOpen(false)} />}
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} />
+          {exportOpen && <ExportDialog busy={isExporting || isSavingProject} progress={flattenProgress} onClose={() => setExportOpen(false)} onCancel={() => flattenController.current?.abort()} onPreserve={() => void exportPdf()} onFlatten={() => void exportFlattened()} onProject={() => { setExportOpen(false); void saveProject(); }} />}
+          {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
+          {recoveryCandidate && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="glass-panel w-full max-w-md rounded-2xl border border-white/10 bg-[#14151f] p-5 shadow-2xl"><h2 id="recovery-title" className="text-base font-semibold text-white">Recover your last document?</h2><p className="mt-2 text-sm leading-6 text-slate-400"><strong className="text-slate-200">{recoveryCandidate.file.name}</strong> · {recoveryCandidate.annotations.length} edits · saved {new Date(recoveryCandidate.savedAt).toLocaleString()}</p><p className="mt-2 text-xs leading-5 text-slate-500">This recovery copy is stored in this browser on this device.</p><div className="mt-5 flex justify-end gap-2"><button disabled={recoveryBusy} onClick={() => void discardRecovery()} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Discard</button><button disabled={recoveryBusy} onClick={() => void restoreRecovery()} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white">{recoveryBusy ? "Working…" : "Restore document"}</button></div></section></div>}
           <div className="workspace-content">
             <AnimatePresence mode="wait" initial={false}>
               {openPdf ? (
@@ -527,6 +633,7 @@ export function PdfWorkspace() {
                   </div>
                   {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
                   {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
+                  {recoveryMessage && <p role="status" className="px-1 text-[10px] text-slate-500">{recoveryMessage}</p>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
                   {isPageProcessing && <div className="loading-toast" role="status"><span className="loading-ring" />Updating pages locally…</div>}
                   {workspacePanel === "organize" ? <PageOrganizer

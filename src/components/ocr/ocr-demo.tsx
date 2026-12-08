@@ -1,7 +1,7 @@
 
 "use client";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Moon, Sun } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -24,6 +24,7 @@ export default function OcrDemo() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [showBoxes, setShowBoxes] = useState(true);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   const [result, setResult] = useState<OcrResult | null>(null);
 
@@ -38,6 +39,21 @@ export default function OcrDemo() {
       controllerRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("egotech-pdf-theme");
+      if (saved === "dark" || saved === "light") setTheme(saved);
+    } catch { /* Keep the default theme if browser storage is unavailable. */ }
+  }, []);
+
+  function toggleTheme() {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      try { window.localStorage.setItem("egotech-pdf-theme", next); } catch { /* Theme still works for this session. */ }
+      return next;
+    });
+  }
 
   function resetResults() {
     setResult(null);
@@ -219,12 +235,12 @@ export default function OcrDemo() {
   }
 
   return (
-    <main className="min-h-screen bg-[#101018] p-5 text-white md:p-10">
+    <main data-theme={theme} className="ocr-studio min-h-screen bg-[#101018] p-5 text-white md:p-10">
       <div className="mx-auto max-w-7xl space-y-6">
 
       <header className="space-y-5">
 
-<Link
+<div className="flex flex-wrap items-center justify-between gap-3"><Link
   href="/"
   prefetch={false}
   className="inline-flex items-center gap-2 rounded-xl
@@ -238,6 +254,7 @@ export default function OcrDemo() {
   <ArrowLeft size={16} />
   Back to Workspace
 </Link>
+<button type="button" onClick={toggleTheme} className="ocr-theme-toggle" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>{theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}<span>{theme === "dark" ? "Light mode" : "Dark mode"}</span></button></div>
 
 <div>
   <p className="text-sm font-medium tracking-widest text-violet-400">

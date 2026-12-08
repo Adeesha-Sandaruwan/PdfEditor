@@ -171,6 +171,8 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
               fontWeight: annotation.bold ? 700 : 400,
               fontStyle: annotation.italic ? "italic" : "normal",
               textDecoration: [annotation.underline ? "underline" : "", annotation.strikethrough ? "line-through" : ""].filter(Boolean).join(" ") || "none",
+              textAlign: annotation.textAlign ?? "left",
+              width: isText ? `${Math.max(30, Math.min((annotation.width ?? 240) * scale, viewport.width - viewX - 10) * scaleX)}px` : `${shapeWidth}px`,
               maxWidth: isText ? `${Math.max(30, (viewport.width - viewX - 10) * scaleX)}px` : undefined,
               color: annotation.color,
             }}

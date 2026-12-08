@@ -11,7 +11,7 @@ import {
   LockKeyhole,
   Plus,
   ScanText,
-  Sparkles,
+  PenLine,
   TextCursorInput,
 } from "lucide-react";
 
@@ -27,6 +27,7 @@ type WorkspaceSidebarProps = {
   onOpenAnnotate: () => void;
   activePanel: WorkspacePanel;
   hasDocument: boolean;
+  onHelp: () => void;
 };
 
 export function WorkspaceSidebar({
@@ -37,6 +38,7 @@ export function WorkspaceSidebar({
   onOpenAnnotate,
   activePanel,
   hasDocument,
+  onHelp,
 }: WorkspaceSidebarProps) {
   return (
     <>
@@ -168,7 +170,7 @@ export function WorkspaceSidebar({
             className={`sidebar-link ${activePanel === "annotate" ? "sidebar-link-active" : ""}`}
             title={hasDocument ? "Open annotation tools" : "Open a PDF first"}
           >
-            <Sparkles size={16} />
+            <PenLine size={16} />
             <span>Annotation tools</span>
             {activePanel === "annotate" && <span className="nav-pip" />}
           </button>
@@ -205,7 +207,7 @@ export function WorkspaceSidebar({
         </div>
 
         {/* Help and Feedback */}
-        <button className="sidebar-link mt-3">
+        <button onClick={onHelp} className="sidebar-link mt-3">
 
           <CircleHelp size={16} />
 
