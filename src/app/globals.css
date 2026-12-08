@@ -431,3 +431,32 @@ button { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Light workspace palette; the PDF canvas remains white in both themes. */
+body:has(.app-frame[data-theme="light"]) { background: #edf0f7; color: #202334; }
+body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-gradient(ellipse 50% 45% at 78% 0%,rgb(139 92 246 / 10%),transparent 70%),#edf0f7; }
+.app-frame[data-theme="light"] { --ink: #202334; --muted: #656a7b; --line: rgb(31 41 55 / 12%); --panel: rgb(255 255 255 / 88%); color: var(--ink); }
+.app-frame[data-theme="light"] .glass-panel,
+.app-frame[data-theme="light"] .app-main,
+.app-frame[data-theme="light"] .app-sidebar,
+.app-frame[data-theme="light"] .app-topbar { border-color: rgb(31 41 55 / 10%); background: rgb(255 255 255 / 88%); box-shadow: 0 18px 60px rgb(31 41 55 / 8%),inset 0 1px rgb(255 255 255 / 80%); }
+.app-frame[data-theme="light"] .app-main { background: rgb(248 249 252 / 92%); }
+.app-frame[data-theme="light"] :is(.topbar-title,.welcome-heading h2,.organizer-heading h2,.sidebar-new-button,.sidebar-link-active,.sidebar-link-active:hover) { color: #202334; }
+.app-frame[data-theme="light"] :is(.sidebar-link,.topbar-project-button,.topbar-icon-button,.connection-pill,.topbar-open,.topbar-download,.viewer-icon-button,.format-toggle,.property-input,.property-select,.toolbar-select) { color: #4b5061; }
+.app-frame[data-theme="light"] :is(.sidebar-link:hover:not(:disabled),.topbar-icon-button:hover,.mobile-menu-button:hover,.topbar-project-button:hover:not(:disabled)) { color: #282b3c; background-color: rgb(31 41 55 / 5%); }
+.app-frame[data-theme="light"] :is(.sidebar-new-button,.sidebar-plus,.local-card,.topbar-project-button,.connection-pill,.topbar-open,.viewer-body-inspector,.annotation-tool-tray,.page-strip,.pdf-search-panel,.pdf-search-results,.page-organizer-item,.organizer-card,.organizer-toolbar,.page-indicator,.zoom-readout) { border-color: rgb(31 41 55 / 11%); background-color: rgb(255 255 255 / 76%); }
+.app-frame[data-theme="light"] :is(.eyebrow,.sidebar-shortcut,.soon-tag,.topbar-kicker,.welcome-description,.welcome-trust-note,.page-drag-hint,.footer-hint,.pdf-stage-note,.pdf-search-help,.pdf-search-empty,.property-note,.replace-mode-note,.recovery-status) { color: #6b7081; }
+.app-frame[data-theme="light"] :is(.viewer-body,.pdf-stage,.organizer-page-window,.page-strip-list) { background: #e5e8f0; }
+.app-frame[data-theme="light"] :is(.viewer-footer,.page-strip-header,.page-organizer-item,.organizer-footer,.page-actions,.annotation-tool-tray-heading) { border-color: rgb(31 41 55 / 11%); }
+.app-frame[data-theme="light"] :is(.organizer-heading,.page-count,.page-thumb-number,.organizer-selection-count,.page-window-controls,.toolbar-separator) { color: #505567; }
+.app-frame[data-theme="light"] :is(.annotation-tool-option,.organizer-actions button,.organizer-select-controls button,.organizer-history-controls button,.page-actions button,.page-add-button,.organizer-add-page,.organizer-insert-before,.organizer-card-actions button,.pdf-search-nav,.pdf-search-close,.text-tool-button) { border-color: rgb(31 41 55 / 12%); color: #4a4f60; background-color: rgb(255 255 255 / 72%); }
+.app-frame[data-theme="light"] :is(.annotation-tool-option:hover,.annotation-tool-option-active,.organizer-actions button:hover,.page-actions button:hover,.organizer-card-actions button:hover) { color: #5b3bb2; background-color: rgb(139 92 246 / 9%); }
+.app-frame[data-theme="light"] :is(.pdf-search-input-row,.pdf-search-input-row > input,.pdf-search-result-snippet,.source-text-preview p,.source-font-info strong,.existing-text-status) { color: #34384a; }
+.app-frame[data-theme="light"] :is(.source-text-preview,.source-font-info,.property-input,.property-select,.toolbar-select,.format-toggle,.source-font-info) { border-color: rgb(31 41 55 / 12%); background-color: rgb(255 255 255 / 82%); }
+.app-frame[data-theme="light"] :is(.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400) { color: #3f4455; }
+.app-frame[data-theme="light"] h2.text-white { color: #202334; }
+.app-frame[data-theme="light"] .text-slate-500 { color: #686d7d; }
+.app-frame[data-theme="light"] .text-slate-600 { color: #777c8a; }
+.app-frame[data-theme="light"] .bg-\[\#14151f\] { background-color: #fff; }
+.app-frame[data-theme="light"] .border-white\/10 { border-color: rgb(31 41 55 / 12%); }
+.app-frame[data-theme="light"] :is(input:not([type="checkbox"]):not([type="color"]),textarea,select) { color-scheme: light; }
