@@ -27,6 +27,8 @@ export type TextAnnotation = {
   opacity?: number;
   imageDataUrl?: string;
   linkUrl?: string;
+  /** Marks user-reviewed text inserted from local OCR. */
+  ocrSource?: boolean;
 };
 
 export type PdfCoverBox = {
