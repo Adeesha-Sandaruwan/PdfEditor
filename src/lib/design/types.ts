@@ -1,0 +1,14 @@
+export type TemplateCategory = "Resume" | "Business" | "Certificate" | "Report" | "Marketing";
+export type DesignRectangle = { type: "rectangle"; x: number; y: number; width: number; height: number; color: string };
+export type DesignText = { type: "text"; x: number; y: number; text: string; fontSize: number; color: string; bold?: boolean };
+export type DesignCircle = { type: "circle"; x: number; y: number; radius: number; color: string };
+export type DesignLine = { type: "line"; x: number; y: number; x2: number; y2: number; thickness: number; color: string };
+export type DesignElement = DesignRectangle | DesignText | DesignCircle | DesignLine;
+export type DesignTemplate = { id: string; name: string; description: string; category: TemplateCategory; width: number; height: number; background: string; elements: DesignElement[]; paper?: { x: number; y: number; width: number; height: number; after: number } };
+export const backgroundKinds = ["default", "solid", "gradient", "dots", "geometric"] as const;
+export type BackgroundKind = typeof backgroundKinds[number];
+export const elementKinds = ["rectangle", "circle", "line", "star", "check", "mail", "plus"] as const;
+export type ElementKind = typeof elementKinds[number];
+export type AddedElement = { id: string; kind: ElementKind; x: number; y: number; size: number; color: string };
+export type DesignDraft = { templateId: string; accent: string; background: BackgroundKind; paperColor: string; secondaryColor: string; text: Record<string, string>; added: AddedElement[] };
+export type SavedDesign = { id: string; name: string; draft: DesignDraft };

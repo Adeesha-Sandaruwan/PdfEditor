@@ -13,6 +13,7 @@ import {
   ScanText,
   PenLine,
   TextCursorInput,
+  LayoutTemplate,
 } from "lucide-react";
 
 import { Brand } from "./brand";
@@ -134,6 +135,21 @@ export function WorkspaceSidebar({
               </span>
             )}
           </Link>
+          <Link
+  href="/design-studio"
+  prefetch={false}
+  target={hasDocument ? "_blank" : undefined}
+  rel={hasDocument ? "noopener noreferrer" : undefined}
+  className="sidebar-link focus-ring"
+  title="Open Design Studio"
+>
+  <LayoutTemplate size={16} />
+  <span>Design Studio</span>
+  <ArrowRight
+    size={14}
+    className="ml-auto text-slate-600"
+  />
+</Link>
         </nav>
       </div>
 
