@@ -72,7 +72,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
     <div className="viewer-shell glass-panel">
       <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} />
       {searchOpen && <PdfSearchPanel matches={searchMatches} activeMatchId={activeSearchMatchId} progress={searchProgress} isIndexing={isSearchIndexing} isIndexed={isSearchIndexed} error={searchError} onSearch={onSearch} onIndex={onSearchIndex} onNavigate={onSearchNavigate} onClose={onToggleSearch} />}
-      {annotationMode && <AnnotationToolTray activeTool={tool} onSelectTool={onToolChange} onChooseImage={onChooseImage} />}
+      {annotationMode && <AnnotationToolTray activeTool={tool} onSelectTool={onToolChange} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} />}
       <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} canDelete={pageCount > 1} isProcessing={isPageProcessing} onSelect={onPageChange} onReorder={onReorderPages} onRotate={onRotatePage} onDuplicate={onDuplicatePage} onDelete={onDeletePage} onExtract={onExtractPage} onInsertBlank={onInsertBlankPage} />
         <div className="pdf-stage custom-scrollbar">

@@ -230,7 +230,9 @@ button { color: inherit; }
 .annotation-tool-tray-heading h2 { color: #efedf7; font-size: 13px; font-weight: 600; }
 .annotation-tool-tray-heading p { margin-top: 3px; color: #858597; font-size: 10px; }
 .annotation-tool-scroll-hint { display: block; margin-top: 3px; color: #676a7e; font-size: 8px; }
+.annotation-tray-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
 .annotation-image-tool { display: inline-flex; min-height: 33px; align-items: center; gap: 6px; border: 1px solid rgb(167 139 250 / 25%); border-radius: 7px; padding: 0 9px; color: #d7ccff; font-size: 10px; }
+.annotation-ruler-active { border-color: rgb(167 139 250 / 60%); background: rgb(139 92 246 / 15%); color: #e5dcff; }
 .annotation-tool-grid { display: flex; width: 100%; min-width: 0; gap: 7px; overflow-x: auto; overscroll-behavior-inline: contain; padding: 1px 1px 8px; scrollbar-width: thin; scrollbar-color: rgb(167 139 250 / 30%) transparent; scroll-snap-type: x proximity; touch-action: pan-x; }
 .annotation-tool-option { display: grid; min-width: 142px; min-height: 63px; flex: 0 0 142px; grid-template-columns: 20px 1fr; align-content: center; align-items: center; gap: 1px 4px; border: 1px solid rgb(255 255 255 / 6%); border-radius: 8px; padding: 7px; color: #bdbbc9; text-align: left; scroll-snap-align: start; }
 .annotation-tool-option span { font-size: 10px; }
@@ -297,6 +299,11 @@ button { color: inherit; }
   .pdf-stage { max-height: min(65vh,700px); }
 }
 @media (max-width: 600px) {
+  .annotation-tool-tray-heading { align-items: center; flex-wrap: wrap; }
+  .annotation-tool-tray-heading > div:first-child { min-width: 0; flex: 1 1 170px; }
+  .annotation-tray-actions { margin-left: auto; }
+  .annotation-tray-actions { gap: 5px; }
+  .annotation-image-tool { min-height: 31px; padding: 0 7px; font-size: 9px; }
   .viewer-toolbar { gap: 2px; padding: 0 5px; }
   .viewer-toolbar > .flex { gap: 2px; }
   .viewer-toolbar .toolbar-separator { margin-right: 3px; margin-left: 3px; }
@@ -316,7 +323,7 @@ button { color: inherit; }
   .organizer-preview .page-thumb-paper,.organizer-preview .page-thumb-paper .pdf-paper { min-height: 125px; }
   .organizer-card-actions { flex-wrap: wrap; }
   .organizer-card-actions button { width: 26px; }
-  .annotation-tool-tray-heading { align-items: flex-start; }
+  .annotation-tool-tray-heading { align-items: center; }
   .annotation-tool-option { min-width: 132px; flex-basis: 132px; grid-template-columns: 18px 1fr; padding: 6px; }
   .annotation-tool-option small { font-size: 7px; }
   .zoom-readout { min-width: 35px; }
@@ -514,6 +521,7 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
 .app-frame[data-theme="light"] .annotation-tool-scroll-hint { color: #5e6476; }
 .app-frame[data-theme="light"] .annotation-image-tool { border-color: #c5b3f3; background: #f4f0ff; color: #5634a5; }
 .app-frame[data-theme="light"] .annotation-image-tool:hover { border-color: #9b7be0; background: #ece5ff; color: #432286; }
+.app-frame[data-theme="light"] .annotation-image-tool.annotation-ruler-active { border-color: #8663ce; background: #ece5ff; color: #432286; }
 .app-frame[data-theme="light"] .property-label { color: #50566a; }
 .app-frame[data-theme="light"] .property-textarea { border-color: #cbd0dc; background: #fff; color: #252a3b; }
 .app-frame[data-theme="light"] .property-textarea::placeholder { color: #656b7c; }
