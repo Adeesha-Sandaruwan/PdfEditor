@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ArrowUpRight, FileUp, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, FileUp, ShieldCheck } from "lucide-react";
 
 type UploadCardProps = {
   onBrowse: () => void;
@@ -31,7 +31,6 @@ export function UploadCard({ onBrowse, onDrop, isDragging }: UploadCardProps) {
         >
           <span className="upload-icon-orbit" />
           <FileUp size={29} strokeWidth={1.55} className="relative z-[1] text-violet-100" />
-          <Sparkles size={13} className="absolute right-3 top-3 text-fuchsia-200" />
         </motion.div>
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/[.08] bg-white/[.035] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[.14em] text-slate-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_#6ee7b7]" />

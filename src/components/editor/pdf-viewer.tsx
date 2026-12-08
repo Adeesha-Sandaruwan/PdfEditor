@@ -74,7 +74,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} canDelete={pageCount > 1} isProcessing={isPageProcessing} onSelect={onPageChange} onReorder={onReorderPages} onRotate={onRotatePage} onDuplicate={onDuplicatePage} onDelete={onDeletePage} onExtract={onExtractPage} onInsertBlank={onInsertBlankPage} />
         <div className="pdf-stage custom-scrollbar">
           <div className="pdf-stage-note"><span className={`h-1.5 w-1.5 rounded-full ${tool === "replace" ? "bg-violet-300" : "bg-emerald-300"}`} /> {tool === "replace" ? "Click selectable text to replace it" : "Private preview"} <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
-          {tool === "replace" && <p className="replace-mode-note" role="status">Scanned pages, rotated or vertical text, and text converted to shapes cannot be selected yet. OCR is not included.</p>}
+          {tool === "replace" && <p className="replace-mode-note" role="status">Click selectable text to add a visual replacement. Scanned pages need OCR first; rotated or vertical text may not be selectable. Original PDF text remains underneath and this is not secure redaction.</p>}
           {tool === "highlight" && <p className="replace-mode-note" role="status">Tap a detected text run to highlight it precisely, or drag across the page to mark a custom area.</p>}
           <AnimatePresence mode="wait">
             {page ? (

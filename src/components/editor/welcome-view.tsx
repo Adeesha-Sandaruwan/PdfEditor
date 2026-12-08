@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { BookOpenText, FilePlus2, LockKeyhole, ShieldCheck, Sparkles, X } from "lucide-react";
+import { BookOpenText, FilePlus2, Highlighter, LockKeyhole, ShieldCheck, X } from "lucide-react";
 import { UploadCard } from "./upload-card";
 import { useState } from "react";
 import type { BlankPageSize } from "@/lib/pdf/create-blank-pdf";
@@ -37,7 +37,7 @@ export function WelcomeView({ error, isDragging, isLoading, onBrowse, onDrop, on
       <div className="feature-row">
         <div className="feature-card"><span className="feature-icon feature-icon-violet"><BookOpenText size={17} /></span><div><p>Read without friction</p><span>Pages, zoom, and easy navigation</span></div></div>
         <div className="feature-card"><span className="feature-icon feature-icon-blue"><ShieldCheck size={17} /></span><div><p>Stay in control</p><span>Your file stays right here</span></div></div>
-        <div className="feature-card"><span className="feature-icon feature-icon-rose"><Sparkles size={17} /></span><div><p>More tools, soon</p><span>Editing is on its way</span></div></div>
+        <div className="feature-card"><span className="feature-icon feature-icon-rose"><Highlighter size={17} /></span><div><p>Annotate with control</p><span>Text, highlights, shapes, and more</span></div></div>
       </div>
       <footer className="welcome-footer"><span>EGOTECH · PDF STUDIO</span><span><LockKeyhole size={12} /> Files are processed on this device</span><span className="hidden sm:inline">A thoughtful little PDF workspace</span></footer>
     </motion.section>

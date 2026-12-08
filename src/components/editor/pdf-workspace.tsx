@@ -135,6 +135,8 @@ export function PdfWorkspace() {
       setOpenPdf({ file: recoveryCandidate.file, document, pageCount: document.numPages, openedAt: Date.now() });
       loadAnnotations(recoveryCandidate.annotations);
       setActivePage(Math.min(Math.max(1, recoveryCandidate.activePage), document.numPages));
+      setWorkspacePanel("annotate");
+      setTool("replace");
       setRecoveryCandidate(null);
       setRecoveryMessage("Recovered your last local draft.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "The recovered document could not be opened."); }
@@ -177,9 +179,9 @@ export function PdfWorkspace() {
       setSelectedPages([]);
       setZoom(1);
       setSidebarOpen(false);
-      setWorkspacePanel("editor");
+      setWorkspacePanel("annotate");
       setSelectedId(null);
-      setTool("select");
+      setTool("replace");
       setSearchOpen(false);
       setSearchMatches([]);
       setActiveSearchMatchId(null);
