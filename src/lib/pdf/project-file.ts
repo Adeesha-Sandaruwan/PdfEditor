@@ -45,6 +45,7 @@ function validateAnnotations(value: unknown): TextAnnotation[] {
     if (item.sourceFontFamily !== undefined && (typeof item.sourceFontFamily !== "string" || item.sourceFontFamily.length > 255)) throw new Error("This project contains invalid source font metadata.");
     if (item.underline !== undefined && typeof item.underline !== "boolean") throw new Error("This project contains invalid text formatting.");
     if (item.strikethrough !== undefined && typeof item.strikethrough !== "boolean") throw new Error("This project contains invalid text formatting.");
+    if (item.textAlign !== undefined && !["left", "center", "right", "justify"].includes(String(item.textAlign))) throw new Error("This project contains invalid paragraph alignment.");
     if (item.ocrSource !== undefined && typeof item.ocrSource !== "boolean") throw new Error("This project contains invalid OCR metadata.");
     if (item.width !== undefined && !isFiniteBounded(item.width, 0, 100000)) throw new Error("This project contains an invalid object width.");
     if (item.height !== undefined && !isFiniteBounded(item.height, 0, 100000)) throw new Error("This project contains an invalid object height.");

@@ -18,6 +18,25 @@ function availableTextWidth(pageWidth: number, pageHeight: number, x: number, y:
   return Math.max(12, Math.min(distanceX, distanceY) - 12);
 }
 
+type MeasurableFont = { widthOfTextAtSize: (text: string, size: number) => number };
+function wrapParagraphs(text: string, width: number, font: MeasurableFont, size: number) {
+  const wrapped: { text: string; paragraphEnd: boolean }[] = [];
+  for (const paragraph of text.split("\n")) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) { wrapped.push({ text: "", paragraphEnd: true }); continue; }
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && font.widthOfTextAtSize(candidate, size) > width) {
+        wrapped.push({ text: line, paragraphEnd: false });
+        line = word;
+      } else line = candidate;
+    }
+    wrapped.push({ text: line, paragraphEnd: true });
+  }
+  return wrapped;
+}
+
 export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation[]) {
   const { PDFDocument, StandardFonts, rgb, degrees, PDFName, PDFString } = await import("pdf-lib");
   const sourceBytes = new Uint8Array(await file.arrayBuffer());
@@ -128,27 +147,48 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
       font = unicodeFont;
       font.encodeText(annotation.text);
     }
-    const textSize = annotation.sourceText && annotation.width
-      ? Math.max(4, Math.min(annotation.fontSize, annotation.fontSize * (annotation.width / Math.max(1, font.widthOfTextAtSize(annotation.text, annotation.fontSize)))))
-      : annotation.fontSize;
+    const textSize = annotation.fontSize;
     const lineHeight = textSize * 1.2;
-    page.drawText(annotation.text, {
-      x: annotation.x,
-      y: annotation.y,
-      font,
-      size: textSize,
-      color: rgb(...colorFromHex(annotation.color)),
-      maxWidth: annotation.sourceText ? annotation.width ?? maxWidth : maxWidth,
-      lineHeight,
-      rotate: degrees(-angle),
+    const textBoxWidth = Math.max(12, Math.min(annotation.width ?? 240, maxWidth));
+    const lines = wrapParagraphs(annotation.text, textBoxWidth, font, textSize);
+    const radians = -angle * Math.PI / 180;
+    const directionX = Math.cos(radians);
+    const directionY = Math.sin(radians);
+    const lineStepX = Math.sin(radians) * lineHeight;
+    const lineStepY = -Math.cos(radians) * lineHeight;
+    lines.forEach((line, index) => {
+      const words = line.text.split(/\s+/).filter(Boolean);
+      const measuredWidth = font.widthOfTextAtSize(line.text, textSize);
+      const isJustified = annotation.textAlign === "justify" && !line.paragraphEnd && words.length > 1;
+      const naturalSpace = font.widthOfTextAtSize(" ", textSize);
+      const wordsWidth = words.reduce((total, word) => total + font.widthOfTextAtSize(word, textSize), 0);
+      const extraSpace = isJustified ? Math.max(0, (textBoxWidth - wordsWidth - naturalSpace * (words.length - 1)) / (words.length - 1)) : 0;
+      const alignOffset = annotation.textAlign === "center" ? Math.max(0, (textBoxWidth - measuredWidth) / 2) : annotation.textAlign === "right" ? Math.max(0, textBoxWidth - measuredWidth) : 0;
+      const x = annotation.x + directionX * alignOffset + lineStepX * index;
+      const y = annotation.y + directionY * alignOffset + lineStepY * index;
+      if (isJustified) {
+        let cursorX = x;
+        let cursorY = y;
+        for (const word of words) {
+          page.drawText(word, { x: cursorX, y: cursorY, font, size: textSize, color: rgb(...colorFromHex(annotation.color)), rotate: degrees(-angle) });
+          const advance = font.widthOfTextAtSize(word, textSize) + naturalSpace + extraSpace;
+          cursorX += advance * directionX;
+          cursorY += advance * directionY;
+        }
+      } else if (line.text) {
+        page.drawText(line.text, { x, y, font, size: textSize, color: rgb(...colorFromHex(annotation.color)), rotate: degrees(-angle) });
+      }
     });
     if (annotation.underline || annotation.strikethrough) {
       const rotation = -angle * Math.PI / 180;
-      for (const [lineIndex, line] of annotation.text.split("\n").entries()) {
-        const lineWidth = Math.min(font.widthOfTextAtSize(line, textSize), annotation.sourceText ? annotation.width ?? maxWidth : maxWidth);
+      for (const [lineIndex, line] of lines.entries()) {
+        const measuredWidth = font.widthOfTextAtSize(line.text, textSize);
+        const alignOffset = annotation.textAlign === "center" ? Math.max(0, (textBoxWidth - measuredWidth) / 2) : annotation.textAlign === "right" ? Math.max(0, textBoxWidth - measuredWidth) : 0;
+        const justified = annotation.textAlign === "justify" && !line.paragraphEnd && line.text.trim().includes(" ");
+        const lineWidth = justified ? textBoxWidth : measuredWidth;
         const offsets = [annotation.underline ? -Math.max(1, textSize * .08) : null, annotation.strikethrough ? textSize * .32 : null].filter((value): value is number => value !== null);
         for (const offset of offsets) {
-          const start = { x: annotation.x - Math.sin(rotation) * offset, y: annotation.y - lineIndex * lineHeight + Math.cos(rotation) * offset };
+          const start = { x: annotation.x + Math.cos(rotation) * alignOffset + Math.sin(rotation) * lineIndex * lineHeight - Math.sin(rotation) * offset, y: annotation.y + Math.sin(rotation) * alignOffset - Math.cos(rotation) * lineIndex * lineHeight + Math.cos(rotation) * offset };
           page.drawLine({ start, end: { x: start.x + lineWidth * Math.cos(rotation), y: start.y + lineWidth * Math.sin(rotation) }, thickness: Math.max(.5, textSize * .045), color: rgb(...colorFromHex(annotation.color)) });
         }
       }

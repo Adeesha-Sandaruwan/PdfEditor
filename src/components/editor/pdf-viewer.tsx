@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ShieldCheck } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
@@ -14,6 +15,7 @@ import type { PdfShapeTool } from "@/lib/pdf/types";
 import type { PdfTextBlock } from "@/lib/pdf/text-blocks";
 import { PdfSearchPanel } from "./pdf-search-panel";
 import { AnnotationToolTray } from "./annotation-tool-tray";
+import { RulerCanvas } from "./ruler-canvas";
 
 type PdfViewerProps = {
   document: PDFDocumentProxy;
@@ -36,7 +38,7 @@ type PdfViewerProps = {
   onCreateShape: (kind: PdfShapeTool, bounds: { x: number; y: number; width: number; height: number }) => void;
   onSelectAnnotation: (id: string) => void;
   onMoveAnnotation: (id: string, x: number, y: number) => void;
-  onAnnotationChange: (id: string, changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "underline" | "strikethrough" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
+  onAnnotationChange: (id: string, changes: Partial<Pick<TextAnnotation, "text" | "fontFamily" | "fontSize" | "color" | "bold" | "italic" | "underline" | "strikethrough" | "textAlign" | "coverBoxes" | "fillColor" | "opacity" | "width" | "height" | "linkUrl">>) => void;
   onAnnotationDelete: () => void;
   onEditStart: () => void;
   onEditEnd: () => void;
@@ -65,9 +67,10 @@ type PdfViewerProps = {
 };
 
 export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onCreateInk, onCreateShape, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode }: PdfViewerProps) {
+  const [rulersEnabled, setRulersEnabled] = useState(false);
   return (
     <div className="viewer-shell glass-panel">
-      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} />
+      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} />
       {searchOpen && <PdfSearchPanel matches={searchMatches} activeMatchId={activeSearchMatchId} progress={searchProgress} isIndexing={isSearchIndexing} isIndexed={isSearchIndexed} error={searchError} onSearch={onSearch} onIndex={onSearchIndex} onNavigate={onSearchNavigate} onClose={onToggleSearch} />}
       {annotationMode && <AnnotationToolTray activeTool={tool} onSelectTool={onToolChange} onChooseImage={onChooseImage} />}
       <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
@@ -78,7 +81,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
           {tool === "highlight" && <p className="replace-mode-note" role="status">Tap a detected text run to highlight it precisely, or drag across the page to mark a custom area.</p>}
           <AnimatePresence mode="wait">
             {page ? (
-              <motion.div key={activePage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .16 }}>
+                <RulerCanvas key={activePage} page={page} scale={zoom} enabled={rulersEnabled}><motion.div key={activePage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .16 }}>
                 <PdfCanvas
                   page={page}
                   scale={zoom}
@@ -99,7 +102,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
                   selectedSourceBlockId={selectedAnnotation?.sourceBlockId ?? null}
                   onSelectExistingText={onSelectExistingText}
                 />
-              </motion.div>
+                </motion.div></RulerCanvas>
             ) : <div className="pdf-loading"><span className="loading-ring" /><span>Preparing page…</span></div>}
           </AnimatePresence>
         </div>

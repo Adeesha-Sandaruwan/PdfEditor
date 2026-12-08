@@ -13,6 +13,7 @@ export type TextAnnotation = {
   italic: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  textAlign?: "left" | "center" | "right" | "justify";
   /** Source PDF area that this text visually covers during export. */
   coverBoxes?: PdfCoverBox[];
   sourceText?: string;
