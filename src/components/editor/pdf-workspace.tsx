@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { FilePlus2, FileText, ShieldCheck, X } from "lucide-react";
+import { FilePlus2, FileText, ShieldCheck, X, ScanText } from "lucide-react";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PdfViewer } from "./pdf-viewer";
 import { PageOrganizer } from "./page-organizer";
@@ -26,6 +26,8 @@ import { deletePdfPage, deletePdfPages, duplicatePdfPage, duplicatePdfPages, ext
 import { createPdfProjectFile, isPdfProjectFile, openPdfProjectFile } from "@/lib/pdf/project-file";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 import { createBlankPdfFile } from "@/lib/pdf/create-blank-pdf";
+import { PageOcrDialog } from "@/components/ocr/page-ocr-dialog";
+import type { OcrWord } from "@/lib/ocr/types";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -51,14 +53,28 @@ export function PdfWorkspace() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMatches, setSearchMatches] = useState<PdfSearchMatch[]>([]);
   const [activeSearchMatchId, setActiveSearchMatchId] = useState<string | null>(null);
-  const { progress: searchProgress, isIndexing: isSearchIndexing, error: searchError, indexDocument, search, isIndexed: isSearchIndexed } = usePdfSearch(openPdf?.document ?? null);
   const { annotations, canUndo: canUndoText, canRedo: canRedoText, add, update, remove, begin, end, undo, redo, reset, load: loadAnnotations } = useTextAnnotations();
+  const { progress: searchProgress, isIndexing: isSearchIndexing, error: searchError, indexDocument, search, isIndexed: isSearchIndexed } = usePdfSearch(openPdf?.document ?? null, annotations);
   const { canUndo: canUndoPage, canRedo: canRedoPage, record: recordPageHistory, undo: undoPageHistory, redo: redoPageHistory, clear: clearPageHistory } = usePageHistory();
   const [isPageProcessing, setIsPageProcessing] = useState(false);
   const [isSavingProject, setIsSavingProject] = useState(false);
+  const [ocrOpen, setOcrOpen] = useState(false);
   const canUndo = canUndoText || canUndoPage;
   const canRedo = canRedoText || canRedoPage;
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
+
+  const acceptOcrWords = useCallback((words: OcrWord[]) => {
+    if (!page || !openPdf) return;
+    const viewport = page.getViewport({ scale: 1 });
+    const created = words.slice(0, Math.max(0, MAX_ANNOTATIONS - annotations.length)).map((word) => {
+      const [left, bottom] = viewport.convertToPdfPoint(word.bbox.x * viewport.width, (word.bbox.y + word.bbox.height) * viewport.height);
+      const [right, top] = viewport.convertToPdfPoint((word.bbox.x + word.bbox.width) * viewport.width, word.bbox.y * viewport.height);
+      return { id: crypto.randomUUID(), pageIndex: activePage - 1, x: left, y: bottom, width: Math.max(2, right - left), height: Math.max(4, top - bottom), text: word.text, fontFamily: "Helvetica" as const, fontSize: Math.max(5, top - bottom), color: "#191724", bold: false, italic: false, ocrSource: true };
+    });
+    for (const annotation of created) add(annotation);
+    setOcrOpen(false);
+    setExportMessage(`${created.length} reviewed OCR word${created.length === 1 ? "" : "s"} added as searchable text. Review visual alignment before exporting.`);
+  }, [activePage, add, annotations.length, openPdf, page]);
 
   const openFile = useCallback(async (file: File) => {
     if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
@@ -516,7 +532,8 @@ export function PdfWorkspace() {
         </AnimatePresence>
         <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} /></aside>
         <main className="app-main min-w-0 flex-1">
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onDownload={downloadOriginal} onExport={exportPdf} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} />
+          {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
           <div className="workspace-content">
             <AnimatePresence mode="wait" initial={false}>
               {openPdf ? (

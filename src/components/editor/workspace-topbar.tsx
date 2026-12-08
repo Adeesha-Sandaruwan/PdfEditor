@@ -1,4 +1,4 @@
-import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, Settings2 } from "lucide-react";
+import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2 } from "lucide-react";
 import { Brand } from "./brand";
 
 type WorkspaceTopbarProps = {
@@ -11,9 +11,10 @@ type WorkspaceTopbarProps = {
   isExporting: boolean;
   isSavingProject: boolean;
   onToggleSidebar: () => void;
+  onOcr: () => void;
 };
 
-export function WorkspaceTopbar({ fileName, onOpen, onDownload, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar }: WorkspaceTopbarProps) {
+export function WorkspaceTopbar({ fileName, onOpen, onDownload, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, onOcr }: WorkspaceTopbarProps) {
   return (
     <header className="app-topbar glass-panel">
       <div className="flex min-w-0 items-center gap-3">
@@ -32,6 +33,7 @@ export function WorkspaceTopbar({ fileName, onOpen, onDownload, onExport, onSave
         <div className="connection-pill hidden sm:inline-flex"><span /> On device</div>
         {fileName ? (
           <>
+            <button onClick={onOcr} title="Recognize text on this page" aria-label="Recognize text on this page" className="focus-ring topbar-project-button"><ScanText size={14}/><span className="hidden lg:inline">OCR page</span></button>
             <button onClick={onSaveProject} disabled={isSavingProject} aria-label="Save editable project" title="Save editable project" className="focus-ring topbar-project-button">
               {isSavingProject ? <LoaderCircle size={14} className="animate-spin" /> : <FolderDown size={14} />}
               <span className="hidden md:inline">Save project</span>
