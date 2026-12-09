@@ -1,9 +1,10 @@
 "use client";
 
 import { motion } from "motion/react";
-import { BookOpenText, Cloud, FilePlus2, HardDrive, Highlighter, LockKeyhole, ShieldCheck, X } from "lucide-react";
+import { BookOpenText, FilePlus2, Highlighter, LockKeyhole, ShieldCheck, X } from "lucide-react";
 import { UploadCard } from "./upload-card";
 import { useState } from "react";
+import { RecentDocumentCard } from "./recent-document-card";
 import type { BlankPageSize } from "@/lib/pdf/create-blank-pdf";
 import type { RecentRecoveryDraft } from "@/lib/pdf/local-recovery";
 import type { SharedDocument } from "@/lib/collaboration/types";
@@ -39,12 +40,8 @@ export function WelcomeView({ error, isDragging, isLoading, onBrowse, onDrop, on
       {(localRecent.length > 0 || cloudRecent.length > 0) && <section className="recent-documents" aria-labelledby="recent-documents-title">
         <div className="recent-documents-heading"><div><span>Pick up where you left off</span><h3 id="recent-documents-title">Recent documents</h3></div><span className="recent-documents-count">{localRecent.length + cloudRecent.length} saved</span></div>
         <div className="recent-documents-grid">
-          {cloudRecent.slice(0, 6).map((document) => <button key={`cloud:${document.id}`} className="recent-document-tile recent-cloud-tile" onClick={() => onOpenCloudRecent(document.id)} disabled={isLoading}>
-            <span className="recent-document-icon"><Cloud size={17}/></span><span className="recent-document-copy"><strong>{document.title}</strong><small>{document.annotations.length} edits · {new Date(document.updated_at).toLocaleDateString()}</small></span><span className="recent-document-tag">Cloud</span>
-          </button>)}
-          {localRecent.filter((draft) => !cloudRecent.some((document) => document.title === draft.file.name)).slice(0, 6).map((draft) => <button key={`local:${draft.id}`} className="recent-document-tile" onClick={() => onOpenLocalRecent(draft)} disabled={isLoading}>
-            <span className="recent-document-icon local"><HardDrive size={17}/></span><span className="recent-document-copy"><strong>{draft.file.name}</strong><small>{draft.annotations.length} edits · {new Date(draft.savedAt).toLocaleDateString()}</small></span><span className="recent-document-tag local">On this device</span>
-          </button>)}
+          {cloudRecent.slice(0, 6).map((document) => <RecentDocumentCard key={`cloud:${document.id}`} cloudDocument={document} onClick={() => onOpenCloudRecent(document.id)} disabled={isLoading}/>)}
+          {localRecent.slice(0, 6).map((draft) => <RecentDocumentCard key={`local:${draft.id}`} draft={draft} onClick={() => onOpenLocalRecent(draft)} disabled={isLoading}/>)}
         </div>
       </section>}
       <UploadCard onBrowse={onBrowse} onDrop={onDrop} isDragging={isDragging} />

@@ -583,6 +583,17 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
 .app-frame[data-theme="light"] .recent-document-tile { border-color: rgb(31 41 55 / 12%); background: white; }
 .app-frame[data-theme="light"] .recent-document-copy small,.app-frame[data-theme="light"] .recent-documents-count { color: #686d7d; }
 @media (max-width: 600px) { .recent-documents { margin-bottom: 20px; } .recent-documents-grid { grid-template-columns: 1fr; } .recent-document-tag { display: none; } }
+.recent-documents-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.recent-document-card { display: flex; overflow: hidden; flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+.recent-document-preview { position: relative; display: grid; width: 100%; height: 190px; flex: 0 0 auto; place-items: center; overflow: hidden; border-bottom: 1px solid rgb(255 255 255 / 8%); background: radial-gradient(ellipse at 50% 10%,rgb(139 92 246 / 12%),transparent 70%),rgb(9 10 16 / 32%); }
+.recent-document-preview img { width: 100%; height: 100%; object-fit: contain; object-position: center; padding: 9px; }
+.recent-preview-paper { display: grid; width: 90px; height: 126px; place-items: center; border: 1px solid rgb(255 255 255 / 12%); border-radius: 4px; background: linear-gradient(145deg,#fff,#e9e8ef); box-shadow: 0 10px 32px rgb(0 0 0 / 28%); color: #8271ab; }
+.recent-preview-loading { position: absolute; right: 11px; bottom: 11px; color: #c5a9ff; }
+.recent-document-card .recent-document-copy { padding: 12px 12px 8px; }
+.recent-document-card .recent-document-tag { align-self: flex-start; margin: 0 12px 12px; }
+.app-frame[data-theme="light"] .recent-document-preview { border-bottom-color: rgb(31 41 55 / 9%); background: linear-gradient(145deg,#eeeefa,#e6e8f0); }
+@media (max-width: 800px) { .recent-documents-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .recent-documents-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; } .recent-document-preview { height: 155px; } .recent-document-tag { display: none; } }
 .app-frame[data-theme="light"] :is(.viewer-body,.pdf-stage,.organizer-page-window,.page-strip-list) { background: #e5e8f0; }
 .app-frame[data-theme="light"] :is(.viewer-footer,.page-strip-header,.page-organizer-item,.organizer-footer,.page-actions,.annotation-tool-tray-heading) { border-color: rgb(31 41 55 / 11%); }
 .app-frame[data-theme="light"] :is(.organizer-heading,.page-count,.page-thumb-number,.organizer-selection-count,.page-window-controls,.toolbar-separator) { color: #505567; }

@@ -15,8 +15,9 @@ type Props = {
   pageNumber: number;
   onOpenDocument: (file: File, annotations: TextAnnotation[]) => Promise<void> | void;
   onRemoteAnnotations: (annotations: TextAnnotation[]) => void;
-  onPermissionChange: (canEdit: boolean) => void;
+  onReadOnlyChange: (readOnly: boolean) => void;
   onDocumentsChange: (documents: SharedDocument[]) => void;
+  onSignedInChange: (signedIn: boolean) => void;
 };
 
 function mergeRemoteAnnotations(base: TextAnnotation[], local: TextAnnotation[], remote: TextAnnotation[]) {
@@ -49,7 +50,7 @@ function readPendingInvite() {
   return token;
 }
 
-export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onPermissionChange, onDocumentsChange }: Props) {
+export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onReadOnlyChange, onDocumentsChange, onSignedInChange }: Props) {
   const client = useMemo(() => getSupabaseBrowserClient(), []);
   const [isOpen, setIsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
@@ -97,8 +98,8 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
 
   useEffect(() => {
     const canEdit = !sharedDocument || sharedDocument.owner_id === user?.id || collaborators.some((member) => member.user_id === user?.id && member.role === "editor");
-    onPermissionChange(canEdit);
-  }, [collaborators, onPermissionChange, sharedDocument, user?.id]);
+    onReadOnlyChange(!canEdit);
+  }, [collaborators, onReadOnlyChange, sharedDocument, user?.id]);
 
   useEffect(() => {
     if (activeFile.current && file && activeFile.current !== file) {
@@ -111,13 +112,14 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   useEffect(() => {
     if (!client) { setSessionReady(true); return; }
     let mounted = true;
-    void client.auth.getSession().then(({ data }) => { if (mounted) { setUser(data.session?.user ?? null); setSessionReady(true); } });
+    void client.auth.getSession().then(({ data }) => { if (mounted) { const signedIn = Boolean(data.session?.user); setUser(data.session?.user ?? null); onSignedInChange(signedIn); setSessionReady(true); } });
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      onSignedInChange(Boolean(session?.user));
       if (!session) { setSharedDocument(null); setDocuments([]); onDocumentsChange([]); setCollaborators([]); setComments([]); setPresence([]); }
     });
     return () => { mounted = false; listener.subscription.unsubscribe(); };
-  }, [client, onDocumentsChange]);
+  }, [client, onDocumentsChange, onSignedInChange]);
 
   const refreshDocuments = useCallback(async () => {
     if (!client || !user) return;
