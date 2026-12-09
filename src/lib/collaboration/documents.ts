@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
-import type { Collaborator, SharedComment, SharedDocument } from "./types";
+import type { Collaborator, InviteRole, SharedComment, SharedDocument } from "./types";
 
 function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
@@ -58,12 +58,12 @@ export async function deleteSyncedAnnotation(client: SupabaseClient, documentId:
 }
 
 export async function getCollaborators(client: SupabaseClient, documentId: string) {
-  const { data, error } = await client.from("document_collaborators").select("user_id,role,added_at").eq("document_id", documentId).order("added_at");
+  const { data, error } = await client.rpc("list_document_members", { target_id: documentId });
   throwIfError(error);
   return (data ?? []) as Collaborator[];
 }
 
-export async function createInvite(client: SupabaseClient, documentId: string, email: string, role: Collaborator["role"]) {
+export async function createInvite(client: SupabaseClient, documentId: string, email: string, role: InviteRole) {
   const { data, error } = await client.rpc("create_document_invite", { target_id: documentId, target_email: email, target_role: role }).single();
   throwIfError(error);
   return data as { invite_token: string; invite_expires_at: string };

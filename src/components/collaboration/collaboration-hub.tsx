@@ -6,7 +6,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import { isSupabaseConfigured, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { acceptInvite, addComment, createInvite, createSharedDocument, deleteSyncedAnnotation, getCollaborators, listComments, listSharedDocuments, loadSharedDocument, syncAnnotation } from "@/lib/collaboration/documents";
-import type { Collaborator, SharedComment, SharedDocument } from "@/lib/collaboration/types";
+import type { Collaborator, InviteRole, SharedComment, SharedDocument } from "@/lib/collaboration/types";
 import { AuthDialog } from "./auth-dialog";
 
 type Props = {
@@ -15,6 +15,7 @@ type Props = {
   pageNumber: number;
   onOpenDocument: (file: File, annotations: TextAnnotation[]) => Promise<void> | void;
   onRemoteAnnotations: (annotations: TextAnnotation[]) => void;
+  onPermissionChange: (canEdit: boolean) => void;
 };
 
 function mergeRemoteAnnotations(base: TextAnnotation[], local: TextAnnotation[], remote: TextAnnotation[]) {
@@ -47,7 +48,7 @@ function readPendingInvite() {
   return token;
 }
 
-export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations }: Props) {
+export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onPermissionChange }: Props) {
   const client = useMemo(() => getSupabaseBrowserClient(), []);
   const [isOpen, setIsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
@@ -60,7 +61,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   const [presence, setPresence] = useState<string[]>([]);
   const [commentText, setCommentText] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<Collaborator["role"]>("editor");
+  const [inviteRole, setInviteRole] = useState<InviteRole>("editor");
   const [inviteLink, setInviteLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -72,10 +73,16 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   const syncQueue = useRef<Promise<void>>(Promise.resolve());
   const suppressedSync = useRef(false);
   const activeFile = useRef<File | null>(null);
+  const processingInvite = useRef<string | null>(null);
 
   useEffect(() => { annotationsRef.current = annotations; }, [annotations]);
 
   useEffect(() => { setPendingInviteToken(readPendingInvite()); }, []);
+
+  useEffect(() => {
+    const canEdit = !sharedDocument || sharedDocument.owner_id === user?.id || collaborators.some((member) => member.user_id === user?.id && member.role === "editor");
+    onPermissionChange(canEdit);
+  }, [collaborators, onPermissionChange, sharedDocument, user?.id]);
 
   useEffect(() => {
     if (activeFile.current && file && activeFile.current !== file) {
@@ -191,7 +198,8 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     if (!user) { setNotice("Sign in with the invited email account to accept this document invitation."); setAuthOpen(true); return; }
     let active = true;
     const token = pendingInviteToken;
-    setPendingInviteToken(null);
+    if (processingInvite.current === token) return;
+    processingInvite.current = token;
     void (async () => {
       try {
         const documentId = await acceptInvite(client, token);
@@ -201,9 +209,10 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
         setDocuments(docs);
         const doc = docs.find((entry) => entry.id === documentId);
         if (doc) await loadCloudDocument(doc);
+        setPendingInviteToken(null);
         setNotice("Invitation accepted. You now have access to the shared document.");
       } catch (reason) {
-        if (active) setProblem(reason instanceof Error ? reason.message : "This invitation could not be accepted.");
+        if (active) { window.sessionStorage.removeItem("egotech-pdf-pending-invite"); setPendingInviteToken(null); setProblem(reason instanceof Error ? reason.message : "This invitation could not be accepted."); }
       }
     })();
     return () => { active = false; };
@@ -263,12 +272,12 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
           {sharedDocument && <>
             <div className="collab-section-title"><h3>People with access</h3><span className="collab-muted">{presence.length} here now</span></div>
             <div className="collab-presence">{presence.length ? presence.map((name) => <span key={name} title={name}>{name === user.email ? "You" : name}</span>) : <span>Only you are here right now</span>}</div>
-            {sharedDocument.owner_id === user.id && <form className="collab-invite-form" onSubmit={(event) => void invite(event)}><label>Invite by email<input required type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="teammate@gmail.com" /></label><div className="collab-invite-controls"><select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Collaborator["role"])} aria-label="Collaborator access"><option value="editor">Can edit</option><option value="commenter">Can comment</option><option value="viewer">Can view</option></select><button disabled={busy || !inviteEmail.trim()} className="collab-secondary"><Share2 size={14}/> Create invite link</button></div></form>}
+            {sharedDocument.owner_id === user.id && <form className="collab-invite-form" onSubmit={(event) => void invite(event)}><label>Invite by email<input required type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="teammate@gmail.com" /></label><div className="collab-invite-controls"><select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InviteRole)} aria-label="Collaborator access"><option value="editor">Can edit</option><option value="commenter">Can comment</option><option value="viewer">Can view</option></select><button disabled={busy || !inviteEmail.trim()} className="collab-secondary"><Share2 size={14}/> Create invite link</button></div></form>}
             {inviteLink && <div className="collab-invite-result"><p>Share this one-time invitation link with {inviteRole === "editor" ? "the editor" : inviteRole}:</p><div><input readOnly value={inviteLink}/><button onClick={() => void navigator.clipboard.writeText(inviteLink).then(() => setNotice("Invite link copied."))} aria-label="Copy invite link"><Copy size={15}/></button></div></div>}
             <div className="collab-section-title"><h3>Comments</h3><span className="collab-muted">Page {pageNumber}</span></div>
-            <div className="collab-comments">{comments.length ? comments.map((comment) => <article key={comment.id}><div><MessageCircle size={14}/><span>{comment.author_id === user.id ? "You" : "Collaborator"}{comment.page_number ? ` · Page ${comment.page_number}` : ""}</span><time>{new Date(comment.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></div><p>{comment.body}</p></article>) : <p className="collab-muted">Comments from your team will appear here.</p>}</div>
+            <div className="collab-comments">{comments.length ? comments.map((comment) => <article key={comment.id}><div><MessageCircle size={14}/><span>{comment.author_id === user.id ? "You" : collaborators.find((member) => member.user_id === comment.author_id)?.email ?? "Collaborator"}{comment.page_number ? ` · Page ${comment.page_number}` : ""}</span><time>{new Date(comment.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></div><p>{comment.body}</p></article>) : <p className="collab-muted">Comments from your team will appear here.</p>}</div>
             <form className="collab-comment-form" onSubmit={(event) => void sendComment(event)}><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} placeholder={`Comment on page ${pageNumber}…`} maxLength={5000} rows={2}/><button className="collab-primary" disabled={busy || !commentText.trim()}>{busy ? <LoaderCircle className="animate-spin" size={15}/> : <Check size={15}/>} Post comment</button></form>
-            <details className="collab-members"><summary>Access roles · {collaborators.length + 1}</summary><p>Owner: {user.email}</p>{collaborators.map((member) => <p key={member.user_id}>{member.user_id.slice(0, 8)}… · {member.role}</p>)}</details>
+            <details className="collab-members"><summary>Access roles · {collaborators.length}</summary>{collaborators.map((member) => <p key={member.user_id}>{member.email} · {member.role}</p>)}</details>
           </>}
         </>}
         {notice && <p className="collab-success" role="status">{notice}</p>}{problem && <p className="collab-error" role="alert">{problem}</p>}

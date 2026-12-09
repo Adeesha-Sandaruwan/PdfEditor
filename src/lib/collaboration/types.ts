@@ -19,4 +19,5 @@ export type SharedComment = {
   created_at: string;
 };
 
-export type Collaborator = { user_id: string; role: "editor" | "commenter" | "viewer"; added_at: string };
+export type Collaborator = { user_id: string; email: string; role: "editor" | "commenter" | "viewer" | "owner"; added_at?: string };
+export type InviteRole = Exclude<Collaborator["role"], "owner">;

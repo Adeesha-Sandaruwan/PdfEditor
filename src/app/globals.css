@@ -544,6 +544,7 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
 .collab-members { color: #a5a6b7; font-size: 11px; }
 .collab-members summary { cursor: pointer; }
 .collab-loading { display: flex; align-items: center; gap: 10px; color: #aaaabd; font-size: 13px; }
+.collab-readonly-banner { border: 1px solid rgb(167 139 250 / 22%); border-radius: 10px; background: rgb(139 92 246 / 7%); padding: 9px 12px; color: #c7b5ef; font-size: 11px; }
 .app-frame[data-theme="light"] .collab-drawer,.app-frame[data-theme="light"] .collab-dialog { color: #282a38; border-color: rgb(31 41 55 / 12%); background: linear-gradient(160deg, #fff, #f7f7fc 85%); }
 .app-frame[data-theme="light"] .collab-dialog-head p:not(.collab-eyebrow),.app-frame[data-theme="light"] .collab-muted,.app-frame[data-theme="light"] .collab-small-print { color: #666c7d; }
 .app-frame[data-theme="light"] :is(.collab-form input,.collab-invite-form input,.collab-invite-controls select,.collab-invite-result input,.collab-comment-form textarea) { border-color: rgb(31 41 55 / 15%); background: white; color: #282a38; }

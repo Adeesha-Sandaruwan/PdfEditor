@@ -72,6 +72,7 @@ export function PdfWorkspace() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [exportOpen, setExportOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [collaborationReadOnly, setCollaborationReadOnly] = useState(false);
   const [flattenProgress, setFlattenProgress] = useState<{ current: number; total: number } | null>(null);
   const flattenController = useRef<AbortController | null>(null);
   const canUndo = canUndoText || canUndoPage;
@@ -641,7 +642,7 @@ export function PdfWorkspace() {
         <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} /></aside>
         <main className="app-main min-w-0 flex-1">
           {helpOpen && <HelpFeedbackDialog onClose={() => setHelpOpen(false)} />}
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} />} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} onPermissionChange={setCollaborationReadOnly} />} />
           {exportOpen && <ExportDialog busy={isExporting || isSavingProject} progress={flattenProgress} onClose={() => setExportOpen(false)} onCancel={() => flattenController.current?.abort()} onPreserve={() => void exportPdf()} onFlatten={() => void exportFlattened()} onProject={() => { setExportOpen(false); void saveProject(); }} />}
           {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
           {recoveryCandidate && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="glass-panel w-full max-w-md rounded-2xl border border-white/10 bg-[#14151f] p-5 shadow-2xl"><h2 id="recovery-title" className="text-base font-semibold text-white">Recover your last document?</h2><p className="mt-2 text-sm leading-6 text-slate-400"><strong className="text-slate-200">{recoveryCandidate.file.name}</strong> · {recoveryCandidate.annotations.length} edits · saved {new Date(recoveryCandidate.savedAt).toLocaleString()}</p><p className="mt-2 text-xs leading-5 text-slate-500">This recovery copy is stored in this browser on this device.</p><div className="mt-5 flex justify-end gap-2"><button disabled={recoveryBusy} onClick={() => void discardRecovery()} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Discard</button><button disabled={recoveryBusy} onClick={() => void restoreRecovery()} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white">{recoveryBusy ? "Working…" : "Restore document"}</button></div></section></div>}
@@ -655,6 +656,7 @@ export function PdfWorkspace() {
                   </div>
                   {error && <div role="alert" className="error-banner"><span className="error-dot">!</span><p>{error}</p><button onClick={() => setError("")} aria-label="Dismiss error"><X size={14} /></button></div>}
                   {exportMessage && <div role="status" className="export-success"><span><ShieldCheck size={14} /></span>{exportMessage}</div>}
+                  {collaborationReadOnly && <div role="status" className="collab-readonly-banner">You have view or comment access. PDF edits are disabled; you can still leave comments in Share.</div>}
                   {recoveryMessage && <p role="status" className="px-1 text-[10px] text-slate-500">{recoveryMessage}</p>}
                   {isLoading && <div className="loading-toast" role="status"><span className="loading-ring" />Opening another PDF locally…</div>}
                   {isPageProcessing && <div className="loading-toast" role="status"><span className="loading-ring" />Updating pages locally…</div>}
@@ -663,19 +665,19 @@ export function PdfWorkspace() {
                     pageCount={openPdf.pageCount}
                     activePage={activePage}
                     selectedPages={selectedPages}
-                    isProcessing={isPageProcessing}
-                    canUndo={canUndo}
-                    canRedo={canRedo}
-                    onUndo={handleUndo}
-                    onRedo={handleRedo}
+                    isProcessing={isPageProcessing || collaborationReadOnly}
+                    canUndo={canUndo && !collaborationReadOnly}
+                    canRedo={canRedo && !collaborationReadOnly}
+                    onUndo={collaborationReadOnly ? () => undefined : handleUndo}
+                    onRedo={collaborationReadOnly ? () => undefined : handleRedo}
                     onSelectPage={changePage}
                     onSelectionChange={setSelectedPages}
-                    onReorder={reorderPages}
-                    onRotate={rotatePages}
-                    onDuplicate={duplicatePages}
-                    onDelete={deletePages}
-                    onExtract={extractPages}
-                    onInsertBlank={insertBlankPage}
+                    onReorder={collaborationReadOnly ? () => undefined : reorderPages}
+                    onRotate={collaborationReadOnly ? () => undefined : rotatePages}
+                    onDuplicate={collaborationReadOnly ? () => undefined : duplicatePages}
+                    onDelete={collaborationReadOnly ? () => undefined : deletePages}
+                    onExtract={collaborationReadOnly ? () => undefined : extractPages}
+                    onInsertBlank={collaborationReadOnly ? () => undefined : insertBlankPage}
                   /> : <PdfViewer
                     document={openPdf.document}
                     page={page}
@@ -685,22 +687,22 @@ export function PdfWorkspace() {
                     tool={tool}
                     annotations={annotations}
                     selectedAnnotation={selectedAnnotation}
-                    canUndo={canUndo}
-                    canRedo={canRedo}
+                    canUndo={canUndo && !collaborationReadOnly}
+                    canRedo={canRedo && !collaborationReadOnly}
                     onPageChange={changePage}
                     onZoomChange={setZoom}
                     onToolChange={setTool}
-                    onUndo={handleUndo}
-                    onRedo={handleRedo}
-                    onCreateText={createText}
-                    onCreateInk={createInk}
-                    onCreateShape={createShape}
+                    onUndo={collaborationReadOnly ? () => undefined : handleUndo}
+                    onRedo={collaborationReadOnly ? () => undefined : handleRedo}
+                    onCreateText={collaborationReadOnly ? () => undefined : createText}
+                    onCreateInk={collaborationReadOnly ? () => undefined : createInk}
+                    onCreateShape={collaborationReadOnly ? () => undefined : createShape}
                     onSelectAnnotation={setSelectedId}
-                    onMoveAnnotation={moveAnnotation}
-                    onAnnotationChange={update}
-                    onAnnotationDelete={deleteSelected}
-                    onEditStart={begin}
-                    onEditEnd={end}
+                    onMoveAnnotation={collaborationReadOnly ? () => undefined : moveAnnotation}
+                    onAnnotationChange={collaborationReadOnly ? () => undefined : update}
+                    onAnnotationDelete={collaborationReadOnly ? () => undefined : deleteSelected}
+                    onEditStart={collaborationReadOnly ? () => undefined : begin}
+                    onEditEnd={collaborationReadOnly ? () => undefined : end}
                     onCloseProperties={() => setSelectedId(null)}
                     searchOpen={searchOpen}
                     searchMatches={searchOpen ? searchMatches : []}
@@ -713,16 +715,16 @@ export function PdfWorkspace() {
                     onSearchIndex={indexDocument}
                     onSearchNavigate={navigateToSearchMatch}
                     onToggleSearch={toggleSearch}
-                    onSelectExistingText={selectExistingText}
-                    onReorderPages={reorderPages}
-                    onRotatePage={rotatePage}
-                    onDuplicatePage={duplicatePage}
-                    onDeletePage={deletePage}
-                    onExtractPage={extractPage}
-                    onInsertBlankPage={insertBlankPage}
+                    onSelectExistingText={collaborationReadOnly ? () => undefined : selectExistingText}
+                    onReorderPages={collaborationReadOnly ? () => undefined : reorderPages}
+                    onRotatePage={collaborationReadOnly ? () => undefined : rotatePage}
+                    onDuplicatePage={collaborationReadOnly ? () => undefined : duplicatePage}
+                    onDeletePage={collaborationReadOnly ? () => undefined : deletePage}
+                    onExtractPage={collaborationReadOnly ? () => undefined : extractPage}
+                    onInsertBlankPage={collaborationReadOnly ? () => undefined : insertBlankPage}
                     isPageProcessing={isPageProcessing}
-                    onChooseImage={() => imageInputRef.current?.click()}
-                    annotationMode={workspacePanel === "annotate"}
+                    onChooseImage={() => { if (!collaborationReadOnly) imageInputRef.current?.click(); }}
+                    annotationMode={workspacePanel === "annotate" && !collaborationReadOnly}
                   />}
                 </motion.section>
               ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} />}

@@ -152,6 +152,22 @@ grant execute on function public.upsert_shared_annotation(uuid, text, jsonb) to 
 revoke all on function public.delete_shared_annotation(uuid, text) from public, anon;
 grant execute on function public.delete_shared_annotation(uuid, text) to authenticated;
 
+create or replace function public.list_document_members(target_id uuid)
+returns table (user_id uuid, email text, role text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.can_access_document(target_id) then raise exception 'You do not have access to this document'; end if;
+  return query
+    select d.owner_id, u.email::text, 'owner'::text
+      from public.shared_documents d join auth.users u on u.id = d.owner_id where d.id = target_id
+    union all
+    select c.user_id, u.email::text, c.role
+      from public.document_collaborators c join auth.users u on u.id = c.user_id where c.document_id = target_id;
+end;
+$$;
+revoke all on function public.list_document_members(uuid) from public, anon;
+grant execute on function public.list_document_members(uuid) to authenticated;
+
 create policy "document members can broadcast presence and changes" on realtime.messages
   for all to authenticated
   using (realtime.topic() like 'document:%' and public.can_access_document(split_part(realtime.topic(), ':', 2)::uuid))
