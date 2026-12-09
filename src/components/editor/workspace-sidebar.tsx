@@ -12,6 +12,7 @@ import {
   Plus,
   ScanText,
   PenLine,
+  Trash2,
   TextCursorInput,
   LayoutTemplate,
 } from "lucide-react";
@@ -29,6 +30,8 @@ type WorkspaceSidebarProps = {
   activePanel: WorkspacePanel;
   hasDocument: boolean;
   onHelp: () => void;
+  onClearLocalData: () => void;
+  isSignedIn: boolean;
 };
 
 export function WorkspaceSidebar({
@@ -40,6 +43,8 @@ export function WorkspaceSidebar({
   activePanel,
   hasDocument,
   onHelp,
+  onClearLocalData,
+  isSignedIn,
 }: WorkspaceSidebarProps) {
   return (
     <>
@@ -205,20 +210,25 @@ export function WorkspaceSidebar({
               <LockKeyhole size={13} />
             </span>
 
-            Private by design
+            {isSignedIn ? "Private cloud workspace" : "Private by design"}
           </div>
 
           <p className="mt-2 text-[10px] leading-[1.55] text-slate-500">
-            Your PDF stays in this browser session.
-            It isn’t uploaded.
+            {isSignedIn
+              ? "Cloud PDFs are private to you and the people you invite. Files from your computer upload only when you choose Save to cloud."
+              : "Your PDF stays in this browser session. It isn’t uploaded."}
           </p>
 
           <div className="mt-3 flex items-center gap-1.5 text-[9px] text-emerald-200/70">
 
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
 
-            Local processing
+            {isSignedIn ? "Account sync available" : "Local processing"}
           </div>
+
+          <button onClick={onClearLocalData} className="mt-3 inline-flex items-center gap-1.5 text-[9px] text-slate-500 hover:text-slate-300">
+            <Trash2 size={11}/> Clear saved copies on this device
+          </button>
 
         </div>
 
@@ -246,11 +256,11 @@ export function WorkspaceSidebar({
           <div className="min-w-0 flex-1">
 
             <p className="truncate text-[11px] font-medium text-slate-200">
-              EgoTECH Studio
+              {isSignedIn ? "Signed-in workspace" : "EgoTECH Studio"}
             </p>
 
             <p className="mt-0.5 text-[9px] text-slate-500">
-              Free workspace
+              {isSignedIn ? "Private cloud account" : "Free workspace"}
             </p>
 
           </div>
