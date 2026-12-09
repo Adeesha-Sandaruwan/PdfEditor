@@ -32,6 +32,7 @@ import { clearRecoveryDraft, readRecoveryDraft, saveRecoveryDraft, type Recovery
 import { ExportDialog } from "./export-dialog";
 import { flattenAnnotatedPdf } from "@/lib/pdf/flatten-pdf";
 import { HelpFeedbackDialog } from "./help-feedback-dialog";
+import { CollaborationHub } from "@/components/collaboration/collaboration-hub";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -76,6 +77,27 @@ export function PdfWorkspace() {
   const canUndo = canUndoText || canUndoPage;
   const canRedo = canRedoText || canRedoPage;
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
+
+  const openSharedDocument = useCallback(async (file: File, sharedAnnotations: typeof annotations) => {
+    const document = await loadPdf(file);
+    if (openPdf) await openPdf.document.cleanup();
+    setOpenPdf({ file, document, pageCount: document.numPages, openedAt: Date.now() });
+    loadAnnotations(sharedAnnotations);
+    setActivePage(1);
+    setSelectedPages([]);
+    setZoom(1);
+    setSelectedId(null);
+    setWorkspacePanel("annotate");
+    setTool("select");
+    setSearchOpen(false);
+    setSearchMatches([]);
+    clearPageHistory();
+  }, [clearPageHistory, loadAnnotations, openPdf]);
+
+  const applyRemoteAnnotations = useCallback((remoteAnnotations: typeof annotations) => {
+    loadAnnotations(remoteAnnotations);
+    setSelectedId(null);
+  }, [loadAnnotations]);
 
   useEffect(() => {
     let active = true;
@@ -619,7 +641,7 @@ export function PdfWorkspace() {
         <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} /></aside>
         <main className="app-main min-w-0 flex-1">
           {helpOpen && <HelpFeedbackDialog onClose={() => setHelpOpen(false)} />}
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} />} />
           {exportOpen && <ExportDialog busy={isExporting || isSavingProject} progress={flattenProgress} onClose={() => setExportOpen(false)} onCancel={() => flattenController.current?.abort()} onPreserve={() => void exportPdf()} onFlatten={() => void exportFlattened()} onProject={() => { setExportOpen(false); void saveProject(); }} />}
           {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
           {recoveryCandidate && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="glass-panel w-full max-w-md rounded-2xl border border-white/10 bg-[#14151f] p-5 shadow-2xl"><h2 id="recovery-title" className="text-base font-semibold text-white">Recover your last document?</h2><p className="mt-2 text-sm leading-6 text-slate-400"><strong className="text-slate-200">{recoveryCandidate.file.name}</strong> · {recoveryCandidate.annotations.length} edits · saved {new Date(recoveryCandidate.savedAt).toLocaleString()}</p><p className="mt-2 text-xs leading-5 text-slate-500">This recovery copy is stored in this browser on this device.</p><div className="mt-5 flex justify-end gap-2"><button disabled={recoveryBusy} onClick={() => void discardRecovery()} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Discard</button><button disabled={recoveryBusy} onClick={() => void restoreRecovery()} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white">{recoveryBusy ? "Working…" : "Restore document"}</button></div></section></div>}
