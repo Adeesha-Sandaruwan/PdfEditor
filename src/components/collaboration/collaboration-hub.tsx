@@ -36,11 +36,12 @@ function mergeRemoteAnnotations(base: TextAnnotation[], local: TextAnnotation[],
   return [...result.values()];
 }
 
-function safeTokenFromUrl() {
+function readPendingInvite() {
   if (typeof window === "undefined") return null;
   const url = new URL(window.location.href);
-  const token = url.searchParams.get("invite");
+  const token = url.searchParams.get("invite") ?? window.sessionStorage.getItem("egotech-pdf-pending-invite");
   if (!token) return null;
+  window.sessionStorage.setItem("egotech-pdf-pending-invite", token);
   url.searchParams.delete("invite");
   window.history.replaceState({}, "", url.toString());
   return token;
@@ -64,6 +65,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
+  const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<"offline" | "connecting" | "live" | "saving" | "error">("offline");
   const annotationsRef = useRef(annotations);
   const syncedAnnotationsRef = useRef<TextAnnotation[]>([]);
@@ -72,6 +74,8 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   const activeFile = useRef<File | null>(null);
 
   useEffect(() => { annotationsRef.current = annotations; }, [annotations]);
+
+  useEffect(() => { setPendingInviteToken(readPendingInvite()); }, []);
 
   useEffect(() => {
     if (activeFile.current && file && activeFile.current !== file) {
@@ -183,20 +187,27 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   }, [annotations, client, file, sharedDocument, user]);
 
   useEffect(() => {
-    const accept = async () => {
-      const token = safeTokenFromUrl();
-      if (!token || !client) return;
-      if (!user) { setNotice("Sign in with the invited email account to accept this document invitation."); setAuthOpen(true); return; }
+    if (!pendingInviteToken || !client) return;
+    if (!user) { setNotice("Sign in with the invited email account to accept this document invitation."); setAuthOpen(true); return; }
+    let active = true;
+    const token = pendingInviteToken;
+    setPendingInviteToken(null);
+    void (async () => {
       try {
         const documentId = await acceptInvite(client, token);
-        await refreshDocuments();
-        const doc = (await listSharedDocuments(client)).find((entry) => entry.id === documentId);
+        window.sessionStorage.removeItem("egotech-pdf-pending-invite");
+        const docs = await listSharedDocuments(client);
+        if (!active) return;
+        setDocuments(docs);
+        const doc = docs.find((entry) => entry.id === documentId);
         if (doc) await loadCloudDocument(doc);
         setNotice("Invitation accepted. You now have access to the shared document.");
-      } catch (reason) { setProblem(reason instanceof Error ? reason.message : "This invitation could not be accepted."); }
-    };
-    void accept();
-  }, [client, user, refreshDocuments, loadCloudDocument]);
+      } catch (reason) {
+        if (active) setProblem(reason instanceof Error ? reason.message : "This invitation could not be accepted.");
+      }
+    })();
+    return () => { active = false; };
+  }, [client, loadCloudDocument, pendingInviteToken, user]);
 
   const saveToCloud = async () => {
     if (!client || !user || !file) return;
