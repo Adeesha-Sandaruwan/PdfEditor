@@ -1,4 +1,4 @@
-import { CaseSensitive, ChevronLeft, ChevronRight, Circle, Highlighter, ImagePlus, Minus, Plus, Redo2, Ruler, Search, Square, TextCursorInput, Undo2, Waypoints } from "lucide-react";
+import { CaseSensitive, ChevronLeft, ChevronRight, Circle, Highlighter, ImagePlus, Minus, Plus, Redo2, Ruler, Search, Square, TextCursorInput, Undo2, Waypoints, Scan } from "lucide-react";
 import type { PdfEditorTool } from "@/lib/pdf/types";
 
 type ViewerToolbarProps = {
@@ -18,9 +18,10 @@ type ViewerToolbarProps = {
   onChooseImage: () => void;
   rulersEnabled: boolean;
   onToggleRulers: () => void;
+  onFitPage: () => void;
 };
 
-export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onToggleSearch, isSearchOpen, onChooseImage, rulersEnabled, onToggleRulers }: ViewerToolbarProps) {
+export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onToggleSearch, isSearchOpen, onChooseImage, rulersEnabled, onToggleRulers, onFitPage }: ViewerToolbarProps) {
   return (
     <div className="viewer-toolbar">
       <div className="flex items-center gap-1">
@@ -44,6 +45,7 @@ export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canR
         <button onClick={onUndo} disabled={!canUndo} className="focus-ring history-button" aria-label="Undo text edit" title="Undo"><Undo2 size={14} /></button>
         <button onClick={onRedo} disabled={!canRedo} className="focus-ring history-button" aria-label="Redo text edit" title="Redo"><Redo2 size={14} /></button>
         <span className="toolbar-separator mx-1" />
+        <button onClick={onFitPage} className="focus-ring viewer-icon-button" aria-label="Fit page to workspace" title="Fit page to workspace"><Scan size={15} /></button>
         <button onClick={() => onZoomChange(Math.max(.5, Number((zoom - .1).toFixed(2))))} disabled={zoom <= .5} className="focus-ring viewer-icon-button" aria-label="Zoom out"><Minus size={15} /></button>
         <button onClick={() => onZoomChange(1)} className="focus-ring zoom-readout" aria-label="Reset zoom">{Math.round(zoom * 100)}%</button>
         <button onClick={() => onZoomChange(Math.min(2, Number((zoom + .1).toFixed(2))))} disabled={zoom >= 2} className="focus-ring viewer-icon-button" aria-label="Zoom in"><Plus size={15} /></button>

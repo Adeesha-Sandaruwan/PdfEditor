@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ShieldCheck } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
@@ -68,14 +68,21 @@ type PdfViewerProps = {
 
 export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onCreateInk, onCreateShape, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode }: PdfViewerProps) {
   const [rulersEnabled, setRulersEnabled] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const fitPage = () => {
+    if (!page || !stageRef.current) return;
+    const pageWidth = page.getViewport({ scale: 1 }).width;
+    const availableWidth = Math.max(240, stageRef.current.clientWidth - 72);
+    onZoomChange(Math.max(.5, Math.min(1.65, Number((availableWidth / pageWidth).toFixed(2)))));
+  };
   return (
     <div className="viewer-shell glass-panel">
-      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} />
+      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} onFitPage={fitPage} />
       {searchOpen && <PdfSearchPanel matches={searchMatches} activeMatchId={activeSearchMatchId} progress={searchProgress} isIndexing={isSearchIndexing} isIndexed={isSearchIndexed} error={searchError} onSearch={onSearch} onIndex={onSearchIndex} onNavigate={onSearchNavigate} onClose={onToggleSearch} />}
       {annotationMode && <AnnotationToolTray activeTool={tool} onSelectTool={onToolChange} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} />}
       <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
         <PageStrip document={document} pageCount={pageCount} activePage={activePage} canDelete={pageCount > 1} isProcessing={isPageProcessing} onSelect={onPageChange} onReorder={onReorderPages} onRotate={onRotatePage} onDuplicate={onDuplicatePage} onDelete={onDeletePage} onExtract={onExtractPage} onInsertBlank={onInsertBlankPage} />
-        <div className="pdf-stage custom-scrollbar">
+        <div ref={stageRef} className="pdf-stage custom-scrollbar">
           <div className="pdf-stage-note"><span className={`h-1.5 w-1.5 rounded-full ${tool === "replace" ? "bg-violet-300" : "bg-emerald-300"}`} /> {tool === "replace" ? "Click selectable text to replace it" : "Private preview"} <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
           {tool === "replace" && <p className="replace-mode-note" role="status">Click selectable text to add a visual replacement. Scanned pages need OCR first; rotated or vertical text may not be selectable. Original PDF text remains underneath and this is not secure redaction.</p>}
           {tool === "highlight" && <p className="replace-mode-note" role="status">Tap a detected text run to highlight it precisely, or drag across the page to mark a custom area.</p>}
