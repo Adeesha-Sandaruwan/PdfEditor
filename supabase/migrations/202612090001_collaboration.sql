@@ -78,7 +78,9 @@ create policy "members can comment" on public.shared_document_comments for inser
   and (exists (select 1 from public.document_collaborators c where c.document_id = document_id and c.user_id = (select auth.uid()) and c.role in ('editor', 'commenter'))
     or exists (select 1 from public.shared_documents d where d.id = document_id and d.owner_id = (select auth.uid())))
 );
-create policy "authors can edit or remove comments" on public.shared_document_comments for update to authenticated using (author_id = (select auth.uid())) with check (author_id = (select auth.uid()));
+create policy "authors can edit or remove comments" on public.shared_document_comments for update to authenticated
+  using (author_id = (select auth.uid()) and public.can_access_document(document_id))
+  with check (author_id = (select auth.uid()) and public.can_access_document(document_id));
 create policy "authors can delete comments" on public.shared_document_comments for delete to authenticated using (author_id = (select auth.uid()));
 
 create policy "owners can manage invites" on public.document_invites for all to authenticated using (exists (select 1 from public.shared_documents d where d.id = document_id and d.owner_id = (select auth.uid()))) with check (exists (select 1 from public.shared_documents d where d.id = document_id and d.owner_id = (select auth.uid())));
@@ -129,8 +131,10 @@ returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.can_edit_document(target_id) then raise exception 'You do not have edit access to this document'; end if;
   if annotation ->> 'id' is distinct from annotation_id then raise exception 'Annotation id does not match'; end if;
+  if jsonb_typeof(annotation) <> 'object' or octet_length(annotation::text) > 524288 then raise exception 'This annotation is too large to sync; reduce the image size and retry'; end if;
+  if coalesce((annotation ->> 'pageIndex')::integer, -1) < 0 then raise exception 'Annotation page index is invalid'; end if;
   update public.shared_documents d
-    set annotations = (select coalesce(jsonb_agg(item), '[]'::jsonb) from jsonb_array_elements(d.annotations) item where item ->> 'id' <> annotation_id) || jsonb_build_array(annotation),
+    set annotations = (select coalesce(jsonb_agg(value), '[]'::jsonb) from jsonb_array_elements(d.annotations) as rows(value) where value ->> 'id' <> annotation_id) || jsonb_build_array(annotation),
         updated_at = now()
     where d.id = target_id;
 end;
@@ -141,7 +145,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.can_edit_document(target_id) then raise exception 'You do not have edit access to this document'; end if;
   update public.shared_documents d
-    set annotations = (select coalesce(jsonb_agg(item), '[]'::jsonb) from jsonb_array_elements(d.annotations) item where item ->> 'id' <> annotation_id),
+    set annotations = (select coalesce(jsonb_agg(value), '[]'::jsonb) from jsonb_array_elements(d.annotations) as rows(value) where value ->> 'id' <> annotation_id),
         updated_at = now()
     where d.id = target_id;
 end;

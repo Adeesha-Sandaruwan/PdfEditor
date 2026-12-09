@@ -1,4 +1,5 @@
 import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2, Trash2, Sun, Moon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Brand } from "./brand";
 
 type WorkspaceTopbarProps = {
@@ -14,7 +15,7 @@ type WorkspaceTopbarProps = {
   onClearRecovery: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
-  collaboration: React.ReactNode;
+  collaboration: ReactNode;
 };
 
 export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, onOcr, onClearRecovery, theme, onToggleTheme, collaboration }: WorkspaceTopbarProps) {
