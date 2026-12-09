@@ -128,16 +128,6 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
 
   useEffect(() => { if (user) void refreshDocuments(); }, [user, refreshDocuments]);
 
-  useEffect(() => {
-    const handleOpenRecent = (event: Event) => {
-      const documentId = (event as CustomEvent<string>).detail;
-      const document = documents.find((entry) => entry.id === documentId);
-      if (document) void loadCloudDocument(document);
-    };
-    window.addEventListener("egotech:open-cloud-document", handleOpenRecent);
-    return () => window.removeEventListener("egotech:open-cloud-document", handleOpenRecent);
-  }, [documents, loadCloudDocument]);
-
   const loadCloudDocument = useCallback(async (doc: SharedDocument) => {
     if (!client) return;
     setBusy(true); setProblem(""); setNotice("");
@@ -152,6 +142,16 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     } catch (reason) { setProblem(reason instanceof Error ? reason.message : "Could not open this cloud document."); }
     finally { setBusy(false); }
   }, [client, onOpenDocument]);
+
+  useEffect(() => {
+    const handleOpenRecent = (event: Event) => {
+      const documentId = (event as CustomEvent<string>).detail;
+      const document = documents.find((entry) => entry.id === documentId);
+      if (document) void loadCloudDocument(document);
+    };
+    window.addEventListener("egotech:open-cloud-document", handleOpenRecent);
+    return () => window.removeEventListener("egotech:open-cloud-document", handleOpenRecent);
+  }, [documents, loadCloudDocument]);
 
   useEffect(() => {
     if (!client || !user || !sharedDocument) return;
