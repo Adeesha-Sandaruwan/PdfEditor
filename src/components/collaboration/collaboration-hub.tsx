@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Check, Copy, FileText, LoaderCircle, LogOut, MessageCircle, Save, Share2, Users, X } from "lucide-react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
@@ -86,6 +86,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
       const online = navigator.onLine;
       setNetworkOnline(online);
       if (!online && sharedDocument) setSyncState("offline");
+      if (online && sharedDocument) setSyncState("connecting");
     };
     updateOnline();
     window.addEventListener("online", updateOnline);
@@ -182,7 +183,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   }, [client, onRemoteAnnotations, sharedDocument?.id, user]);
 
   useEffect(() => {
-    if (!client || !user || !sharedDocument || !file || suppressedSync.current) { suppressedSync.current = false; return; }
+    if (!client || !user || !sharedDocument || !file || !networkOnline || suppressedSync.current) { suppressedSync.current = false; return; }
     const timer = window.setTimeout(() => {
       const current = annotationsRef.current;
       syncQueue.current = syncQueue.current.then(async () => {
@@ -205,7 +206,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
       }).catch(() => setSyncState("error"));
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [annotations, client, file, retryCount, sharedDocument, user]);
+  }, [annotations, client, file, networkOnline, retryCount, sharedDocument, user]);
 
   useEffect(() => {
     if (!pendingInviteToken || !client) return;
@@ -245,7 +246,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     finally { setBusy(false); }
   };
 
-  const invite = async (event: React.FormEvent<HTMLFormElement>) => {
+  const invite = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!client || !sharedDocument) return;
     setBusy(true); setProblem(""); setInviteLink("");
@@ -257,7 +258,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     finally { setBusy(false); }
   };
 
-  const sendComment = async (event: React.FormEvent<HTMLFormElement>) => {
+  const sendComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!client || !user || !sharedDocument || !commentText.trim()) return;
     setBusy(true);
