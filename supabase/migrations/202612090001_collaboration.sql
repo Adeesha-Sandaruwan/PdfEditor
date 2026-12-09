@@ -65,14 +65,19 @@ alter table public.document_invites enable row level security;
 
 create policy "document members can read shared documents" on public.shared_documents for select to authenticated using (public.can_access_document(id));
 create policy "users can create owned documents" on public.shared_documents for insert to authenticated with check (owner_id = (select auth.uid()));
-create policy "owners and editors can update shared documents" on public.shared_documents for update to authenticated using (public.can_edit_document(id)) with check (public.can_edit_document(id));
+create policy "owners can update shared document metadata" on public.shared_documents for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 create policy "owners can delete shared documents" on public.shared_documents for delete to authenticated using (owner_id = (select auth.uid()));
 
 create policy "members can read collaborator list" on public.document_collaborators for select to authenticated using (public.can_access_document(document_id));
 create policy "owners manage collaborators" on public.document_collaborators for all to authenticated using (exists (select 1 from public.shared_documents d where d.id = document_id and d.owner_id = (select auth.uid()))) with check (exists (select 1 from public.shared_documents d where d.id = document_id and d.owner_id = (select auth.uid())));
 
 create policy "members can read comments" on public.shared_document_comments for select to authenticated using (public.can_access_document(document_id));
-create policy "members can comment" on public.shared_document_comments for insert to authenticated with check (author_id = (select auth.uid()) and public.can_access_document(document_id) and exists (select 1 from public.document_collaborators c where c.document_id = document_id and c.user_id = (select auth.uid()) and c.role in ('editor', 'commenter')) or exists (select 1 from public.shared_documents d where d.id = document_id and d.owner_id = (select auth.uid())));
+create policy "members can comment" on public.shared_document_comments for insert to authenticated with check (
+  author_id = (select auth.uid())
+  and public.can_access_document(document_id)
+  and (exists (select 1 from public.document_collaborators c where c.document_id = document_id and c.user_id = (select auth.uid()) and c.role in ('editor', 'commenter'))
+    or exists (select 1 from public.shared_documents d where d.id = document_id and d.owner_id = (select auth.uid())))
+);
 create policy "authors can edit or remove comments" on public.shared_document_comments for update to authenticated using (author_id = (select auth.uid())) with check (author_id = (select auth.uid()));
 create policy "authors can delete comments" on public.shared_document_comments for delete to authenticated using (author_id = (select auth.uid()));
 
@@ -151,6 +156,11 @@ create policy "document members can broadcast presence and changes" on realtime.
   for all to authenticated
   using (realtime.topic() like 'document:%' and public.can_access_document(split_part(realtime.topic(), ':', 2)::uuid))
   with check (realtime.topic() like 'document:%' and public.can_access_document(split_part(realtime.topic(), ':', 2)::uuid));
+
+grant select, insert, update, delete on public.shared_documents to authenticated;
+grant select, insert, update, delete on public.document_collaborators to authenticated;
+grant select, insert, update, delete on public.shared_document_comments to authenticated;
+grant select, insert, update, delete on public.document_invites to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('shared-pdfs', 'shared-pdfs', false, 262144000, array['application/pdf'])
