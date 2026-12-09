@@ -498,6 +498,8 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
 .collab-primary,.collab-secondary { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 620; transition: transform .16s ease, opacity .16s ease, background .16s ease; }
 .collab-primary { border: 1px solid rgb(184 151 255 / 30%); background: linear-gradient(110deg, #8752ed, #6d43cd); color: white; }
 .collab-secondary { border: 1px solid rgb(255 255 255 / 12%); background: rgb(255 255 255 / 5%); color: #e7e3f3; }
+.collab-google-button { background: #fff; color: #30313a; }
+.collab-google-button:hover:not(:disabled) { background: #f6f6fa; }
 .collab-primary:hover:not(:disabled),.collab-secondary:hover:not(:disabled) { transform: translateY(-1px); }
 .collab-primary:disabled,.collab-secondary:disabled { cursor: not-allowed; opacity: .5; }
 .collab-divider { display: flex; align-items: center; gap: 12px; color: #8b8c9f; font-size: 11px; }
