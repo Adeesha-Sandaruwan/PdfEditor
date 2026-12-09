@@ -8,23 +8,32 @@ function throwIfError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
 
-export async function createSharedDocument(client: SupabaseClient, ownerId: string, file: File, annotations: TextAnnotation[]) {
+export async function createSharedDocument(client: SupabaseClient, file: File, annotations: TextAnnotation[]) {
   if (file.size > 250 * 1024 * 1024) throw new Error("Cloud documents are limited to 250 MB.");
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError || !authData.user) throw new Error("Your Supabase session has expired. Sign in again, then retry saving to cloud.");
   const id = crypto.randomUUID();
   const storagePath = `${id}/document.pdf`;
-  const { data: row, error } = await client.from("shared_documents").insert({
+  const title = file.name.slice(0, 240);
+  const { error } = await client.from("shared_documents").insert({
     id,
-    owner_id: ownerId,
-    title: file.name.slice(0, 240),
+    owner_id: authData.user.id,
+    title,
     storage_path: storagePath,
     annotations,
-  }).select("id,owner_id,title,storage_path,annotations,created_at,updated_at").single();
-  throwIfError(error);
-  if (!row) throw new Error("The shared document could not be created.");
+  });
+  if (error) {
+    if (error.code === "42501" || /row-level security/i.test(error.message)) {
+      throw new Error("Supabase blocked this cloud save. In Supabase SQL Editor, run supabase/fixes/20261209_shared_documents_insert_rls.sql, then retry the save.");
+    }
+    throwIfError(error);
+  }
+  const now = new Date().toISOString();
+  const row: SharedDocument = { id, owner_id: authData.user.id, title, storage_path: storagePath, annotations, created_at: now, updated_at: now };
   try {
     const { error: uploadError } = await client.storage.from("shared-pdfs").upload(storagePath, file, { contentType: "application/pdf", upsert: false });
     throwIfError(uploadError);
-    return row as SharedDocument;
+    return row;
   } catch (reason) {
     await client.from("shared_documents").delete().eq("id", row.id);
     throw reason;

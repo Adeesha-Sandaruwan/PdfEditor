@@ -250,7 +250,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     if (!client || !user || !file) return;
     setBusy(true); setProblem("");
     try {
-      const doc = await createSharedDocument(client, user.id, file, annotations);
+      const doc = await createSharedDocument(client, file, annotations);
       activeFile.current = file;
       syncedAnnotationsRef.current = annotations;
       setSharedDocument(doc); setDocuments((current) => { const next = [doc, ...current.filter((entry) => entry.id !== doc.id)]; onDocumentsChange(next); return next; });
