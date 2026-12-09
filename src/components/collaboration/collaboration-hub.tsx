@@ -5,7 +5,7 @@ import { Check, Copy, FileText, LoaderCircle, LogOut, MessageCircle, Save, Share
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import { isSupabaseConfigured, getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { acceptInvite, addComment, createInvite, createSharedDocument, deleteSyncedAnnotation, getCollaborators, listComments, listSharedDocuments, loadSharedDocument, removeSharedDocument, syncAnnotation } from "@/lib/collaboration/documents";
+import { acceptInvite, acceptPublicEditLink, addComment, createInvite, createPublicEditLink, createSharedDocument, deleteSyncedAnnotation, getCollaborators, listComments, listSharedDocuments, loadSharedDocument, removeSharedDocument, revokePublicEditLink, syncAnnotation } from "@/lib/collaboration/documents";
 import type { Collaborator, InviteRole, SharedComment, SharedDocument } from "@/lib/collaboration/types";
 import { AuthDialog } from "./auth-dialog";
 
@@ -53,6 +53,17 @@ function readPendingInvite() {
   return token;
 }
 
+function readPendingPublicEditLink() {
+  if (typeof window === "undefined") return null;
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get("edit") ?? window.sessionStorage.getItem("egotech-pdf-pending-edit");
+  if (!token) return null;
+  window.sessionStorage.setItem("egotech-pdf-pending-edit", token);
+  url.searchParams.delete("edit");
+  window.history.replaceState({}, "", url.toString());
+  return token;
+}
+
 export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onReadOnlyChange, onDocumentsChange, onSignedInChange, onCloudDocumentChange, onCloseWorkspace, onDeleteCloudLocalCopy }: Props) {
   const client = useMemo(() => getSupabaseBrowserClient(), []);
   const [isOpen, setIsOpen] = useState(false);
@@ -72,6 +83,9 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
   const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(null);
+  const [pendingPublicEditToken, setPendingPublicEditToken] = useState<string | null>(null);
+  const [publicEditEnabled, setPublicEditEnabled] = useState(false);
+  const [publicEditLink, setPublicEditLink] = useState("");
   const [syncState, setSyncState] = useState<"offline" | "connecting" | "live" | "saving" | "error">("offline");
   const [networkOnline, setNetworkOnline] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
@@ -84,7 +98,17 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
 
   useEffect(() => { annotationsRef.current = annotations; }, [annotations]);
 
-  useEffect(() => { setPendingInviteToken(readPendingInvite()); }, []);
+  useEffect(() => { setPendingInviteToken(readPendingInvite()); setPendingPublicEditToken(readPendingPublicEditLink()); }, []);
+
+  useEffect(() => {
+    setPublicEditLink("");
+    if (!client || !user || !sharedDocument) { setPublicEditEnabled(false); return; }
+    let active = true;
+    void client.rpc("has_public_edit_link", { target_id: sharedDocument.id }).then(({ data, error }) => {
+      if (active && !error) setPublicEditEnabled(Boolean(data));
+    });
+    return () => { active = false; };
+  }, [client, sharedDocument?.id, user]);
 
   useEffect(() => {
     const updateOnline = () => {
@@ -286,6 +310,31 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     return () => { active = false; };
   }, [client, loadCloudDocument, onDocumentsChange, pendingInviteToken, user]);
 
+  useEffect(() => {
+    if (!pendingPublicEditToken || !client) return;
+    if (!user) { setNotice("Sign in or create a free account to edit this shared PDF."); setAuthOpen(true); return; }
+    let active = true;
+    const token = pendingPublicEditToken;
+    if (processingInvite.current === `edit:${token}`) return;
+    processingInvite.current = `edit:${token}`;
+    void (async () => {
+      try {
+        const documentId = await acceptPublicEditLink(client, token);
+        window.sessionStorage.removeItem("egotech-pdf-pending-edit");
+        const docs = await listSharedDocuments(client);
+        if (!active) return;
+        setDocuments(docs); onDocumentsChange(docs);
+        const doc = docs.find((entry) => entry.id === documentId);
+        if (doc) { await loadCloudDocument(doc); setIsOpen(true); }
+        setPendingPublicEditToken(null);
+        setNotice("You joined this document as an editor. Your changes sync live while online.");
+      } catch (reason) {
+        if (active) { window.sessionStorage.removeItem("egotech-pdf-pending-edit"); setPendingPublicEditToken(null); setProblem(reason instanceof Error ? reason.message : "This edit link is invalid or has been revoked."); setIsOpen(true); }
+      }
+    })();
+    return () => { active = false; };
+  }, [client, loadCloudDocument, onDocumentsChange, pendingPublicEditToken, user]);
+
   const saveToCloud = async () => {
     if (!client || !user || !file) return;
     setBusy(true); setProblem("");
@@ -320,6 +369,32 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     catch { setProblem("Clipboard access was blocked. Select and copy the invitation link manually."); }
   };
 
+  const enablePublicEditLink = async () => {
+    if (!client || !sharedDocument) return;
+    setBusy(true); setProblem("");
+    try {
+      const token = await createPublicEditLink(client, sharedDocument.id);
+      const link = new URL(window.location.href); link.search = ""; link.searchParams.set("edit", token);
+      setPublicEditLink(link.toString()); setPublicEditEnabled(true);
+      setNotice("Anyone with this link can edit after signing in. You can revoke access here.");
+    } catch (reason) { setProblem(reason instanceof Error ? reason.message : "Could not create a public edit link."); }
+    finally { setBusy(false); }
+  };
+
+  const disablePublicEditLink = async () => {
+    if (!client || !sharedDocument) return;
+    setBusy(true); setProblem("");
+    try { await revokePublicEditLink(client, sharedDocument.id); setPublicEditEnabled(false); setPublicEditLink(""); setNotice("The public edit link was revoked. Existing collaborators keep their access."); }
+    catch (reason) { setProblem(reason instanceof Error ? reason.message : "Could not revoke the public edit link."); }
+    finally { setBusy(false); }
+  };
+
+  const copyPublicEditLink = async () => {
+    if (!publicEditLink) return;
+    try { await navigator.clipboard.writeText(publicEditLink); setNotice("Editable link copied. Anyone with it can edit after signing in."); }
+    catch { setProblem("Clipboard access was blocked. Select and copy the editable link manually."); }
+  };
+
   const sendComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!client || !user || !sharedDocument || !commentText.trim()) return;
@@ -337,7 +412,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     {isOpen && <div className="collab-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsOpen(false); }}>
       <section className="collab-drawer" role="dialog" aria-modal="true" aria-labelledby="collab-title">
         <header className="collab-dialog-head"><div><p className="collab-eyebrow">Cloud workspace · {client ? "optional" : "not configured"}</p><h2 id="collab-title">Collaborate on a PDF</h2><p>{user?.email ?? "Sign in to save documents and invite collaborators."}</p></div><button className="collab-icon-button" onClick={() => setIsOpen(false)} aria-label="Close"><X size={18}/></button></header>
-        {!client && <div className="collab-callout"><strong>Cloud features are not configured yet.</strong><p>Add the Supabase URL and publishable key to <code>.env.local</code>, then apply <code>supabase/migrations/202612090001_collaboration.sql</code>. Your offline PDF tools continue to work.</p></div>}
+        {!client && <div className="collab-callout"><strong>Cloud features are not configured yet.</strong><p>Add the Supabase URL and publishable key to <code>.env.local</code>, then apply the collaboration migration and <code>supabase/migrations/202612090002_public_edit_links.sql</code>. Your offline PDF tools continue to work.</p></div>}
         {client && !sessionReady && <div className="collab-loading"><LoaderCircle size={18} className="animate-spin"/> Checking account…</div>}
         {client && sessionReady && !user && <><div className="collab-callout"><strong>Your PDF stays local until you choose to save it.</strong><p>Cloud saving uploads a private copy so you can reopen it on another device and share it with named collaborators.</p></div><button className="collab-primary" onClick={() => setAuthOpen(true)}>Sign in or create account</button></>}
         {client && user && <>
@@ -355,17 +430,18 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
             </div>
             {sharedDocument.owner_id === user.id && <form className="collab-invite-form" onSubmit={(event) => void invite(event)}>
               <label>Add people<input required type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="Search by email · e.g. teammate@gmail.com" /></label>
-              <div className="collab-section-title"><span className="collab-muted">Access level</span><span className="collab-access-lock">Only invited people can access</span></div>
-              <div className="collab-invite-controls"><select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InviteRole)} aria-label="Access level"><option value="editor">Can edit</option><option value="commenter">Can comment</option><option value="viewer">Can view</option></select><button disabled={busy || !inviteEmail.trim()} className="collab-secondary"><Share2 size={14}/> Create link</button></div>
+              <div className="collab-section-title"><span className="collab-muted">Invite access</span><span className="collab-access-lock">Email invite · expires in 7 days</span></div>
+              <div className="collab-invite-controls"><select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InviteRole)} aria-label="Access level"><option value="editor">Can edit</option><option value="commenter">Can comment</option><option value="viewer">Can view</option></select><button disabled={busy || !inviteEmail.trim()} className="collab-secondary"><Share2 size={14}/> Create invite</button></div>
             </form>}
             {inviteLink && <div className="collab-invite-result"><p>This invite is locked to the email you entered and expires in 7 days.</p><div><input readOnly value={inviteLink} aria-label="Invitation link"/><button onClick={() => void copyInviteLink()} aria-label="Copy invite link"><Copy size={15}/></button></div><button className="collab-copy-link" onClick={() => void copyInviteLink()}><Copy size={16}/> Copy invite link</button></div>}
+            {sharedDocument.owner_id === user.id && <div className="collab-public-access"><div><strong>Anyone with the link</strong><p>{publicEditEnabled ? "Can edit this PDF after signing in." : "Only people you invite can access this PDF."}</p></div><button className={publicEditEnabled ? "collab-secondary" : "collab-copy-link"} disabled={busy} onClick={() => publicEditEnabled ? void disablePublicEditLink() : void enablePublicEditLink()}>{busy ? <LoaderCircle size={14} className="animate-spin"/> : publicEditEnabled ? <X size={14}/> : <Share2 size={14}/>} {publicEditEnabled ? "Revoke link" : "Create edit link"}</button>{publicEditLink && <><div className="collab-invite-result"><p>Anyone who receives this link can edit and sync changes. Sign-in is required.</p><div><input readOnly value={publicEditLink} aria-label="Public editable link"/><button onClick={() => void copyPublicEditLink()} aria-label="Copy public edit link"><Copy size={15}/></button></div><button className="collab-copy-link" onClick={() => void copyPublicEditLink()}><Copy size={16}/> Copy editable link</button></div></>}</div>}
             <div className="collab-section-title"><h3>Comments</h3><span className="collab-muted">Page {pageNumber}</span></div>
             <div className="collab-comments">{comments.length ? comments.map((comment) => <article key={comment.id}><div><MessageCircle size={14}/><span>{comment.author_id === user.id ? "You" : collaborators.find((member) => member.user_id === comment.author_id)?.email ?? "Collaborator"}{comment.page_number ? ` · Page ${comment.page_number}` : ""}</span><time>{new Date(comment.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></div><p>{comment.body}</p></article>) : <p className="collab-muted">Comments from your team will appear here.</p>}</div>
             <form className="collab-comment-form" onSubmit={(event) => void sendComment(event)}><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} placeholder={`Comment on page ${pageNumber}…`} maxLength={5000} rows={2}/><button className="collab-primary" disabled={busy || !commentText.trim()}>{busy ? <LoaderCircle className="animate-spin" size={15}/> : <Check size={15}/>} Post comment</button></form>
           </>}
         </>}
         {notice && <p className="collab-success" role="status">{notice}</p>}{problem && <p className="collab-error" role="alert">{problem}</p>}
-        <p className="collab-small-print">Offline edits remain on your device. Shared PDF copies and comments are available to approved document members through Supabase access policies.</p>
+        <p className="collab-small-print">Offline edits remain on your device. Public edit links let anyone holding the link join as an editor after signing in. The owner can revoke the link at any time.</p>
       </section>
     </div>}
     {authOpen && client && <AuthDialog client={client} onClose={() => setAuthOpen(false)} onDone={() => { setAuthOpen(false); setNotice("Signed in. Your documents are ready to share."); }} />}

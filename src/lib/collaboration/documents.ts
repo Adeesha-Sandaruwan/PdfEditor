@@ -84,6 +84,23 @@ export async function acceptInvite(client: SupabaseClient, token: string) {
   return data as string;
 }
 
+export async function createPublicEditLink(client: SupabaseClient, documentId: string) {
+  const { data, error } = await client.rpc("create_public_edit_link", { target_id: documentId });
+  throwIfError(error);
+  return data as string;
+}
+
+export async function acceptPublicEditLink(client: SupabaseClient, token: string) {
+  const { data, error } = await client.rpc("accept_public_edit_link", { link_token: token });
+  throwIfError(error);
+  return data as string;
+}
+
+export async function revokePublicEditLink(client: SupabaseClient, documentId: string) {
+  const { error } = await client.rpc("revoke_public_edit_link", { target_id: documentId });
+  throwIfError(error);
+}
+
 export async function listComments(client: SupabaseClient, documentId: string) {
   const { data, error } = await client.from("shared_document_comments").select("id,document_id,author_id,page_number,body,created_at").eq("document_id", documentId).order("created_at");
   throwIfError(error);
