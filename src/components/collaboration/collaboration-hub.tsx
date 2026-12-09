@@ -68,6 +68,8 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   const [problem, setProblem] = useState("");
   const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<"offline" | "connecting" | "live" | "saving" | "error">("offline");
+  const [networkOnline, setNetworkOnline] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
   const annotationsRef = useRef(annotations);
   const syncedAnnotationsRef = useRef<TextAnnotation[]>([]);
   const syncQueue = useRef<Promise<void>>(Promise.resolve());
@@ -78,6 +80,18 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
   useEffect(() => { annotationsRef.current = annotations; }, [annotations]);
 
   useEffect(() => { setPendingInviteToken(readPendingInvite()); }, []);
+
+  useEffect(() => {
+    const updateOnline = () => {
+      const online = navigator.onLine;
+      setNetworkOnline(online);
+      if (!online && sharedDocument) setSyncState("offline");
+    };
+    updateOnline();
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
+    return () => { window.removeEventListener("online", updateOnline); window.removeEventListener("offline", updateOnline); };
+  }, [sharedDocument]);
 
   useEffect(() => {
     const canEdit = !sharedDocument || sharedDocument.owner_id === user?.id || collaborators.some((member) => member.user_id === user?.id && member.role === "editor");
@@ -162,7 +176,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
         setSyncState("live");
         const { error: presenceError } = await channel.track({ user_id: user.id, email: user.email, online_at: new Date().toISOString() });
         if (presenceError) setProblem(`Live presence could not start: ${presenceError.message}`);
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setSyncState("error");
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setSyncState(navigator.onLine ? "error" : "offline");
     });
     return () => { active = false; void client.removeChannel(channel); setPresence([]); };
   }, [client, onRemoteAnnotations, sharedDocument?.id, user]);
@@ -191,7 +205,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
       }).catch(() => setSyncState("error"));
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [annotations, client, file, sharedDocument, user]);
+  }, [annotations, client, file, retryCount, sharedDocument, user]);
 
   useEffect(() => {
     if (!pendingInviteToken || !client) return;
@@ -264,7 +278,9 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
         {client && !sessionReady && <div className="collab-loading"><LoaderCircle size={18} className="animate-spin"/> Checking account…</div>}
         {client && sessionReady && !user && <><div className="collab-callout"><strong>Your PDF stays local until you choose to save it.</strong><p>Cloud saving uploads a private copy so you can reopen it on another device and share it with named collaborators.</p></div><button className="collab-primary" onClick={() => setAuthOpen(true)}>Sign in or create account</button></>}
         {client && user && <>
-          <div className="collab-toolbar"><div className="collab-status"><span className={`collab-live-dot ${syncState === "error" ? "is-error" : ""}`}/>{sharedDocument ? syncState === "live" ? "Live and synced" : syncState === "saving" ? "Saving edits…" : syncState === "error" ? "Sync needs attention" : "Connecting…" : "Online account"}</div><button className="collab-text-button" onClick={async () => { await client.auth.signOut(); setSharedDocument(null); }}> <LogOut size={14}/> Sign out</button></div>
+          <div className="collab-toolbar"><div className="collab-status"><span className={`collab-live-dot ${syncState === "error" ? "is-error" : ""}`}/>{sharedDocument ? syncState === "live" ? "Live and synced" : syncState === "saving" ? "Saving edits…" : syncState === "error" ? "Sync needs attention" : syncState === "offline" ? "Offline · local recovery active" : "Connecting…" : "Online account"}</div><button className="collab-text-button" onClick={async () => { await client.auth.signOut(); setSharedDocument(null); }}> <LogOut size={14}/> Sign out</button></div>
+          {sharedDocument && syncState === "error" && <div className="collab-callout"><strong>Your local edits are still on this device.</strong><p>Reconnect to the internet, then retry. Keep this tab open until the status returns to live.</p><button className="collab-secondary" onClick={() => { setProblem(""); setRetryCount((count) => count + 1); }}>Retry sync</button></div>}
+          {sharedDocument && !networkOnline && <div className="collab-callout"><strong>Offline editing continues locally.</strong><p>Cloud edits and comments resume after the connection returns. This editor does not queue server updates while disconnected, so keep the tab open and retry sync after reconnecting.</p></div>}
           {file && !sharedDocument && <button className="collab-primary" disabled={busy} onClick={() => void saveToCloud()}>{busy ? <LoaderCircle className="animate-spin" size={16}/> : <Save size={16}/>} Save current PDF to cloud</button>}
           {sharedDocument && <div className="collab-active-doc"><FileText size={17}/><div><strong>{sharedDocument.title}</strong><span>{presence.length} active · {sharedDocument.annotations.length} shared edits</span></div><Users size={17}/></div>}
           <div className="collab-section-title"><h3>Your shared PDFs</h3><button className="collab-text-button" onClick={() => void refreshDocuments()}>Refresh</button></div>
