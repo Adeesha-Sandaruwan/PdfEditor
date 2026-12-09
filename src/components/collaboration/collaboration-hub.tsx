@@ -253,9 +253,15 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     try {
       const result = await createInvite(client, sharedDocument.id, inviteEmail, inviteRole);
       const link = new URL(window.location.href); link.searchParams.set("invite", result.invite_token);
-      setInviteLink(link.toString()); setInviteEmail(""); setNotice("Invitation link ready. It only works for the invited email and expires in 7 days.");
+      setInviteLink(link.toString()); setInviteEmail(""); setNotice(`Invite link ready for ${inviteEmail}. It is email-matched and expires in 7 days.`);
     } catch (reason) { setProblem(reason instanceof Error ? reason.message : "Could not create an invitation."); }
     finally { setBusy(false); }
+  };
+
+  const copyInviteLink = async () => {
+    if (!inviteLink) return;
+    try { await navigator.clipboard.writeText(inviteLink); setNotice("Invite link copied. Send it to the invited person."); }
+    catch { setProblem("Clipboard access was blocked. Select and copy the invitation link manually."); }
   };
 
   const sendComment = async (event: FormEvent<HTMLFormElement>) => {
@@ -287,14 +293,19 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
           <div className="collab-section-title"><h3>Your shared PDFs</h3><button className="collab-text-button" onClick={() => void refreshDocuments()}>Refresh</button></div>
           <div className="collab-document-list">{documents.length === 0 ? <p className="collab-muted">No cloud documents yet. Save the open PDF to start collaborating.</p> : documents.map((doc) => <button key={doc.id} className={`collab-document ${sharedDocument?.id === doc.id ? "is-active" : ""}`} onClick={() => void loadCloudDocument(doc)} disabled={busy}><FileText size={17}/><span><strong>{doc.title}</strong><small>Updated {new Date(doc.updated_at).toLocaleDateString()}</small></span>{busy && sharedDocument?.id !== doc.id ? null : <span className="collab-open-label">{sharedDocument?.id === doc.id ? "Open" : "Open"}</span>}</button>)}</div>
           {sharedDocument && <>
-            <div className="collab-section-title"><h3>People with access</h3><span className="collab-muted">{presence.length} here now</span></div>
-            <div className="collab-presence">{presence.length ? presence.map((name) => <span key={name} title={name}>{name === user.email ? "You" : name}</span>) : <span>Only you are here right now</span>}</div>
-            {sharedDocument.owner_id === user.id && <form className="collab-invite-form" onSubmit={(event) => void invite(event)}><label>Invite by email<input required type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="teammate@gmail.com" /></label><div className="collab-invite-controls"><select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InviteRole)} aria-label="Collaborator access"><option value="editor">Can edit</option><option value="commenter">Can comment</option><option value="viewer">Can view</option></select><button disabled={busy || !inviteEmail.trim()} className="collab-secondary"><Share2 size={14}/> Create invite link</button></div></form>}
-            {inviteLink && <div className="collab-invite-result"><p>Share this one-time invitation link with {inviteRole === "editor" ? "the editor" : inviteRole}:</p><div><input readOnly value={inviteLink}/><button onClick={() => void navigator.clipboard.writeText(inviteLink).then(() => setNotice("Invite link copied."))} aria-label="Copy invite link"><Copy size={15}/></button></div></div>}
+            <div className="collab-section-title"><h3>People with access</h3><span className="collab-muted">{presence.length} active now</span></div>
+            <div className="collab-access-list">
+              {collaborators.map((member) => <div key={member.user_id} className="collab-access-person"><span className="collab-avatar">{member.email.slice(0, 1).toUpperCase()}</span><span className="collab-access-email">{member.email}{member.user_id === user.id ? " · You" : ""}</span><span className="collab-role-pill">{member.role === "owner" ? "Owner" : member.role === "editor" ? "Can edit" : member.role === "commenter" ? "Can comment" : "Can view"}</span></div>)}
+            </div>
+            {sharedDocument.owner_id === user.id && <form className="collab-invite-form" onSubmit={(event) => void invite(event)}>
+              <label>Add people<input required type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="Search by email · e.g. teammate@gmail.com" /></label>
+              <div className="collab-section-title"><span className="collab-muted">Access level</span><span className="collab-access-lock">Only invited people can access</span></div>
+              <div className="collab-invite-controls"><select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InviteRole)} aria-label="Access level"><option value="editor">Can edit</option><option value="commenter">Can comment</option><option value="viewer">Can view</option></select><button disabled={busy || !inviteEmail.trim()} className="collab-secondary"><Share2 size={14}/> Create link</button></div>
+            </form>}
+            {inviteLink && <div className="collab-invite-result"><p>This invite is locked to the email you entered and expires in 7 days.</p><div><input readOnly value={inviteLink} aria-label="Invitation link"/><button onClick={() => void copyInviteLink()} aria-label="Copy invite link"><Copy size={15}/></button></div><button className="collab-copy-link" onClick={() => void copyInviteLink()}><Copy size={16}/> Copy invite link</button></div>}
             <div className="collab-section-title"><h3>Comments</h3><span className="collab-muted">Page {pageNumber}</span></div>
             <div className="collab-comments">{comments.length ? comments.map((comment) => <article key={comment.id}><div><MessageCircle size={14}/><span>{comment.author_id === user.id ? "You" : collaborators.find((member) => member.user_id === comment.author_id)?.email ?? "Collaborator"}{comment.page_number ? ` · Page ${comment.page_number}` : ""}</span><time>{new Date(comment.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></div><p>{comment.body}</p></article>) : <p className="collab-muted">Comments from your team will appear here.</p>}</div>
             <form className="collab-comment-form" onSubmit={(event) => void sendComment(event)}><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} placeholder={`Comment on page ${pageNumber}…`} maxLength={5000} rows={2}/><button className="collab-primary" disabled={busy || !commentText.trim()}>{busy ? <LoaderCircle className="animate-spin" size={15}/> : <Check size={15}/>} Post comment</button></form>
-            <details className="collab-members"><summary>Access roles · {collaborators.length}</summary>{collaborators.map((member) => <p key={member.user_id}>{member.email} · {member.role}</p>)}</details>
           </>}
         </>}
         {notice && <p className="collab-success" role="status">{notice}</p>}{problem && <p className="collab-error" role="alert">{problem}</p>}
