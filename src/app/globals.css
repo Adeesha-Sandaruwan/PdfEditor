@@ -480,6 +480,76 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
 .app-frame[data-theme="light"] :is(.sidebar-link,.topbar-project-button,.topbar-icon-button,.connection-pill,.topbar-open,.topbar-download,.viewer-icon-button,.format-toggle,.property-input,.property-select,.toolbar-select) { color: #4b5061; }
 .app-frame[data-theme="light"] :is(.sidebar-link:hover:not(:disabled),.topbar-icon-button:hover,.mobile-menu-button:hover,.topbar-project-button:hover:not(:disabled)) { color: #282b3c; background-color: rgb(31 41 55 / 5%); }
 .app-frame[data-theme="light"] :is(.sidebar-new-button,.sidebar-plus,.local-card,.topbar-project-button,.connection-pill,.topbar-open,.viewer-body-inspector,.annotation-tool-tray,.page-strip,.pdf-search-panel,.pdf-search-results,.page-organizer-item,.organizer-card,.organizer-toolbar,.page-indicator,.zoom-readout) { border-color: rgb(31 41 55 / 11%); background-color: rgb(255 255 255 / 76%); }
+
+/* Optional account collaboration surfaces */
+.collab-overlay { position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end; background: rgb(5 6 12 / 62%); backdrop-filter: blur(9px); }
+.collab-drawer,.collab-dialog { color: #eeedf5; border: 1px solid rgb(255 255 255 / 11%); background: linear-gradient(160deg, #1c1d28, #12131b 82%); box-shadow: 0 24px 90px rgb(0 0 0 / 42%); }
+.collab-drawer { display: flex; flex-direction: column; gap: 18px; width: min(520px, 100%); height: 100%; overflow-y: auto; padding: 28px; }
+.collab-dialog { width: min(440px, calc(100vw - 28px)); align-self: center; margin: auto; border-radius: 24px; padding: 26px; }
+.collab-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.collab-dialog-head h2 { margin: 4px 0; font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
+.collab-dialog-head p:not(.collab-eyebrow) { margin: 4px 0 0; color: #9b9caf; font-size: 13px; line-height: 1.55; }
+.collab-eyebrow { margin: 0; color: #bd9cff; font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+.collab-icon-button { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border: 1px solid rgb(255 255 255 / 11%); border-radius: 11px; background: rgb(255 255 255 / 4%); color: #b8b8c8; }
+.collab-form,.collab-invite-form,.collab-comment-form { display: grid; gap: 12px; }
+.collab-form label,.collab-invite-form label { display: grid; gap: 7px; color: #b7b8c9; font-size: 12px; font-weight: 550; }
+.collab-form input,.collab-invite-form input,.collab-invite-controls select,.collab-invite-result input,.collab-comment-form textarea { width: 100%; min-width: 0; border: 1px solid rgb(255 255 255 / 12%); border-radius: 12px; outline: none; background: rgb(255 255 255 / 4%); color: #f2f0f9; padding: 11px 12px; font: inherit; }
+.collab-form input:focus,.collab-invite-form input:focus,.collab-comment-form textarea:focus { border-color: #9970fa; box-shadow: 0 0 0 3px rgb(153 112 250 / 14%); }
+.collab-primary,.collab-secondary { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 620; transition: transform .16s ease, opacity .16s ease, background .16s ease; }
+.collab-primary { border: 1px solid rgb(184 151 255 / 30%); background: linear-gradient(110deg, #8752ed, #6d43cd); color: white; }
+.collab-secondary { border: 1px solid rgb(255 255 255 / 12%); background: rgb(255 255 255 / 5%); color: #e7e3f3; }
+.collab-primary:hover:not(:disabled),.collab-secondary:hover:not(:disabled) { transform: translateY(-1px); }
+.collab-primary:disabled,.collab-secondary:disabled { cursor: not-allowed; opacity: .5; }
+.collab-divider { display: flex; align-items: center; gap: 12px; color: #8b8c9f; font-size: 11px; }
+.collab-divider::before,.collab-divider::after { height: 1px; flex: 1; background: rgb(255 255 255 / 9%); content: ""; }
+.collab-auth-foot { display: flex; justify-content: space-between; gap: 10px; }
+.collab-auth-foot button,.collab-text-button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: #c2a5ff; font-size: 12px; }
+.collab-small-print,.collab-muted { color: #828497; font-size: 11px; line-height: 1.6; }
+.collab-small-print { margin: auto 0 0; padding-top: 10px; }
+.collab-error,.collab-success { margin: 0; border-radius: 11px; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+.collab-error { border: 1px solid rgb(248 113 113 / 20%); background: rgb(248 113 113 / 8%); color: #fda4af; }
+.collab-success { border: 1px solid rgb(52 211 153 / 20%); background: rgb(52 211 153 / 8%); color: #76e5bc; }
+.collab-callout { border: 1px solid rgb(167 139 250 / 21%); border-radius: 15px; background: rgb(139 92 246 / 7%); padding: 15px; color: #e9e4f5; font-size: 12px; line-height: 1.6; }
+.collab-callout p { margin: 7px 0 0; color: #a9a9bc; }
+.collab-callout code { color: #d1baff; font-size: 11px; }
+.collab-toolbar,.collab-section-title,.collab-status,.collab-invite-controls,.collab-invite-result > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.collab-status { justify-content: flex-start; color: #b8b9c9; font-size: 12px; }
+.collab-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #45dfae; box-shadow: 0 0 10px rgb(69 223 174 / 65%); }
+.collab-live-dot.is-error { background: #fb7185; box-shadow: 0 0 10px rgb(251 113 133 / 55%); }
+.collab-section-title { margin-top: 2px; }
+.collab-section-title h3 { margin: 0; color: #e5e2ef; font-size: 13px; font-weight: 650; }
+.collab-document-list { display: grid; max-height: 210px; gap: 7px; overflow: auto; }
+.collab-document { display: flex; min-width: 0; align-items: center; gap: 11px; border: 1px solid rgb(255 255 255 / 8%); border-radius: 12px; background: rgb(255 255 255 / 3%); padding: 11px; color: #c7c6d4; text-align: left; }
+.collab-document.is-active { border-color: rgb(167 139 250 / 45%); background: rgb(139 92 246 / 9%); }
+.collab-document > span:nth-child(2) { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.collab-document strong,.collab-active-doc strong { overflow: hidden; color: #eceaf4; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.collab-document small,.collab-active-doc span { color: #8d90a3; font-size: 10px; }
+.collab-open-label { color: #bd9cff; font-size: 10px; }
+.collab-active-doc { display: flex; align-items: center; gap: 10px; border: 1px solid rgb(167 139 250 / 20%); border-radius: 14px; background: rgb(139 92 246 / 7%); padding: 12px; }
+.collab-active-doc div { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.collab-presence { display: flex; flex-wrap: wrap; gap: 6px; }
+.collab-presence span { border: 1px solid rgb(255 255 255 / 9%); border-radius: 30px; background: rgb(255 255 255 / 4%); padding: 5px 9px; color: #aaaabd; font-size: 10px; }
+.collab-invite-controls select { width: auto; flex: 1; }
+.collab-invite-result { display: grid; gap: 7px; border: 1px solid rgb(52 211 153 / 18%); border-radius: 12px; background: rgb(52 211 153 / 5%); padding: 11px; }
+.collab-invite-result p { margin: 0; color: #aab3b5; font-size: 11px; }
+.collab-invite-result input { font-size: 10px; }
+.collab-invite-result button { display: grid; width: 37px; height: 37px; flex: 0 0 auto; place-items: center; border: 1px solid rgb(255 255 255 / 12%); border-radius: 10px; background: rgb(255 255 255 / 5%); color: #d8c6ff; }
+.collab-comments { display: grid; max-height: 190px; gap: 9px; overflow-y: auto; }
+.collab-comments article { border: 1px solid rgb(255 255 255 / 7%); border-radius: 12px; background: rgb(255 255 255 / 3%); padding: 10px 11px; }
+.collab-comments article > div { display: flex; align-items: center; gap: 6px; color: #a8a8bb; font-size: 10px; }
+.collab-comments time { margin-left: auto; color: #77798b; }
+.collab-comments article p { margin: 8px 0 0; color: #dedce7; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.collab-comment-form textarea { resize: vertical; }
+.collab-comment-form .collab-primary { justify-self: end; }
+.collab-members { color: #a5a6b7; font-size: 11px; }
+.collab-members summary { cursor: pointer; }
+.collab-loading { display: flex; align-items: center; gap: 10px; color: #aaaabd; font-size: 13px; }
+.app-frame[data-theme="light"] .collab-drawer,.app-frame[data-theme="light"] .collab-dialog { color: #282a38; border-color: rgb(31 41 55 / 12%); background: linear-gradient(160deg, #fff, #f7f7fc 85%); }
+.app-frame[data-theme="light"] .collab-dialog-head p:not(.collab-eyebrow),.app-frame[data-theme="light"] .collab-muted,.app-frame[data-theme="light"] .collab-small-print { color: #666c7d; }
+.app-frame[data-theme="light"] :is(.collab-form input,.collab-invite-form input,.collab-invite-controls select,.collab-invite-result input,.collab-comment-form textarea) { border-color: rgb(31 41 55 / 15%); background: white; color: #282a38; }
+.app-frame[data-theme="light"] .collab-document strong,.app-frame[data-theme="light"] .collab-active-doc strong,.app-frame[data-theme="light"] .collab-section-title h3 { color: #303243; }
+.app-frame[data-theme="light"] .collab-secondary,.app-frame[data-theme="light"] .collab-icon-button { border-color: rgb(31 41 55 / 13%); background: white; color: #4b5061; }
+@media (max-width: 540px) { .collab-drawer { padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); } .collab-dialog { padding: 21px; } .collab-overlay { align-items: flex-end; } .collab-drawer { max-height: 94dvh; height: 94dvh; border-radius: 22px 22px 0 0; } }
 .app-frame[data-theme="light"] :is(.eyebrow,.sidebar-shortcut,.soon-tag,.topbar-kicker,.welcome-description,.welcome-trust-note,.page-drag-hint,.footer-hint,.pdf-stage-note,.pdf-search-help,.pdf-search-empty,.property-note,.replace-mode-note,.recovery-status) { color: #6b7081; }
 .app-frame[data-theme="light"] :is(.viewer-body,.pdf-stage,.organizer-page-window,.page-strip-list) { background: #e5e8f0; }
 .app-frame[data-theme="light"] :is(.viewer-footer,.page-strip-header,.page-organizer-item,.organizer-footer,.page-actions,.annotation-tool-tray-heading) { border-color: rgb(31 41 55 / 11%); }
