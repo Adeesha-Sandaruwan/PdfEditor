@@ -5,7 +5,7 @@ import { Check, Copy, FileText, LoaderCircle, LogOut, MessageCircle, Save, Share
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { TextAnnotation } from "@/lib/pdf/annotations";
 import { isSupabaseConfigured, getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { acceptInvite, addComment, createInvite, createSharedDocument, deleteSyncedAnnotation, getCollaborators, listComments, listSharedDocuments, loadSharedDocument, syncAnnotation } from "@/lib/collaboration/documents";
+import { acceptInvite, addComment, createInvite, createSharedDocument, deleteSyncedAnnotation, getCollaborators, listComments, listSharedDocuments, loadSharedDocument, removeSharedDocument, syncAnnotation } from "@/lib/collaboration/documents";
 import type { Collaborator, InviteRole, SharedComment, SharedDocument } from "@/lib/collaboration/types";
 import { AuthDialog } from "./auth-dialog";
 
@@ -18,6 +18,9 @@ type Props = {
   onReadOnlyChange: (readOnly: boolean) => void;
   onDocumentsChange: (documents: SharedDocument[]) => void;
   onSignedInChange: (signedIn: boolean) => void;
+  onCloudDocumentChange: (context: { id: string; isOwner: boolean } | null) => void;
+  onCloseWorkspace: () => void;
+  onDeleteCloudLocalCopy: () => Promise<void>;
 };
 
 function mergeRemoteAnnotations(base: TextAnnotation[], local: TextAnnotation[], remote: TextAnnotation[]) {
@@ -50,7 +53,7 @@ function readPendingInvite() {
   return token;
 }
 
-export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onReadOnlyChange, onDocumentsChange, onSignedInChange }: Props) {
+export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onReadOnlyChange, onDocumentsChange, onSignedInChange, onCloudDocumentChange, onCloseWorkspace, onDeleteCloudLocalCopy }: Props) {
   const client = useMemo(() => getSupabaseBrowserClient(), []);
   const [isOpen, setIsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
@@ -100,6 +103,10 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     const canEdit = !sharedDocument || sharedDocument.owner_id === user?.id || collaborators.some((member) => member.user_id === user?.id && member.role === "editor");
     onReadOnlyChange(!canEdit);
   }, [collaborators, onReadOnlyChange, sharedDocument, user?.id]);
+
+  useEffect(() => {
+    onCloudDocumentChange(sharedDocument ? { id: sharedDocument.id, isOwner: sharedDocument.owner_id === user?.id } : null);
+  }, [onCloudDocumentChange, sharedDocument, user?.id]);
 
   useEffect(() => {
     if (activeFile.current && file && activeFile.current !== file) {
@@ -154,6 +161,39 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     window.addEventListener("egotech:open-cloud-document", handleOpenRecent);
     return () => window.removeEventListener("egotech:open-cloud-document", handleOpenRecent);
   }, [documents, loadCloudDocument]);
+
+  useEffect(() => {
+    const handleDeleteCloudDocument = (event: Event) => {
+      const documentId = (event as CustomEvent<string>).detail;
+      if (!sharedDocument || sharedDocument.id !== documentId || !user) return;
+      if (busy) return;
+      if (sharedDocument.owner_id !== user.id) {
+        if (!window.confirm("You do not own this cloud document. Close it from your workspace? The owner’s shared document will stay available to collaborators.")) return;
+        setSharedDocument(null);
+        setIsOpen(false);
+        onCloseWorkspace();
+        return;
+      }
+      if (!window.confirm(`Permanently delete “${sharedDocument.title}” from your cloud workspace and close it? This removes access for all collaborators.`)) return;
+      setBusy(true); setProblem("");
+      void (async () => {
+        try {
+          await removeSharedDocument(client!, sharedDocument.id, sharedDocument.storage_path);
+          const nextDocuments = documents.filter((document) => document.id !== sharedDocument.id);
+          setDocuments(nextDocuments); onDocumentsChange(nextDocuments);
+          let localCopyWarning = "";
+          try { await onDeleteCloudLocalCopy(); }
+          catch { localCopyWarning = " The device recovery copy could not be cleared."; }
+          setSharedDocument(null); setComments([]); setCollaborators([]); setPresence([]); setIsOpen(false);
+          onCloseWorkspace();
+          setNotice(`Cloud document deleted and closed.${localCopyWarning}`);
+        } catch (reason) { setProblem(reason instanceof Error ? reason.message : "The shared document could not be deleted."); }
+        finally { setBusy(false); }
+      })();
+    };
+    window.addEventListener("egotech:delete-cloud-document", handleDeleteCloudDocument);
+    return () => window.removeEventListener("egotech:delete-cloud-document", handleDeleteCloudDocument);
+  }, [busy, client, documents, onCloseWorkspace, onDeleteCloudLocalCopy, onDocumentsChange, sharedDocument, user]);
 
   useEffect(() => {
     if (!client || !user || !sharedDocument) return;
@@ -253,7 +293,10 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
       const doc = await createSharedDocument(client, file, annotations);
       activeFile.current = file;
       syncedAnnotationsRef.current = annotations;
-      setSharedDocument(doc); setDocuments((current) => { const next = [doc, ...current.filter((entry) => entry.id !== doc.id)]; onDocumentsChange(next); return next; });
+      const nextDocuments = [doc, ...documents.filter((entry) => entry.id !== doc.id)];
+      setSharedDocument(doc);
+      setDocuments(nextDocuments);
+      onDocumentsChange(nextDocuments);
       setNotice("Saved to your cloud workspace. Invite teammates to collaborate.");
     } catch (reason) { setProblem(reason instanceof Error ? reason.message : "The document could not be saved to cloud."); }
     finally { setBusy(false); }

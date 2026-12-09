@@ -12,6 +12,7 @@ import {
   Plus,
   ScanText,
   PenLine,
+  Trash2,
   TextCursorInput,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ type WorkspaceSidebarProps = {
   activePanel: WorkspacePanel;
   hasDocument: boolean;
   onHelp: () => void;
+  onClearLocalData: () => void;
   isSignedIn: boolean;
 };
 
@@ -40,6 +42,7 @@ export function WorkspaceSidebar({
   activePanel,
   hasDocument,
   onHelp,
+  onClearLocalData,
   isSignedIn,
 }: WorkspaceSidebarProps) {
   return (
@@ -206,6 +209,10 @@ export function WorkspaceSidebar({
 
             {isSignedIn ? "Account sync available" : "Local processing"}
           </div>
+
+          <button onClick={onClearLocalData} className="mt-3 inline-flex items-center gap-1.5 text-[9px] text-slate-500 hover:text-slate-300">
+            <Trash2 size={11}/> Clear saved copies on this device
+          </button>
 
         </div>
 

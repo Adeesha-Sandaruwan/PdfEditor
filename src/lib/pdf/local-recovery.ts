@@ -87,6 +87,28 @@ export async function listRecentRecoveryDrafts(): Promise<RecentRecoveryDraft[]>
 
 export const clearActiveRecoveryDraft = () => request<undefined>(STORE, "readwrite", (store) => store.delete(KEY));
 
+export async function deleteRecentRecoveryDraft(file: File): Promise<void> {
+  const db = await openDatabase();
+  const recentId = `recent:${encodeURIComponent(file.name)}:${file.size}:${file.lastModified}`;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([STORE, RECENT_STORE], "readwrite");
+      const activeStore = tx.objectStore(STORE);
+      const read = activeStore.get(KEY);
+      read.onsuccess = () => {
+        const active = read.result as ({ recentId?: string; file?: File } | undefined);
+        const activeFile = active?.file;
+        const isMatchingLegacyDraft = Boolean(activeFile && activeFile.name === file.name && activeFile.size === file.size && activeFile.lastModified === file.lastModified);
+        if (active?.recentId === recentId || isMatchingLegacyDraft) activeStore.delete(KEY);
+        tx.objectStore(RECENT_STORE).delete(recentId);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Could not remove the local recent document."));
+      tx.onabort = () => reject(tx.error ?? new Error("Could not remove the local recent document."));
+    });
+  } finally { db.close(); }
+}
+
 export async function clearRecoveryDraft(): Promise<void> {
   const db = await openDatabase();
   try {

@@ -28,7 +28,7 @@ import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 import { createBlankPdfFile } from "@/lib/pdf/create-blank-pdf";
 import { PageOcrDialog } from "@/components/ocr/page-ocr-dialog";
 import type { OcrWord } from "@/lib/ocr/types";
-import { clearActiveRecoveryDraft, clearRecoveryDraft, listRecentRecoveryDrafts, readRecoveryDraft, saveRecoveryDraft, type RecentRecoveryDraft, type RecoveryDraft } from "@/lib/pdf/local-recovery";
+import { clearActiveRecoveryDraft, clearRecoveryDraft, deleteRecentRecoveryDraft, listRecentRecoveryDrafts, readRecoveryDraft, saveRecoveryDraft, type RecentRecoveryDraft, type RecoveryDraft } from "@/lib/pdf/local-recovery";
 import { ExportDialog } from "./export-dialog";
 import { flattenAnnotatedPdf } from "@/lib/pdf/flatten-pdf";
 import { HelpFeedbackDialog } from "./help-feedback-dialog";
@@ -77,6 +77,7 @@ export function PdfWorkspace() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [collaborationReadOnly, setCollaborationReadOnly] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [cloudDocumentContext, setCloudDocumentContext] = useState<{ id: string; isOwner: boolean } | null>(null);
   const [flattenProgress, setFlattenProgress] = useState<{ current: number; total: number } | null>(null);
   const flattenController = useRef<AbortController | null>(null);
   const canUndo = canUndoText || canUndoPage;
@@ -306,9 +307,7 @@ export function PdfWorkspace() {
     return () => window.removeEventListener("keydown", handleShortcut);
   }, [handleRedo, handleUndo, remove, selectedId]);
 
-  const closeDocument = useCallback(() => {
-    if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
-    if ((annotations.length > 0 || canUndoPage) && !window.confirm("Close this PDF and clear its unsaved changes from the workspace?")) return;
+  const clearWorkspaceDocument = useCallback(() => {
     void openPdf?.document.cleanup();
     setOpenPdf(null);
     setActivePage(1);
@@ -318,7 +317,42 @@ export function PdfWorkspace() {
     reset();
     clearPageHistory();
     setError("");
-  }, [annotations.length, canUndoPage, clearPageHistory, isExporting, isLoading, isPageProcessing, isSavingProject, openPdf, reset]);
+    setCollaborationReadOnly(false);
+  }, [clearPageHistory, openPdf, reset]);
+
+  const closeDocument = useCallback(() => {
+    if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
+    if ((annotations.length > 0 || canUndoPage) && !window.confirm("Close this PDF and clear its unsaved changes from the workspace?")) return;
+    clearWorkspaceDocument();
+  }, [annotations.length, canUndoPage, clearWorkspaceDocument, isExporting, isLoading, isPageProcessing, isSavingProject]);
+
+  const deleteLocalDocument = useCallback(async () => {
+    if (!openPdf || isLoading || isPageProcessing || isExporting || isSavingProject) return;
+    if (!window.confirm(`Remove “${openPdf.file.name}” from this workspace and delete its saved recovery copy? The original file on your computer will not be deleted.`)) return;
+    let cleanupWarning = false;
+    try {
+      await deleteRecentRecoveryDraft(openPdf.file);
+      setLocalRecentDocuments(await listRecentRecoveryDrafts());
+    } catch { cleanupWarning = true; }
+    clearWorkspaceDocument();
+    setRecoveryMessage(cleanupWarning
+      ? "Document closed, but its saved local recovery copy could not be deleted. Use Clear saved copies on this device to try again."
+      : "Document removed from this workspace and local recents.");
+  }, [clearWorkspaceDocument, isExporting, isLoading, isPageProcessing, isSavingProject, openPdf]);
+
+  const deleteCurrentDocument = useCallback(() => {
+    if (cloudDocumentContext) {
+      window.dispatchEvent(new CustomEvent("egotech:delete-cloud-document", { detail: cloudDocumentContext.id }));
+      return;
+    }
+    void deleteLocalDocument();
+  }, [cloudDocumentContext, deleteLocalDocument]);
+
+  const removeDeletedCloudLocalCopy = useCallback(async () => {
+    if (!openPdf) return;
+    await deleteRecentRecoveryDraft(openPdf.file);
+    setLocalRecentDocuments(await listRecentRecoveryDrafts());
+  }, [openPdf]);
 
   const handleDrop = useCallback((file: File) => {
     setIsDragging(false);
@@ -652,10 +686,10 @@ export function PdfWorkspace() {
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} isSignedIn={isSignedIn} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} onClearLocalData={() => { if (window.confirm("Clear all saved local recovery copies and recent document tiles from this device? Open PDF files will remain on your computer.")) void clearSavedData(); }} isSignedIn={isSignedIn} /></aside>
         <main className="app-main min-w-0 flex-1">
           {helpOpen && <HelpFeedbackDialog onClose={() => setHelpOpen(false)} />}
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} onReadOnlyChange={setCollaborationReadOnly} onDocumentsChange={setCloudRecentDocuments} onSignedInChange={setIsSignedIn} />} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onDeleteDocument={deleteCurrentDocument} deleteLabel={cloudDocumentContext ? cloudDocumentContext.isOwner ? "Delete shared cloud document" : "Close shared document" : "Delete document from workspace"} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} onReadOnlyChange={setCollaborationReadOnly} onDocumentsChange={setCloudRecentDocuments} onSignedInChange={setIsSignedIn} onCloudDocumentChange={setCloudDocumentContext} onCloseWorkspace={clearWorkspaceDocument} onDeleteCloudLocalCopy={removeDeletedCloudLocalCopy} />} />
           {exportOpen && <ExportDialog busy={isExporting || isSavingProject} progress={flattenProgress} onClose={() => setExportOpen(false)} onCancel={() => flattenController.current?.abort()} onPreserve={() => void exportPdf()} onFlatten={() => void exportFlattened()} onProject={() => { setExportOpen(false); void saveProject(); }} />}
           {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
           {recoveryCandidate && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="glass-panel w-full max-w-md rounded-2xl border border-white/10 bg-[#14151f] p-5 shadow-2xl"><h2 id="recovery-title" className="text-base font-semibold text-white">Recover your last document?</h2><p className="mt-2 text-sm leading-6 text-slate-400"><strong className="text-slate-200">{recoveryCandidate.file.name}</strong> · {recoveryCandidate.annotations.length} edits · saved {new Date(recoveryCandidate.savedAt).toLocaleString()}</p><p className="mt-2 text-xs leading-5 text-slate-500">This recovery copy is stored in this browser on this device.</p><div className="mt-5 flex justify-end gap-2"><button disabled={recoveryBusy} onClick={() => void discardRecovery()} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Discard</button><button disabled={recoveryBusy} onClick={() => void restoreRecovery()} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white">{recoveryBusy ? "Working…" : "Restore document"}</button></div></section></div>}
