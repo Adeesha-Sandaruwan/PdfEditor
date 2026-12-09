@@ -119,6 +119,34 @@ grant execute on function public.create_document_invite(uuid, text, text) to aut
 revoke all on function public.accept_document_invite(text) from public, anon;
 grant execute on function public.accept_document_invite(text) to authenticated;
 
+create or replace function public.upsert_shared_annotation(target_id uuid, annotation_id text, annotation jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.can_edit_document(target_id) then raise exception 'You do not have edit access to this document'; end if;
+  if annotation ->> 'id' is distinct from annotation_id then raise exception 'Annotation id does not match'; end if;
+  update public.shared_documents d
+    set annotations = (select coalesce(jsonb_agg(item), '[]'::jsonb) from jsonb_array_elements(d.annotations) item where item ->> 'id' <> annotation_id) || jsonb_build_array(annotation),
+        updated_at = now()
+    where d.id = target_id;
+end;
+$$;
+
+create or replace function public.delete_shared_annotation(target_id uuid, annotation_id text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.can_edit_document(target_id) then raise exception 'You do not have edit access to this document'; end if;
+  update public.shared_documents d
+    set annotations = (select coalesce(jsonb_agg(item), '[]'::jsonb) from jsonb_array_elements(d.annotations) item where item ->> 'id' <> annotation_id),
+        updated_at = now()
+    where d.id = target_id;
+end;
+$$;
+
+revoke all on function public.upsert_shared_annotation(uuid, text, jsonb) from public, anon;
+grant execute on function public.upsert_shared_annotation(uuid, text, jsonb) to authenticated;
+revoke all on function public.delete_shared_annotation(uuid, text) from public, anon;
+grant execute on function public.delete_shared_annotation(uuid, text) to authenticated;
+
 create policy "document members can broadcast presence and changes" on realtime.messages
   for all to authenticated
   using (realtime.topic() like 'document:%' and public.can_access_document(split_part(realtime.topic(), ':', 2)::uuid))
