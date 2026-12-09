@@ -562,6 +562,27 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
 .app-frame[data-theme="light"] .collab-secondary,.app-frame[data-theme="light"] .collab-icon-button { border-color: rgb(31 41 55 / 13%); background: white; color: #4b5061; }
 @media (max-width: 540px) { .collab-drawer { padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); } .collab-dialog { padding: 21px; } .collab-overlay { align-items: flex-end; } .collab-drawer { max-height: 94dvh; height: 94dvh; border-radius: 22px 22px 0 0; } }
 .app-frame[data-theme="light"] :is(.eyebrow,.sidebar-shortcut,.soon-tag,.topbar-kicker,.welcome-description,.welcome-trust-note,.page-drag-hint,.footer-hint,.pdf-stage-note,.pdf-search-help,.pdf-search-empty,.property-note,.replace-mode-note,.recovery-status) { color: #6b7081; }
+
+.recent-documents { width: min(980px, 100%); margin: 0 auto 28px; text-align: left; }
+.recent-documents-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.recent-documents-heading > div > span { color: #9b91b6; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.recent-documents-heading h3 { margin: 3px 0 0; color: #f0eef7; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.recent-documents-count { color: #8f91a4; font-size: 11px; }
+.recent-documents-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.recent-document-tile { display: flex; min-width: 0; align-items: center; gap: 11px; border: 1px solid rgb(255 255 255 / 9%); border-radius: 15px; background: linear-gradient(135deg,rgb(255 255 255 / 5%),rgb(255 255 255 / 2%)); padding: 12px; color: inherit; text-align: left; transition: transform .16s ease,border-color .16s ease,background .16s ease; }
+.recent-document-tile:hover:not(:disabled) { transform: translateY(-2px); border-color: rgb(177 145 255 / 45%); background: rgb(139 92 246 / 8%); }
+.recent-document-tile:disabled { opacity: .55; }
+.recent-document-icon { display: grid; width: 38px; height: 42px; flex: 0 0 auto; place-items: center; border: 1px solid rgb(167 139 250 / 22%); border-radius: 10px; background: rgb(139 92 246 / 12%); color: #c6aaff; }
+.recent-document-icon.local { border-color: rgb(110 231 183 / 18%); background: rgb(16 185 129 / 8%); color: #7de2bd; }
+.recent-document-copy { display: grid; min-width: 0; flex: 1; gap: 5px; }
+.recent-document-copy strong { overflow: hidden; color: #e6e3ef; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.recent-document-copy small { color: #898b9e; font-size: 10px; }
+.recent-document-tag { flex: 0 0 auto; border: 1px solid rgb(167 139 250 / 18%); border-radius: 20px; padding: 4px 7px; color: #bba2ed; font-size: 9px; }
+.recent-document-tag.local { border-color: rgb(110 231 183 / 16%); color: #79d8b5; }
+.app-frame[data-theme="light"] .recent-documents-heading h3,.app-frame[data-theme="light"] .recent-document-copy strong { color: #282a38; }
+.app-frame[data-theme="light"] .recent-document-tile { border-color: rgb(31 41 55 / 12%); background: white; }
+.app-frame[data-theme="light"] .recent-document-copy small,.app-frame[data-theme="light"] .recent-documents-count { color: #686d7d; }
+@media (max-width: 600px) { .recent-documents { margin-bottom: 20px; } .recent-documents-grid { grid-template-columns: 1fr; } .recent-document-tag { display: none; } }
 .app-frame[data-theme="light"] :is(.viewer-body,.pdf-stage,.organizer-page-window,.page-strip-list) { background: #e5e8f0; }
 .app-frame[data-theme="light"] :is(.viewer-footer,.page-strip-header,.page-organizer-item,.organizer-footer,.page-actions,.annotation-tool-tray-heading) { border-color: rgb(31 41 55 / 11%); }
 .app-frame[data-theme="light"] :is(.organizer-heading,.page-count,.page-thumb-number,.organizer-selection-count,.page-window-controls,.toolbar-separator) { color: #505567; }

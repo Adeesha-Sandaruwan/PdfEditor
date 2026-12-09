@@ -16,6 +16,7 @@ type Props = {
   onOpenDocument: (file: File, annotations: TextAnnotation[]) => Promise<void> | void;
   onRemoteAnnotations: (annotations: TextAnnotation[]) => void;
   onPermissionChange: (canEdit: boolean) => void;
+  onDocumentsChange: (documents: SharedDocument[]) => void;
 };
 
 function mergeRemoteAnnotations(base: TextAnnotation[], local: TextAnnotation[], remote: TextAnnotation[]) {
@@ -48,7 +49,7 @@ function readPendingInvite() {
   return token;
 }
 
-export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onPermissionChange }: Props) {
+export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument, onRemoteAnnotations, onPermissionChange, onDocumentsChange }: Props) {
   const client = useMemo(() => getSupabaseBrowserClient(), []);
   const [isOpen, setIsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
@@ -113,19 +114,29 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
     void client.auth.getSession().then(({ data }) => { if (mounted) { setUser(data.session?.user ?? null); setSessionReady(true); } });
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
-      if (!session) { setSharedDocument(null); setDocuments([]); setCollaborators([]); setComments([]); setPresence([]); }
+      if (!session) { setSharedDocument(null); setDocuments([]); onDocumentsChange([]); setCollaborators([]); setComments([]); setPresence([]); }
     });
     return () => { mounted = false; listener.subscription.unsubscribe(); };
-  }, [client]);
+  }, [client, onDocumentsChange]);
 
   const refreshDocuments = useCallback(async () => {
     if (!client || !user) return;
     setProblem("");
-    try { setDocuments(await listSharedDocuments(client)); }
+    try { const rows = await listSharedDocuments(client); setDocuments(rows); onDocumentsChange(rows); }
     catch (reason) { setProblem(reason instanceof Error ? reason.message : "Could not load cloud documents."); }
-  }, [client, user]);
+  }, [client, onDocumentsChange, user]);
 
   useEffect(() => { if (user) void refreshDocuments(); }, [user, refreshDocuments]);
+
+  useEffect(() => {
+    const handleOpenRecent = (event: Event) => {
+      const documentId = (event as CustomEvent<string>).detail;
+      const document = documents.find((entry) => entry.id === documentId);
+      if (document) void loadCloudDocument(document);
+    };
+    window.addEventListener("egotech:open-cloud-document", handleOpenRecent);
+    return () => window.removeEventListener("egotech:open-cloud-document", handleOpenRecent);
+  }, [documents, loadCloudDocument]);
 
   const loadCloudDocument = useCallback(async (doc: SharedDocument) => {
     if (!client) return;
@@ -221,7 +232,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
         window.sessionStorage.removeItem("egotech-pdf-pending-invite");
         const docs = await listSharedDocuments(client);
         if (!active) return;
-        setDocuments(docs);
+        setDocuments(docs); onDocumentsChange(docs);
         const doc = docs.find((entry) => entry.id === documentId);
         if (doc) await loadCloudDocument(doc);
         setPendingInviteToken(null);
@@ -231,7 +242,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
       }
     })();
     return () => { active = false; };
-  }, [client, loadCloudDocument, pendingInviteToken, user]);
+  }, [client, loadCloudDocument, onDocumentsChange, pendingInviteToken, user]);
 
   const saveToCloud = async () => {
     if (!client || !user || !file) return;
@@ -240,7 +251,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
       const doc = await createSharedDocument(client, user.id, file, annotations);
       activeFile.current = file;
       syncedAnnotationsRef.current = annotations;
-      setSharedDocument(doc); setDocuments((current) => [doc, ...current.filter((entry) => entry.id !== doc.id)]);
+      setSharedDocument(doc); setDocuments((current) => { const next = [doc, ...current.filter((entry) => entry.id !== doc.id)]; onDocumentsChange(next); return next; });
       setNotice("Saved to your cloud workspace. Invite teammates to collaborate.");
     } catch (reason) { setProblem(reason instanceof Error ? reason.message : "The document could not be saved to cloud."); }
     finally { setBusy(false); }
@@ -285,7 +296,7 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
         {client && !sessionReady && <div className="collab-loading"><LoaderCircle size={18} className="animate-spin"/> Checking account…</div>}
         {client && sessionReady && !user && <><div className="collab-callout"><strong>Your PDF stays local until you choose to save it.</strong><p>Cloud saving uploads a private copy so you can reopen it on another device and share it with named collaborators.</p></div><button className="collab-primary" onClick={() => setAuthOpen(true)}>Sign in or create account</button></>}
         {client && user && <>
-          <div className="collab-toolbar"><div className="collab-status"><span className={`collab-live-dot ${syncState === "error" ? "is-error" : ""}`}/>{sharedDocument ? syncState === "live" ? "Live and synced" : syncState === "saving" ? "Saving edits…" : syncState === "error" ? "Sync needs attention" : syncState === "offline" ? "Offline · local recovery active" : "Connecting…" : "Online account"}</div><button className="collab-text-button" onClick={async () => { await client.auth.signOut(); setSharedDocument(null); }}> <LogOut size={14}/> Sign out</button></div>
+          <div className="collab-toolbar"><div className="collab-status"><span className={`collab-live-dot ${syncState === "error" ? "is-error" : ""}`}/>{sharedDocument ? syncState === "live" ? "Live and synced" : syncState === "saving" ? "Saving edits…" : syncState === "error" ? "Sync needs attention" : syncState === "offline" ? "Offline · local recovery active" : "Connecting…" : "Online account"}</div><button className="collab-text-button" onClick={async () => { await client.auth.signOut(); setSharedDocument(null); setDocuments([]); onDocumentsChange([]); }}> <LogOut size={14}/> Sign out</button></div>
           {sharedDocument && syncState === "error" && <div className="collab-callout"><strong>Your local edits are still on this device.</strong><p>Reconnect to the internet, then retry. Keep this tab open until the status returns to live.</p><button className="collab-secondary" onClick={() => { setProblem(""); setRetryCount((count) => count + 1); }}>Retry sync</button></div>}
           {sharedDocument && !networkOnline && <div className="collab-callout"><strong>Offline editing continues locally.</strong><p>Cloud edits and comments resume after the connection returns. This editor does not queue server updates while disconnected, so keep the tab open and retry sync after reconnecting.</p></div>}
           {file && !sharedDocument && <button className="collab-primary" disabled={busy} onClick={() => void saveToCloud()}>{busy ? <LoaderCircle className="animate-spin" size={16}/> : <Save size={16}/>} Save current PDF to cloud</button>}

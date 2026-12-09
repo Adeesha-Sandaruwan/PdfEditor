@@ -28,11 +28,12 @@ import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 import { createBlankPdfFile } from "@/lib/pdf/create-blank-pdf";
 import { PageOcrDialog } from "@/components/ocr/page-ocr-dialog";
 import type { OcrWord } from "@/lib/ocr/types";
-import { clearRecoveryDraft, readRecoveryDraft, saveRecoveryDraft, type RecoveryDraft } from "@/lib/pdf/local-recovery";
+import { clearActiveRecoveryDraft, clearRecoveryDraft, listRecentRecoveryDrafts, readRecoveryDraft, saveRecoveryDraft, type RecentRecoveryDraft, type RecoveryDraft } from "@/lib/pdf/local-recovery";
 import { ExportDialog } from "./export-dialog";
 import { flattenAnnotatedPdf } from "@/lib/pdf/flatten-pdf";
 import { HelpFeedbackDialog } from "./help-feedback-dialog";
 import { CollaborationHub } from "@/components/collaboration/collaboration-hub";
+import type { SharedDocument } from "@/lib/collaboration/types";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
 
@@ -65,6 +66,8 @@ export function PdfWorkspace() {
   const [isSavingProject, setIsSavingProject] = useState(false);
   const [ocrOpen, setOcrOpen] = useState(false);
   const [recoveryCandidate, setRecoveryCandidate] = useState<RecoveryDraft | null>(null);
+  const [localRecentDocuments, setLocalRecentDocuments] = useState<RecentRecoveryDraft[]>([]);
+  const [cloudRecentDocuments, setCloudRecentDocuments] = useState<SharedDocument[]>([]);
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState("");
   const [recoveryBusy, setRecoveryBusy] = useState(false);
@@ -102,9 +105,15 @@ export function PdfWorkspace() {
 
   useEffect(() => {
     let active = true;
-    void readRecoveryDraft().then((draft) => {
+    void Promise.all([readRecoveryDraft(), listRecentRecoveryDrafts()]).then(([draft, recent]) => {
       if (!active) return;
-      if (draft?.file instanceof File && Array.isArray(draft.annotations)) setRecoveryCandidate(draft);
+      const validDraft = draft?.file instanceof File && Array.isArray(draft.annotations) ? draft : null;
+      setLocalRecentDocuments(recent);
+      if (validDraft) {
+        setRecoveryCandidate(validDraft);
+        const alreadyListed = recent.some((entry) => entry.file.name === validDraft.file.name && entry.file.size === validDraft.file.size && entry.file.lastModified === validDraft.file.lastModified);
+        if (!alreadyListed) void saveRecoveryDraft(validDraft).then(() => listRecentRecoveryDrafts()).then((migrated) => { if (active) setLocalRecentDocuments(migrated); }).catch(() => undefined);
+      }
       setRecoveryChecked(true);
     }).catch(() => { if (active) { setRecoveryMessage("Local recovery storage is unavailable in this browser."); setRecoveryChecked(true); } });
     return () => { active = false; };
@@ -129,7 +138,8 @@ export function PdfWorkspace() {
     if (!recoveryChecked || recoveryCandidate || !recoveryEnabled || !openPdf) return;
     const timer = window.setTimeout(() => {
       void saveRecoveryDraft({ file: openPdf.file, annotations, activePage, savedAt: Date.now() })
-        .then(() => setRecoveryMessage("Changes are being saved on this device."))
+        .then(() => { setRecoveryMessage("Changes are being saved on this device."); return listRecentRecoveryDrafts(); })
+        .then((recent) => setLocalRecentDocuments(recent))
         .catch(() => setRecoveryMessage("Local recovery could not save this document. Download a project to keep a copy."));
     }, 1200);
     return () => window.clearTimeout(timer);
@@ -138,14 +148,14 @@ export function PdfWorkspace() {
   const clearSavedData = useCallback(async () => {
     setRecoveryEnabled(false);
     setRecoveryBusy(true);
-    try { await clearRecoveryDraft(); setRecoveryMessage("Saved recovery data cleared. New work will not be autosaved until you reload the workspace."); }
+    try { await clearRecoveryDraft(); setLocalRecentDocuments([]); setRecoveryMessage("Saved recovery data cleared. New work will not be autosaved until you reload the workspace."); }
     catch { setRecoveryMessage("Saved recovery data could not be cleared."); setRecoveryEnabled(true); }
     finally { setRecoveryBusy(false); }
   }, []);
 
   const discardRecovery = useCallback(async () => {
     setRecoveryBusy(true);
-    try { await clearRecoveryDraft(); setRecoveryCandidate(null); setRecoveryMessage("Recovered draft discarded."); }
+    try { await clearActiveRecoveryDraft(); setRecoveryCandidate(null); setRecoveryMessage("Recovered draft dismissed. Your recent document tile is still available."); }
     catch { setRecoveryMessage("Saved recovery data could not be cleared."); }
     finally { setRecoveryBusy(false); }
   }, []);
@@ -179,7 +189,7 @@ export function PdfWorkspace() {
     setExportMessage(`${created.length} reviewed OCR word${created.length === 1 ? "" : "s"} added as searchable text. Review visual alignment before exporting.`);
   }, [activePage, add, annotations.length, openPdf, page]);
 
-  const openFile = useCallback(async (file: File) => {
+  const openFile = useCallback(async (file: File, recentDraft?: RecentRecoveryDraft) => {
     if (isLoading || isPageProcessing || isExporting || isSavingProject) return;
     setError("");
     if (file.size > MAX_FILE_SIZE) {
@@ -198,7 +208,7 @@ export function PdfWorkspace() {
       }
       if (openPdf) await openPdf.document.cleanup();
       setOpenPdf({ file: pdfFile, document, pageCount: document.numPages, openedAt: Date.now() });
-      setActivePage(1);
+      setActivePage(recentDraft ? Math.min(Math.max(1, recentDraft.activePage), document.numPages) : 1);
       setSelectedPages([]);
       setZoom(1);
       setSidebarOpen(false);
@@ -210,6 +220,7 @@ export function PdfWorkspace() {
       setActiveSearchMatchId(null);
       reset();
       if (project) loadAnnotations(project.metadata.annotations);
+      else if (recentDraft) loadAnnotations(recentDraft.annotations);
       clearPageHistory();
       setExportMessage("");
     } catch (reason) {
@@ -642,7 +653,7 @@ export function PdfWorkspace() {
         <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} /></aside>
         <main className="app-main min-w-0 flex-1">
           {helpOpen && <HelpFeedbackDialog onClose={() => setHelpOpen(false)} />}
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} onPermissionChange={setCollaborationReadOnly} />} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onClearRecovery={() => { if (window.confirm("Clear this browser’s locally saved recovery data? The open document will stay in memory.")) void clearSavedData(); }} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} onPermissionChange={setCollaborationReadOnly} onDocumentsChange={setCloudRecentDocuments} />} />
           {exportOpen && <ExportDialog busy={isExporting || isSavingProject} progress={flattenProgress} onClose={() => setExportOpen(false)} onCancel={() => flattenController.current?.abort()} onPreserve={() => void exportPdf()} onFlatten={() => void exportFlattened()} onProject={() => { setExportOpen(false); void saveProject(); }} />}
           {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
           {recoveryCandidate && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="glass-panel w-full max-w-md rounded-2xl border border-white/10 bg-[#14151f] p-5 shadow-2xl"><h2 id="recovery-title" className="text-base font-semibold text-white">Recover your last document?</h2><p className="mt-2 text-sm leading-6 text-slate-400"><strong className="text-slate-200">{recoveryCandidate.file.name}</strong> · {recoveryCandidate.annotations.length} edits · saved {new Date(recoveryCandidate.savedAt).toLocaleString()}</p><p className="mt-2 text-xs leading-5 text-slate-500">This recovery copy is stored in this browser on this device.</p><div className="mt-5 flex justify-end gap-2"><button disabled={recoveryBusy} onClick={() => void discardRecovery()} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Discard</button><button disabled={recoveryBusy} onClick={() => void restoreRecovery()} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white">{recoveryBusy ? "Working…" : "Restore document"}</button></div></section></div>}
@@ -727,7 +738,7 @@ export function PdfWorkspace() {
                     annotationMode={workspacePanel === "annotate" && !collaborationReadOnly}
                   />}
                 </motion.section>
-              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} />}
+              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} localRecent={localRecentDocuments} cloudRecent={cloudRecentDocuments} onOpenLocalRecent={(draft) => void openFile(draft.file, draft)} onOpenCloudRecent={(documentId) => window.dispatchEvent(new CustomEvent("egotech:open-cloud-document", { detail: documentId }))} />}
             </AnimatePresence>
           </div>
           {isDragging && <div className="drop-overlay" aria-live="polite"><div className="drop-overlay-card"><FilePlus2 size={24} /><span>Drop your PDF to open it</span></div></div>}
