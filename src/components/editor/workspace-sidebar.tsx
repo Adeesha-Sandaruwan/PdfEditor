@@ -19,7 +19,7 @@ import {
 
 import { Brand } from "./brand";
 
-export type WorkspacePanel = "editor" | "organize" | "annotate";
+export type WorkspacePanel = "editor" | "organize" | "annotate" | "templates";
 
 type WorkspaceSidebarProps = {
   openFile: () => void;
@@ -27,6 +27,7 @@ type WorkspaceSidebarProps = {
   onOpenEditor: () => void;
   onOpenOrganizer: () => void;
   onOpenAnnotate: () => void;
+  onOpenTemplates: () => void;
   activePanel: WorkspacePanel;
   hasDocument: boolean;
   onHelp: () => void;
@@ -40,6 +41,7 @@ export function WorkspaceSidebar({
   onOpenEditor,
   onOpenOrganizer,
   onOpenAnnotate,
+  onOpenTemplates,
   activePanel,
   hasDocument,
   onHelp,
@@ -140,21 +142,16 @@ export function WorkspaceSidebar({
               </span>
             )}
           </Link>
-          <Link
-  href="/design-studio"
-  prefetch={false}
-  target={hasDocument ? "_blank" : undefined}
-  rel={hasDocument ? "noopener noreferrer" : undefined}
-  className="sidebar-link focus-ring"
-  title="Open Design Studio"
->
-  <LayoutTemplate size={16} />
-  <span>Design Studio</span>
-  <ArrowRight
-    size={14}
-    className="ml-auto text-slate-600"
-  />
-</Link>
+          <button
+            type="button"
+            onClick={onOpenTemplates}
+            className={`sidebar-link focus-ring ${activePanel === "templates" ? "sidebar-link-active" : ""}`}
+            title="Browse templates and open one in your PDF workspace"
+          >
+            <LayoutTemplate size={16} />
+            <span>Design Studio</span>
+            {activePanel === "templates" ? <span className="nav-pip" /> : <ArrowRight size={14} className="ml-auto text-slate-600" />}
+          </button>
         </nav>
       </div>
 
