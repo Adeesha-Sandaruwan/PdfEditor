@@ -33,7 +33,7 @@ function MiniTemplate({ templateIndex }: { templateIndex: number }) {
   </svg>;
 }
 
-function ProductPreview() {
+function ProductPreview({ templateIndex }: { templateIndex: number }) {
   return <div className="landing-product-wrap" aria-label="Preview of EgoTECH PDF Studio">
     <div className="landing-orbit landing-orbit-one"/><div className="landing-orbit landing-orbit-two"/>
     <motion.div className="landing-float-chip landing-chip-one" animate={{ y: [0, -7, 0], rotate: [0, -2, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}><span className="landing-chip-icon mint"><LockKeyhole size={15}/></span><span><b>Private by design</b><small>Processed in your browser</small></span><Check size={15} className="text-emerald-300"/></motion.div>
@@ -41,7 +41,7 @@ function ProductPreview() {
     <div className="landing-editor-card">
       <div className="landing-editor-top"><div className="flex items-center gap-2"><span className="landing-editor-mark"><FileText size={16}/></span><span><b>EgoTECH</b><small>PDF STUDIO</small></span></div><div className="landing-editor-actions"><i/><i/><i/></div></div>
       <div className="landing-editor-tools"><span className="landing-tool-active"><MousePointer2 size={13}/> Select</span><span><PenLine size={13}/> Text</span><span><Highlighter size={13}/> Highlight</span><span><Files size={13}/> Pages</span></div>
-      <div className="landing-page-stage"><div className="landing-page-thumbs"><b>Pages</b><span/><span/><span/></div><div className="landing-paper-preview"><div className="landing-paper-brand"><span/><span/></div><div className="landing-paper-title"/><div className="landing-paper-subtitle"/><div className="landing-paper-lines"><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="landing-paper-highlight"/><div className="landing-paper-signature"/></div></div>
+      <div className="landing-page-stage"><div className="landing-page-thumbs"><b>Pages</b><span/><span/><span/></div><div className="landing-paper-preview"><MiniTemplate templateIndex={templateIndex}/></div></div>
       <div className="landing-editor-foot"><span><span className="status-dot"/>On this device</span><span>Page 1 of 12</span><span>100%</span></div>
     </div>
     <div className="landing-sparkle landing-sparkle-a"><Sparkles size={22}/></div><div className="landing-sparkle landing-sparkle-b"><FileCheck2 size={24}/></div>
@@ -86,7 +86,7 @@ export function LandingPage() {
         <div className="landing-hero-actions"><Link href="/workspace" className="landing-button"><FilePlus2 size={17}/> Open your workspace <ArrowRight size={16}/></Link><a href="#features" className="landing-secondary-link"><span><Play size={12} fill="currentColor"/></span> Explore what you can do</a></div>
         <div className="landing-proof-row"><span><ShieldCheck size={15}/> Local-first privacy</span><span><Check size={15}/> No install required</span></div>
       </motion.div>
-      <motion.div className="landing-hero-visual" initial={{ opacity: 0, scale: .94, x: 18 }} animate={{ opacity: 1, scale: 1, x: 0 }} transition={{ duration: .8, delay: .12, ease: "easeOut" }}><ProductPreview/></motion.div>
+      <motion.div className="landing-hero-visual" initial={{ opacity: 0, scale: .94, x: 18 }} animate={{ opacity: 1, scale: 1, x: 0 }} transition={{ duration: .8, delay: .12, ease: "easeOut" }}><ProductPreview templateIndex={templateIndex}/></motion.div>
       <a href="#features" className="landing-scroll-cue"><span>SCROLL TO EXPLORE</span><ArrowDown size={14}/></a>
     </section>
 
@@ -103,7 +103,7 @@ export function LandingPage() {
     <motion.section className="landing-template-section landing-section" id="templates" initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .18 }} transition={{ duration: .65 }}>
       <div className="landing-section-heading"><div><p className="landing-section-kicker">A GOOD PLACE TO BEGIN</p><h2>Start with a layout.<br/><span>Make it yours.</span></h2></div><Link href="/workspace?panel=templates" className="landing-text-link">Browse all templates <ArrowRight size={15}/></Link></div>
       <div className="landing-template-carousel"><button type="button" className="landing-carousel-arrow" onClick={() => stepTemplate(-1)} aria-label="Previous template"><ArrowLeft size={17}/></button><motion.div key={template.id} className="landing-template-card" initial={{ opacity: .4, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .3 }}><div className="landing-template-preview"><div className="landing-template-paper"><MiniTemplate templateIndex={templateIndex}/></div><span className="landing-template-badge">POPULAR START</span></div><div className="landing-template-details"><div><span>{template.category}</span><h3>{template.name}</h3><p>{template.description}</p></div><Link href="/workspace?panel=templates" className="landing-template-use" aria-label={`Use ${template.name} template`}><ArrowUpRight size={17}/></Link></div></motion.div><button type="button" className="landing-carousel-arrow" onClick={() => stepTemplate(1)} aria-label="Next template"><ArrowRight size={17}/></button></div>
-      <div className="landing-template-quicklinks">{templates.slice(0, 5).map((item, index) => <button key={item.id} type="button" onClick={() => setTemplateIndex(index)} aria-current={index === templateIndex}>{item.name}<ArrowUpRight size={13}/></button>)}</div>
+      <div className="landing-template-quicklinks">{templates.slice(0, 8).map((item, index) => <button key={item.id} type="button" onClick={() => setTemplateIndex(index)} aria-current={index === templateIndex}>{item.name}<ArrowUpRight size={13}/></button>)}</div>
     </motion.section>
 
     <motion.section className="landing-company-section landing-section" id="company" initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .16 }} transition={{ duration: .65 }}>

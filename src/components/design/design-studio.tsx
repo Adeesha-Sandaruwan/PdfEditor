@@ -13,7 +13,7 @@ import { downloadPdf } from "@/lib/pdf/download-pdf";
 const storageKey = "egotech-design-studio-v2";
 const storageEvent = "egotech-design-storage";
 const templateIds = templates.map(t => t.id);
-const categories = ["All", "Resume", "Business", "Report", "Certificate", "Marketing"];
+const categories = ["All", "Resume", "Business", "Report", "Certificate", "Marketing", "Education", "Personal", "Food"];
 const accents = ["#6d28d9", "#2563eb", "#047857", "#be185d", "#172033", "#b45309"];
 const control = "w-full rounded-lg border border-current/20 bg-transparent px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-violet-500";
 const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-current/20 px-3 py-2 text-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-violet-500 disabled:cursor-not-allowed disabled:opacity-40";

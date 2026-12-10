@@ -1,4 +1,4 @@
-export type TemplateCategory = "Resume" | "Business" | "Certificate" | "Report" | "Marketing";
+export type TemplateCategory = "Resume" | "Business" | "Certificate" | "Report" | "Marketing" | "Education" | "Personal" | "Food";
 export type DesignRectangle = { type: "rectangle"; x: number; y: number; width: number; height: number; color: string };
 export type DesignText = { type: "text"; x: number; y: number; text: string; fontSize: number; color: string; bold?: boolean };
 export type DesignCircle = { type: "circle"; x: number; y: number; radius: number; color: string };
