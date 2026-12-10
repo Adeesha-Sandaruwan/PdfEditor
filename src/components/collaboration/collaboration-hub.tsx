@@ -252,8 +252,8 @@ export function CollaborationHub({ file, annotations, pageNumber, onOpenDocument
       if (!active) return;
       if (status === "SUBSCRIBED") {
         setSyncState("live");
-        const { error: presenceError } = await channel.track({ user_id: user.id, email: user.email, online_at: new Date().toISOString() });
-        if (presenceError) setProblem(`Live presence could not start: ${presenceError.message}`);
+        const presenceStatus = await channel.track({ user_id: user.id, email: user.email, online_at: new Date().toISOString() });
+        if (presenceStatus !== "ok") setProblem(`Live presence could not start (${presenceStatus}).`);
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setSyncState(navigator.onLine ? "error" : "offline");
     });
     return () => { active = false; void client.removeChannel(channel); setPresence([]); };

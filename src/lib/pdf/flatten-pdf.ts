@@ -11,7 +11,9 @@ export async function flattenAnnotatedPdf(file: File, annotations: TextAnnotatio
   if (signal?.aborted) throw new DOMException("Flattening cancelled.", "AbortError");
   const editedBytes = await exportAnnotatedPdf(file, annotations);
   if (editedBytes.byteLength > MAX_OUTPUT_BYTES) throw new Error("The edited PDF is too large to flatten within the 250 MB output limit.");
-  const intermediate = new File([editedBytes], file.name, { type: "application/pdf" });
+  const intermediateBuffer = new ArrayBuffer(editedBytes.byteLength);
+  new Uint8Array(intermediateBuffer).set(editedBytes);
+  const intermediate = new File([intermediateBuffer], file.name, { type: "application/pdf" });
   const source = await loadPdf(intermediate);
   const flattened = await PDFDocument.create();
   try {
@@ -41,5 +43,5 @@ export async function flattenAnnotatedPdf(file: File, annotations: TextAnnotatio
     const bytes = await flattened.save({ useObjectStreams: true });
     if (bytes.byteLength > MAX_OUTPUT_BYTES) throw new Error("The flattened PDF exceeds the 250 MB output limit.");
     return bytes;
-  } finally { await source.destroy(); }
+  } finally { await source.cleanup(); }
 }

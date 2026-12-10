@@ -1,7 +1,7 @@
 
 "use client";
 import Link from "next/link";
-import { ArrowLeft, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Check, Clipboard, FileImage, Moon, ScanText, Sparkles, Sun, Upload, X } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -10,8 +10,7 @@ import { recognizePage } from "@/lib/ocr";
 import type { OcrProgress, OcrResult } from "@/lib/ocr";
 
 const buttonClass =
-  "rounded-xl px-4 py-3 text-sm font-medium " +
-  "transition disabled:cursor-not-allowed disabled:opacity-40";
+  "ocr-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function OcrDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -25,6 +24,7 @@ export default function OcrDemo() {
   const [error, setError] = useState("");
   const [showBoxes, setShowBoxes] = useState(true);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [copied, setCopied] = useState(false);
 
   const [result, setResult] = useState<OcrResult | null>(null);
 
@@ -234,282 +234,65 @@ export default function OcrDemo() {
     controllerRef.current?.abort();
   }
 
+  async function copyRecognizedText() {
+    if (!result?.text) return;
+    try {
+      await navigator.clipboard.writeText(result.text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setError("Clipboard access is unavailable. Select and copy the extracted text instead.");
+    }
+  }
+
   return (
-    <main data-theme={theme} className="ocr-studio min-h-screen bg-[#101018] p-5 text-white md:p-10">
-      <div className="mx-auto max-w-7xl space-y-6">
+    <main data-theme={theme} className="ocr-studio min-h-screen bg-[#101018] px-4 py-5 text-white sm:px-6 sm:py-8 lg:px-10">
+      <div className="ocr-shell mx-auto max-w-[1440px]">
+        <header className="ocr-header">
+          <Link href="/workspace" prefetch={false} className="ocr-back-link"><ArrowLeft size={16}/> <span>Workspace</span></Link>
+          <div className="ocr-brand"><span className="ocr-brand-mark"><ScanText size={19}/></span><span><b>EgoTECH</b><small>PDF STUDIO</small></span></div>
+          <button type="button" onClick={toggleTheme} className="ocr-theme-toggle" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>{theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}<span>{theme === "dark" ? "Light mode" : "Dark mode"}</span></button>
+        </header>
 
-      <header className="space-y-5">
-
-<div className="flex flex-wrap items-center justify-between gap-3"><Link
-  href="/workspace"
-  prefetch={false}
-  className="inline-flex items-center gap-2 rounded-xl
-             border border-white/10 bg-white/5
-             px-4 py-2.5 text-sm text-zinc-300
-             transition hover:border-violet-500/40
-             hover:bg-violet-500/10 hover:text-violet-300
-             focus-visible:outline-2
-             focus-visible:outline-violet-400"
->
-  <ArrowLeft size={16} />
-  Back to Workspace
-</Link>
-<button type="button" onClick={toggleTheme} className="ocr-theme-toggle" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>{theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}<span>{theme === "dark" ? "Light mode" : "Dark mode"}</span></button></div>
-
-<div>
-  <p className="text-sm font-medium tracking-widest text-violet-400">
-    EGOTECH PDF STUDIO
-  </p>
-
-  <h1 className="mt-2 text-3xl font-bold">
-    OCR Studio
-  </h1>
-
-  <p className="mt-2 text-sm text-zinc-400">
-    Standalone browser-side text recognition.
-  </p>
-</div>
-
-</header>
-
-        <section className="flex flex-wrap gap-3">
-
-          <label className={`${buttonClass} cursor-pointer bg-zinc-800`}>
-            Select page image
-
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              disabled={running || loadingImage}
-              onChange={handleImageSelect}
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={loadSample}
-            disabled={running || loadingImage}
-            className={`${buttonClass} bg-zinc-800`}
-          >
-            Load sample
-          </button>
-
-          <button
-            type="button"
-            onClick={runOcr}
-            disabled={!hasImage || running || loadingImage}
-            className={`${buttonClass} bg-violet-600 hover:bg-violet-500`}
-          >
-            {running ? "Processing..." : "Run OCR"}
-          </button>
-
-          <button
-            type="button"
-            onClick={cancelOcr}
-            disabled={!running}
-            className={`${buttonClass} border border-red-500/40 text-red-400`}
-          >
-            Cancel
-          </button>
-
+        <section className="ocr-intro">
+          <div><p className="ocr-kicker"><Sparkles size={14}/> LOCAL DOCUMENT INTELLIGENCE</p><h1>OCR <span>Studio</span></h1><p>Turn a scanned page into searchable, usable text. Review the result before you take it back to your document.</p></div>
+          <div className="ocr-privacy-badge"><span/><span><b>Private by design</b><small>Recognition runs in your browser</small></span></div>
         </section>
 
-        <section
-          className="rounded-2xl border border-white/10 bg-white/5 p-5"
-          aria-live="polite"
-        >
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="capitalize text-zinc-300">
-              {loadingImage ? "Loading image" : progress.status}
-            </span>
-
-            <span className="text-violet-400">
-              {Math.round(progress.progress * 100)}%
-            </span>
-          </div>
-
-          <progress
-            aria-label="Current OCR stage progress"
-            value={progress.progress}
-            max={1}
-            className="mt-3 h-2 w-full accent-violet-500"
-          />
-
-          <p className="mt-2 text-xs text-zinc-500">
-            Progress is shown for the current processing stage.
-          </p>
+        <section className="ocr-command-bar" aria-label="Recognition actions">
+          <label className={`${buttonClass} ocr-button-secondary cursor-pointer`}><Upload size={16}/>{loadingImage ? "Loading image…" : hasImage ? "Choose another image" : "Choose page image"}<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={running || loadingImage} onChange={handleImageSelect}/></label>
+          <button type="button" onClick={loadSample} disabled={running || loadingImage} className={`${buttonClass} ocr-button-secondary`}>Load sample</button>
+          <button type="button" onClick={runOcr} disabled={!hasImage || running || loadingImage} className={`${buttonClass} ocr-button-primary`}><ScanText size={16}/>{running ? "Recognizing…" : "Recognize text"}</button>
+          {running && <button type="button" onClick={cancelOcr} className={`${buttonClass} ocr-button-cancel`}><X size={15}/> Cancel</button>}
+          <span className="ocr-file-name"><FileImage size={15}/>{fileName || "No page selected"}</span>
         </section>
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-300"
-          >
-            {error}
-          </div>
-        )}
+        <section className="ocr-progress-card" aria-live="polite">
+          <div className="ocr-progress-heading"><span><i className={running ? "is-working" : ""}/>{loadingImage ? "Preparing image" : progress.status}</span><b>{Math.round(progress.progress * 100)}%</b></div>
+          <progress aria-label="Current OCR stage progress" value={progress.progress} max={1}/>
+          <p>{running ? "Reading words and locating them on the page. You can cancel at any time." : "Choose a scanned page image to begin. Results are not sent to a server."}</p>
+        </section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        {error && <div role="alert" className="ocr-error">{error}</div>}
 
-          <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">
-                Page preview
-              </h2>
-
-              <label className="flex items-center gap-2 text-sm text-zinc-400">
-                <input
-                  type="checkbox"
-                  checked={showBoxes}
-                  onChange={(event) =>
-                    setShowBoxes(event.target.checked)
-                  }
-                />
-                Show boxes
-              </label>
-            </div>
-
-            <p className="mb-3 break-all text-xs text-zinc-500">
-              {fileName || "Select a scanned page image"}
-            </p>
-
-            {!hasImage && (
-              <div className="rounded-xl border border-dashed border-white/15 p-12 text-center text-zinc-500">
-                Select an image or load the sample page.
-              </div>
-            )}
-
-            <div className={hasImage ? "relative" : "hidden"}>
-
-              <canvas
-                ref={canvasRef}
-                className="block h-auto w-full"
-                aria-label="Scanned page preview"
-              />
-
-              {showBoxes && result?.words.map((word) => (
-                <div
-                  key={word.id}
-                  title={`${word.text}: ${word.confidence.toFixed(1)}%`}
-                  className="absolute border border-emerald-500 bg-emerald-500/10"
-                  style={{
-                    left: `${word.bbox.x * 100}%`,
-                    top: `${word.bbox.y * 100}%`,
-                    width: `${word.bbox.width * 100}%`,
-                    height: `${word.bbox.height * 100}%`,
-                  }}
-                />
-              ))}
-
-            </div>
+        <div className="ocr-work-grid">
+          <section className="ocr-panel ocr-preview-panel">
+            <div className="ocr-panel-heading"><div><span className="ocr-step">01</span><div><h2>Page preview</h2><p>Inspect the source and detected word positions.</p></div></div>{hasImage && <label className="ocr-checkbox"><input type="checkbox" checked={showBoxes} onChange={(event) => setShowBoxes(event.target.checked)}/> Show word boxes</label>}</div>
+            {!hasImage && <div className="ocr-dropzone"><span className="ocr-upload-icon"><Upload size={21}/></span><b>Choose a page image</b><span>PNG, JPEG or WebP · up to 20 MB</span><label className="ocr-dropzone-browse">Browse files<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={running || loadingImage} onChange={handleImageSelect}/></label><button type="button" className="ocr-sample-button" onClick={loadSample}>Try a sample page</button></div>}
+            <div className={hasImage ? "ocr-canvas-wrap" : "hidden"}><canvas ref={canvasRef} className="block h-auto w-full" aria-label="Scanned page preview"/>{showBoxes && result?.words.map((word) => <div key={word.id} title={`${word.text}: ${word.confidence.toFixed(1)}%`} className="ocr-word-box" style={{left:`${word.bbox.x*100}%`,top:`${word.bbox.y*100}%`,width:`${word.bbox.width*100}%`,height:`${word.bbox.height*100}%`}}/>)}</div>
           </section>
 
-          <section className="min-w-0 space-y-5 rounded-2xl border border-white/10 bg-white/5 p-5">
-
-            <h2 className="font-semibold">
-              Recognition results
-            </h2>
-
-            {!result ? (
-              <p className="text-sm text-zinc-500">
-                OCR results will appear here.
-              </p>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-3">
-
-                  <div className="rounded-xl bg-black/20 p-4">
-                    <p className="text-xs text-zinc-400">
-                      Detected words
-                    </p>
-
-                    <p className="mt-2 text-2xl font-bold text-violet-400">
-                      {result.words.length}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-black/20 p-4">
-                    <p className="text-xs text-zinc-400">
-                      Page confidence
-                    </p>
-
-                    <p className="mt-2 text-2xl font-bold text-emerald-400">
-                      {result.confidence.toFixed(1)}%
-                    </p>
-                  </div>
-
-                </div>
-
-                <div>
-                  <h3 className="mb-2 text-sm font-medium">
-                    Extracted text
-                  </h3>
-
-                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-black/20 p-4 text-sm text-zinc-300">
-                    {result.text}
-                  </pre>
-                </div>
-
-                <div className="max-h-80 overflow-auto rounded-xl border border-white/10">
-
-                  <table className="w-full text-left text-xs">
-
-                    <thead className="sticky top-0 bg-zinc-900 text-zinc-400">
-                      <tr>
-                        <th className="p-3">Word</th>
-                        <th className="p-3">Confidence</th>
-                        <th className="p-3">Box</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {result.words.map((word) => (
-                        <tr
-                          key={word.id}
-                          className="border-t border-white/5"
-                        >
-                          <td className="p-3">{word.text}</td>
-
-                          <td className="p-3 text-emerald-400">
-                            {word.confidence.toFixed(1)}%
-                          </td>
-
-                          <td className="p-3 text-zinc-400">
-                            {[
-                              word.bbox.x,
-                              word.bbox.y,
-                              word.bbox.width,
-                              word.bbox.height,
-                            ].map((n) => n.toFixed(3)).join(", ")}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-
-                  </table>
-                </div>
-
-                <div>
-                  <h3 className="mb-2 text-sm font-medium">
-                    Structured JSON
-                  </h3>
-
-                  <pre className="max-h-64 overflow-auto rounded-xl bg-black/20 p-4 text-xs text-violet-300">
-                    {JSON.stringify(result, null, 2)}
-                  </pre>
-                </div>
-              </>
-            )}
-
+          <section className="ocr-panel ocr-results-panel">
+            <div className="ocr-panel-heading"><div><span className="ocr-step">02</span><div><h2>Recognition results</h2><p>Check the captured text and confidence.</p></div></div>{result && <button type="button" className="ocr-copy-button" onClick={copyRecognizedText}>{copied ? <Check size={15}/> : <Clipboard size={15}/>} {copied ? "Copied" : "Copy text"}</button>}</div>
+            {!result ? <div className="ocr-results-empty"><span><ScanText size={21}/></span><b>Your results will appear here</b><p>Run recognition to see the extracted text, word positions and confidence scores.</p></div> : <>
+              <div className="ocr-stat-grid"><div><span>Detected words</span><b>{result.words.length}</b></div><div><span>Page confidence</span><b>{result.confidence.toFixed(1)}<small>%</small></b></div></div>
+              <div className="ocr-result-block"><div className="ocr-result-title"><h3>Extracted text</h3><span>Editable text</span></div><pre className="ocr-extracted-text">{result.text}</pre></div>
+              <details className="ocr-details"><summary>Word-level data <span>{result.words.length} words</span></summary><div className="ocr-table-wrap"><table><thead><tr><th>Word</th><th>Confidence</th><th>Position</th></tr></thead><tbody>{result.words.map((word) => <tr key={word.id}><td>{word.text}</td><td>{word.confidence.toFixed(1)}%</td><td>{[word.bbox.x,word.bbox.y,word.bbox.width,word.bbox.height].map((n) => n.toFixed(3)).join(", ")}</td></tr>)}</tbody></table></div></details>
+              <details className="ocr-details"><summary>Structured JSON <span>Advanced</span></summary><pre className="ocr-json">{JSON.stringify(result,null,2)}</pre></details>
+            </>}
           </section>
-
         </div>
-
-        <footer className="text-center text-xs text-zinc-500">
-          Local document processing · OCR engine assets load on demand
-        </footer>
-
+        <footer className="ocr-footer"><span><span className="ocr-footer-dot"/> Local document processing</span><span>OCR engine assets load when needed · Your file stays on this device</span></footer>
       </div>
     </main>
   );

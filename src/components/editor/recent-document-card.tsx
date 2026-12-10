@@ -50,7 +50,6 @@ export function RecentDocumentCard({ draft, cloudDocument, onClick, disabled, in
     void serializePreview(async () => {
       if (cancelled) return;
       let destroyLoadingTask: (() => Promise<void>) | null = null;
-      let destroyPdfDocument: (() => Promise<void>) | null = null;
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
@@ -68,7 +67,6 @@ export function RecentDocumentCard({ draft, cloudDocument, onClick, disabled, in
         const loadingTask = pdfjs.getDocument(source);
         destroyLoadingTask = () => loadingTask.destroy();
         const pdfDocument = await loadingTask.promise;
-        destroyPdfDocument = () => pdfDocument.destroy();
         const page = await pdfDocument.getPage(1);
         const initial = page.getViewport({ scale: 1 });
         const scale = Math.min(250 / initial.width, 0.48);
@@ -84,8 +82,7 @@ export function RecentDocumentCard({ draft, cloudDocument, onClick, disabled, in
       } catch {
         if (!cancelled) setPreviewFailed(true);
       } finally {
-        if (destroyPdfDocument) await destroyPdfDocument().catch(() => undefined);
-        else if (destroyLoadingTask) await destroyLoadingTask().catch(() => undefined);
+        if (destroyLoadingTask) await destroyLoadingTask().catch(() => undefined);
       }
     });
     return () => { cancelled = true; };

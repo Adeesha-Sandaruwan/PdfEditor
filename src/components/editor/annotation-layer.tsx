@@ -166,7 +166,6 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
             style={{
               left: `${(kind === "ink" ? inkLeft : viewX) * scaleX}px`,
               top: `${(kind === "ink" ? inkTop : viewY - (isText ? annotation.fontSize * scale * 0.88 : (annotation.height ?? 56) * scale)) * scaleY}px`,
-              width: isText ? undefined : `${shapeWidth}px`,
               height: isText ? undefined : `${shapeHeight}px`,
               fontSize: `${annotation.fontSize * scale * scaleY}px`,
               fontFamily: annotation.fontFamily === "TimesRoman" ? '"Times New Roman",serif' : annotation.fontFamily === "Georgia" ? 'Georgia,serif' : annotation.fontFamily === "Palatino" ? '"Palatino Linotype",Palatino,serif' : annotation.fontFamily === "Garamond" ? 'Garamond,"Times New Roman",serif' : annotation.fontFamily === "Courier" ? '"Courier New",monospace' : annotation.fontFamily === "ArialNarrow" ? '"Arial Narrow",Arial,sans-serif' : annotation.fontFamily === "Verdana" ? 'Verdana,sans-serif' : annotation.fontFamily === "Tahoma" ? 'Tahoma,sans-serif' : annotation.fontFamily === "TrebuchetMS" ? '"Trebuchet MS",sans-serif' : annotation.fontFamily === "ComicSansMS" ? '"Comic Sans MS",cursive' : annotation.fontFamily === "Impact" ? 'Impact,sans-serif' : annotation.fontFamily === "Arial" ? 'Arial,sans-serif' : 'Helvetica,Arial,sans-serif',
