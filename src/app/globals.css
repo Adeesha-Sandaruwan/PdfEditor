@@ -933,3 +933,56 @@ body:has(.app-frame[data-theme="light"]) .app-backdrop { background: radial-grad
   .app-frame-canvas .page-strip { max-height: 100px; padding: 6px 8px; }
   .app-frame-canvas .viewer-footer { display: none; }
 }
+
+/* Phone workspace: keep actions reachable without shrinking or overlapping them. */
+@media (max-width: 600px) {
+  .app-topbar { gap: 6px; padding-inline: 9px; }
+  .app-topbar > .flex:first-child { min-width: 0; flex: 1 1 auto; gap: 7px; }
+  .app-topbar:has(.filetype-chip) .topbar-brand-mobile { display: none; }
+  .app-topbar > .flex:last-child {
+    min-width: 0;
+    max-width: 62%;
+    flex: 0 1 auto;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .app-topbar > .flex:last-child::-webkit-scrollbar,
+  .viewer-toolbar::-webkit-scrollbar,
+  .viewer-toolbar > .flex::-webkit-scrollbar { display: none; }
+  .app-topbar > .flex:last-child > * { flex: 0 0 auto; }
+  .app-topbar .topbar-title { max-width: min(39vw, 190px); }
+  .app-topbar .topbar-icon-button,.app-topbar .topbar-project-button,
+  .app-topbar .topbar-download,.app-topbar .topbar-open { min-width: 36px; min-height: 36px; }
+  .workspace-content:has(.document-workspace) { padding: 8px 8px 10px; }
+  .document-workspace { gap: 7px; }
+  .document-meta-row { min-height: 38px; padding-inline: 3px; }
+  .document-meta-row > .flex:first-child { gap: 8px; }
+  .file-icon-tile { width: 30px; height: 31px; }
+  .document-meta-row .close-document-button { min-width: 34px; min-height: 34px; justify-content: center; padding-inline: 8px; }
+  .document-workspace > [role="status"],.document-workspace > .loading-toast,
+  .document-workspace > .error-banner { margin-block: 0; padding-block: 8px; font-size: 9px; line-height: 1.4; }
+  .viewer-toolbar {
+    justify-content: flex-start;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-inline: 8px;
+  }
+  .viewer-toolbar > .flex { flex: 0 0 auto; gap: 4px; }
+  .viewer-toolbar > .flex:last-child { margin-left: auto; padding-left: 8px; }
+  .viewer-toolbar .viewer-icon-button { width: 34px; height: 36px; flex: 0 0 34px; }
+  .viewer-toolbar .text-tool-button { min-width: 38px; height: 36px; flex: 0 0 auto; }
+  .viewer-toolbar .toolbar-separator { margin-inline: 3px; }
+  .viewer-toolbar .page-indicator { min-width: 55px; }
+  .viewer-toolbar .page-indicator input { width: 24px; }
+  .pdf-stage { padding: 12px 5px 16px; }
+  .pdf-stage-note,.replace-mode-note { max-width: 42rem; margin: 0 auto 8px; padding-inline: 8px; font-size: 9px; line-height: 1.45; }
+  .page-strip { max-height: 112px; }
+}
