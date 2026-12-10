@@ -1,7 +1,8 @@
-import type { DesignTemplate, DesignRectangle, DesignText } from "./types";
+import type { DesignTemplate, DesignRectangle, DesignText, DesignCircle } from "./types";
 const W = 595.28, H = 841.89;
 const ink = "#172033", muted = "#475569", white = "#ffffff";
 const r = (x:number,y:number,width:number,height:number,color:string): DesignRectangle => ({type:"rectangle",x,y,width,height,color});
+const c = (x:number,y:number,radius:number,color:string): DesignCircle => ({type:"circle",x,y,radius,color});
 const t = (x:number,y:number,text:string,fontSize:number,color=ink,bold=false): DesignText => ({type:"text",x,y,text,fontSize,color,bold});
 export const templates: DesignTemplate[] = [
   {id:"modern-resume", name:"Modern Resume", description:"A professional two-column resume.", category:"Resume", width:W,height:H,background:white,elements:[
@@ -33,5 +34,13 @@ export const templates: DesignTemplate[] = [
   ]},
   {id:"cover-letter",name:"Cover Letter",description:"A refined job application letter with clear hierarchy.",category:"Resume",width:W,height:H,background:white,elements:[
     r(0,0,13,H,"accent"),t(48,74,"YOUR NAME",27,ink,true),t(48,101,"Job title or professional specialty",12,"accent",true),t(48,126,"Phone  /  Email  /  City",10,muted),r(48,151,500,1,"#dbe1ea"),t(48,194,"DD Month YYYY",12,muted),t(48,248,"HIRING MANAGER",11,"accent",true),t(48,275,"Company Name",14,ink,true),t(48,299,"Company address",11,muted),t(48,355,"Application for Position Title",16,ink,true),t(48,403,"Dear Hiring Manager,",13,ink),t(48,450,"I am writing to apply for the position at your organization.",12,muted),t(48,486,"My experience in relevant skills would help your team deliver",12,muted),t(48,508,"excellent results. I would welcome the opportunity to discuss",12,muted),t(48,530,"how I can contribute to your goals.",12,muted),t(48,588,"Thank you for considering my application. I look forward to",12,muted),t(48,610,"hearing from you.",12,muted),t(48,666,"Kind regards,",13,ink),t(48,717,"Your Name",16,"accent",true),r(48,780,500,2,"accent"),t(48,805,"Portfolio or LinkedIn  /  yourwebsite.com",10,muted)
+  ]},
+  {id:"project-timeline",name:"Project Timeline",description:"A one-page plan for phases, milestones and owners.",category:"Report",width:W,height:H,background:white,elements:[
+    r(0,0,W,190,"accent"),t(42,63,"PROJECT PLANNING",11,white,true),t(42,117,"PROJECT TIMELINE",32,white,true),t(42,151,"Project name  /  Start date  /  Project lead",12,white),t(42,244,"MILESTONES",12,"accent",true),t(42,275,"A quick view of the work ahead and who owns each step.",12,muted),r(68,328,3,340,"#dbe1ea"),
+    c(69,356,8,"accent"),t(96,351,"01  /  DISCOVERY",14,ink,true),t(96,375,"Confirm goals, stakeholders and requirements",11,muted),t(460,359,"WEEK 1",10,"accent",true),
+    c(69,445,8,"accent"),t(96,440,"02  /  PLANNING",14,ink,true),t(96,464,"Agree scope, schedule and success measures",11,muted),t(460,448,"WEEK 2",10,"accent",true),
+    c(69,534,8,"accent"),t(96,529,"03  /  DELIVERY",14,ink,true),t(96,553,"Complete the core work and review progress",11,muted),t(460,537,"WEEKS 3-5",10,"accent",true),
+    c(69,623,8,"accent"),t(96,618,"04  /  HANDOVER",14,ink,true),t(96,642,"Approve, launch and transfer documentation",11,muted),t(460,626,"WEEK 6",10,"accent",true),
+    r(42,714,511,66,"#f1f5f9"),t(58,741,"NEXT CHECKPOINT",10,"accent",true),t(58,764,"Milestone  /  Owner  /  Due date",12,ink),t(42,813,"Update the plan as scope and priorities change.",10,muted)
   ]}
 ];
