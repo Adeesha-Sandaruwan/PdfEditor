@@ -2,7 +2,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { ArrowLeft, Download, FilePlus2, LayoutTemplate, Search, Save, Trash2, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, FilePlus2, LayoutTemplate, Search, Save, Trash2, Plus } from "lucide-react";
 import { templates } from "@/lib/design/templates";
 import { composeDesign, createDraft, parseSaved } from "@/lib/design/composition";
 import { createTemplatePdf } from "@/lib/design/template-engine";
