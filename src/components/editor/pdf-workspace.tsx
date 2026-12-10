@@ -780,7 +780,7 @@ export function PdfWorkspace() {
                     annotationMode={workspacePanel === "annotate" && !collaborationReadOnly}
                   />}
                 </motion.section>
-              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} localRecent={localRecentDocuments} cloudRecent={cloudRecentDocuments} onOpenLocalRecent={(draft) => void openFile(draft.file, draft)} onOpenCloudRecent={(documentId) => window.dispatchEvent(new CustomEvent("egotech:open-cloud-document", { detail: documentId }))} />}
+              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} onOpenTemplates={() => setWorkspacePanel("templates")} localRecent={localRecentDocuments} cloudRecent={cloudRecentDocuments} onOpenLocalRecent={(draft) => void openFile(draft.file, draft)} onOpenCloudRecent={(documentId) => window.dispatchEvent(new CustomEvent("egotech:open-cloud-document", { detail: documentId }))} />}
             </AnimatePresence>
           </div>
           {isDragging && <div className="drop-overlay" aria-live="polite"><div className="drop-overlay-card"><FilePlus2 size={24} /><span>Drop your PDF to open it</span></div></div>}
