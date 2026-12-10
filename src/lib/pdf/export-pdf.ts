@@ -125,10 +125,11 @@ export async function exportAnnotatedPdf(file: File, annotations: TextAnnotation
     const angle = page.getRotation().angle;
     const maxWidth = availableTextWidth(page.getWidth(), page.getHeight(), annotation.x, annotation.y, angle);
     const style = annotation.bold && annotation.italic ? "BoldItalic" : annotation.bold ? "Bold" : annotation.italic ? "Italic" : "Regular";
-    const fontKey = `${annotation.fontFamily}-${style}`;
-    const standardFont = annotation.fontFamily === "TimesRoman"
+    const pdfFontFamily = ["TimesRoman", "Georgia", "Palatino", "Garamond"].includes(annotation.fontFamily) ? "TimesRoman" : annotation.fontFamily === "Courier" ? "Courier" : "Helvetica";
+    const fontKey = `${pdfFontFamily}-${style}`;
+    const standardFont = pdfFontFamily === "TimesRoman"
       ? style === "BoldItalic" ? StandardFonts.TimesRomanBoldItalic : style === "Bold" ? StandardFonts.TimesRomanBold : style === "Italic" ? StandardFonts.TimesRomanItalic : StandardFonts.TimesRoman
-      : annotation.fontFamily === "Courier"
+      : pdfFontFamily === "Courier"
         ? style === "BoldItalic" ? StandardFonts.CourierBoldOblique : style === "Bold" ? StandardFonts.CourierBold : style === "Italic" ? StandardFonts.CourierOblique : StandardFonts.Courier
         : style === "BoldItalic" ? StandardFonts.HelveticaBoldOblique : style === "Bold" ? StandardFonts.HelveticaBold : style === "Italic" ? StandardFonts.HelveticaOblique : StandardFonts.Helvetica;
     let font = fonts.get(fontKey);

@@ -458,13 +458,13 @@ export function PdfWorkspace() {
 
   const toggleSearch = () => setSearchOpen((open) => !open);
 
-  const createText = (x: number, y: number) => {
+  const createText = (x: number, y: number, forceText = false) => {
     if (annotations.length >= MAX_ANNOTATIONS) {
       setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
       return;
     }
     const id = crypto.randomUUID();
-    const kind = tool === "link" || tool === "note" || tool === "stamp" ? tool : "text";
+    const kind = !forceText && (tool === "link" || tool === "note" || tool === "stamp") ? tool : "text";
     let linkUrl: string | undefined;
     if (kind === "link") {
       const inputUrl = window.prompt("Enter the web address for this link:", "https://")?.trim();
@@ -751,6 +751,7 @@ export function PdfWorkspace() {
                     onUndo={collaborationReadOnly ? () => undefined : handleUndo}
                     onRedo={collaborationReadOnly ? () => undefined : handleRedo}
                     onCreateText={collaborationReadOnly ? () => undefined : createText}
+                    onDoubleClickText={collaborationReadOnly ? () => undefined : (x, y) => createText(x, y, true)}
                     onCreateInk={collaborationReadOnly ? () => undefined : createInk}
                     onCreateShape={collaborationReadOnly ? () => undefined : createShape}
                     onSelectAnnotation={setSelectedId}

@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, CaseSensitive, Italic, List, ListOrdered, Strikethrough, Trash2, Underline, X } from "lucide-react";
-import type { TextAnnotation } from "@/lib/pdf/annotations";
+import { PDF_FONT_FAMILIES, type TextAnnotation } from "@/lib/pdf/annotations";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 type TextPropertiesPanelProps = {
@@ -80,10 +80,9 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         onBlur={onEditEnd}
         className="property-select focus-ring"
       >
-        <option value="Helvetica">Helvetica</option>
-        <option value="TimesRoman">Times Roman</option>
-        <option value="Courier">Courier</option>
+        {PDF_FONT_FAMILIES.map((font) => <option key={font} value={font}>{font === "TimesRoman" ? "Times New Roman" : font === "TrebuchetMS" ? "Trebuchet MS" : font === "ComicSansMS" ? "Comic Sans MS" : font === "ArialNarrow" ? "Arial Narrow" : font}</option>)}
       </select>
+      <p className="property-note">PDFs can use embedded or licensed fonts that cannot always be reused. Export embeds standard PDF fonts; some choices use the closest built-in equivalent.</p>
       <div className="format-toggle-row">
         <button type="button" aria-label="Bold" aria-pressed={annotation.bold} onClick={() => { onEditStart(); onChange({ bold: !annotation.bold }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.bold ? "format-toggle-active" : ""}`}><Bold size={15} /><span>Bold</span></button>
         <button type="button" aria-label="Italic" aria-pressed={annotation.italic} onClick={() => { onEditStart(); onChange({ italic: !annotation.italic }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.italic ? "format-toggle-active" : ""}`}><Italic size={15} /><span>Italic</span></button>

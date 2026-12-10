@@ -21,6 +21,7 @@ type PdfCanvasProps = {
   selectedId?: string | null;
   tool?: PdfEditorTool;
   onCreateText?: (x: number, y: number) => void;
+  onDoubleClickText?: (x: number, y: number) => void;
   onSelectAnnotation?: (id: string) => void;
   onAnnotationTextChange?: (id: string, text: string, width: number) => void;
   onMoveAnnotation?: (id: string, x: number, y: number) => void;
@@ -34,7 +35,7 @@ type PdfCanvasProps = {
   onSelectExistingText?: (block: PdfTextBlock, coverColor?: string) => void;
 };
 
-export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onAnnotationTextChange, onMoveAnnotation, onMoveStart, onMoveEnd, onCreateInk, onCreateShape, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
+export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onDoubleClickText, onSelectAnnotation, onAnnotationTextChange, onMoveAnnotation, onMoveStart, onMoveEnd, onCreateInk, onCreateShape, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
 
@@ -64,7 +65,13 @@ export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annota
   }, [page, scale]);
 
   return (
-    <div className={`pdf-paper relative ${className ?? ""}`}>
+    <div className={`pdf-paper relative ${className ?? ""}`} onDoubleClick={(event) => {
+      if (!onDoubleClickText || tool === "text" || event.target instanceof HTMLElement && event.target.closest("input, textarea, button, .annotation-text")) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const viewport = page.getViewport({ scale });
+      const [x, y] = viewport.convertToPdfPoint((event.clientX - rect.left) * viewport.width / rect.width, (event.clientY - rect.top) * viewport.height / rect.height);
+      onDoubleClickText(x, y);
+    }}>
       {error ? (
         <div className="grid min-h-[360px] place-items-center px-6 text-center text-sm text-slate-500">
           This page couldn’t be rendered.

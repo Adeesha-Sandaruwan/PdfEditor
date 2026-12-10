@@ -34,6 +34,7 @@ type PdfViewerProps = {
   onUndo: () => void;
   onRedo: () => void;
   onCreateText: (x: number, y: number) => void;
+  onDoubleClickText: (x: number, y: number) => void;
   onCreateInk: (points: { x: number; y: number }[]) => void;
   onCreateShape: (kind: PdfShapeTool, bounds: { x: number; y: number; width: number; height: number }) => void;
   onSelectAnnotation: (id: string) => void;
@@ -68,7 +69,7 @@ type PdfViewerProps = {
   onTogglePageStrip: () => void;
 };
 
-export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onCreateInk, onCreateShape, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode, pageStripVisible, onTogglePageStrip }: PdfViewerProps) {
+export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onDoubleClickText, onCreateInk, onCreateShape, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode, pageStripVisible, onTogglePageStrip }: PdfViewerProps) {
   const [rulersEnabled, setRulersEnabled] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const fitPage = () => {
@@ -118,6 +119,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
                   selectedId={selectedAnnotation?.id ?? null}
                   tool={tool}
                   onCreateText={onCreateText}
+                  onDoubleClickText={onDoubleClickText}
                   onCreateInk={onCreateInk}
                   onCreateShape={onCreateShape}
                   onSelectAnnotation={onSelectAnnotation}
