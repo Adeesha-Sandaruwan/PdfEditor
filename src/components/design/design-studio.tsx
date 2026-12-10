@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, LayoutTemplate, Search, Save, Trash2, Plus } from "lucide-react";
+import { ArrowLeft, Download, FilePlus2, LayoutTemplate, Search, Save, Trash2, Plus } from "lucide-react";
 import { templates } from "@/lib/design/templates";
 import { composeDesign, createDraft, parseSaved } from "@/lib/design/composition";
 import { createTemplatePdf } from "@/lib/design/template-engine";
@@ -17,6 +17,7 @@ const accents = ["#6d28d9", "#2563eb", "#047857", "#be185d", "#172033", "#b45309
 const control = "w-full rounded-lg border border-current/20 bg-transparent px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-violet-500";
 const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-current/20 px-3 py-2 text-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-violet-500 disabled:cursor-not-allowed disabled:opacity-40";
 const primary = `${button} border-transparent bg-violet-700 text-white`;
+type DesignStudioProps = { onUseTemplate?: (file: File) => void; onClose?: () => void };
 function subscribe(notify:()=>void){window.addEventListener("storage",notify);window.addEventListener(storageEvent,notify);return()=>{window.removeEventListener("storage",notify);window.removeEventListener(storageEvent,notify);};}
 function readSaved(){try{return localStorage.getItem(storageKey)??"[]";}catch{return "[]";}}
 function readTheme(){try{return localStorage.getItem("egotech-pdf-theme")==="light"?"light":"dark";}catch{return "dark";}}
@@ -36,7 +37,7 @@ function Preview({template,draft}:{template:DesignTemplate;draft:DesignDraft}){
   </svg>;
 }
 
-export default function DesignStudio(){
+export default function DesignStudio({onUseTemplate,onClose}:DesignStudioProps){
   const theme=useSyncExternalStore(subscribe,readTheme,()=>"dark");
   const rawSaved=useSyncExternalStore(subscribe,readSaved,()=>"[]");
   const saved=useMemo(()=>parseSaved(rawSaved,templateIds),[rawSaved]);
@@ -64,9 +65,10 @@ export default function DesignStudio(){
   function load(item:SavedDesign){if(!window.confirm("Replace the current design with this saved copy?"))return;setDraft(item.draft);setName(item.name);setSelectedId(null);setStatus("Saved design loaded.");setError("");}
   function remove(item:SavedDesign){if(!window.confirm(`Delete ${item.name}?`))return;try{writeSaved(saved.filter(x=>x.id!==item.id));setStatus("Saved design deleted.");setError("");}catch{setError("Unable to delete saved design.");}}
   async function exportPdf(){if(busy)return;setBusy(true);setError("");setStatus("");try{const bytes=await createTemplatePdf(template,draft);downloadPdf(bytes,`${template.id}.pdf`);setStatus("PDF download started.");}catch(e){setError(e instanceof Error?e.message:"Unable to generate PDF.");}finally{setBusy(false);}}
+  async function useTemplate(){if(busy||!onUseTemplate)return;setBusy(true);setError("");setStatus("");try{const bytes=await createTemplatePdf(template,draft);const safeName=template.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"designed-document";onUseTemplate(new File([bytes.buffer as ArrayBuffer],`${safeName}.pdf`,{type:"application/pdf"}));}catch(e){setError(e instanceof Error?e.message:"Unable to open this template in the workspace.");}finally{setBusy(false);}}
   return <main className={`min-h-dvh p-4 md:p-8 ${theme==="light"?"bg-slate-100 text-slate-900":"bg-[#101018] text-white"}`}>
     <div className="mx-auto max-w-[1500px] space-y-6">
-      <Link href="/" prefetch={false} className={button}><ArrowLeft size={16}/> Back to Workspace</Link>
+      {onClose?<button type="button" onClick={onClose} className={button}><ArrowLeft size={16}/> Back to Workspace</button>:<Link href="/" prefetch={false} className={button}><ArrowLeft size={16}/> Back to Workspace</Link>}
       <header className="flex flex-wrap items-center gap-4"><div className="rounded-2xl bg-violet-700 p-4 text-white"><LayoutTemplate size={28}/></div><div><p className="text-xs font-semibold tracking-widest text-violet-500">EGOTECH PDF STUDIO</p><h1 className="text-3xl font-bold">Design Studio</h1><p className={`text-sm ${muted}`}>Create, customize and reuse your page designs.</p></div></header>
       <div className="grid min-w-0 gap-5 xl:grid-cols-[280px_minmax(0,1fr)_340px]">
         <section className={`${surface} space-y-4`} aria-label="Template library">
@@ -81,7 +83,10 @@ export default function DesignStudio(){
           <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">{template.name}</h2><p className={`text-xs ${muted}`}>A4 · {template.width>template.height?"Landscape":"Portrait"}</p></div><button type="button" className={button} onClick={()=>{if(window.confirm("Reset this design?")){setDraft(createDraft(template.id));setSelectedId(null);setError("");setStatus("");}}}>Reset design</button></div>
           <div className="mx-auto max-w-[700px] rounded-lg bg-slate-500/15 p-3 md:p-5"><Preview template={template} draft={draft}/></div>
           <p className={`text-xs ${muted}`}>Preview uses the same design geometry as the PDF. Font rendering may differ slightly. Added elements are drawn above template content.</p>
-          <button type="button" className={`${primary} w-full`} onClick={exportPdf} disabled={busy}><Download size={18}/>{busy?"Generating PDF...":"Download PDF"}</button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {onUseTemplate&&<button type="button" className={`${primary} w-full`} onClick={()=>void useTemplate()} disabled={busy}><FilePlus2 size={18}/>{busy?"Opening template…":"Use this template"}</button>}
+            <button type="button" className={`${button} w-full ${onUseTemplate?"":"col-span-full"}`} onClick={()=>void exportPdf()} disabled={busy}><Download size={18}/>{busy?"Generating PDF...":"Download PDF"}</button>
+          </div>
           {status&&<p role="status" className="text-sm text-emerald-600">{status}</p>}{error&&<p role="alert" className={`text-sm ${theme==="light"?"text-red-700":"text-red-300"}`}>{error}</p>}
         </section>
         <aside className={`${surface} min-w-0 space-y-5 xl:self-start`} aria-label="Design customization">
