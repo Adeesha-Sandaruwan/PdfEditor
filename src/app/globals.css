@@ -380,6 +380,7 @@ button { color: inherit; }
 .annotation-layer-text { pointer-events: auto; cursor: crosshair; touch-action: none; }
 .annotation-text { position: absolute; min-width: 24px; border: 1px dashed transparent; border-radius: 3px; padding: 1px 3px; transform: translateY(0); background: transparent; color: #191724; cursor: grab; font-family: Arial,Helvetica,sans-serif; font-weight: 400; line-height: 1.2; text-align: left; white-space: pre-wrap; pointer-events: auto; }
 .annotation-text-editing { z-index: 6; cursor: text; white-space: pre; overflow: visible; }
+.annotation-text-editing:focus-within { border-color: transparent; background: transparent; box-shadow: none; }
 .annotation-inline-input { display: block; min-width: 100%; max-width: none; height: 1.25em; margin: 0; border: 0; outline: none; padding: 0; background: transparent; font: inherit; line-height: inherit; letter-spacing: inherit; white-space: pre; }
 .annotation-inline-input:focus { outline: none; }
 .annotation-text:hover { border-color: rgb(124 58 237 / 45%); background: rgb(196 181 253 / 9%); }
