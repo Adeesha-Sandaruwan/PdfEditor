@@ -8,6 +8,7 @@ import {
   FilePlus2,
   Files,
   FolderOpen,
+  House,
   LayoutGrid,
   LockKeyhole,
   Plus,
@@ -79,6 +80,11 @@ export function WorkspaceSidebar({
           className="mt-2 grid gap-1"
           aria-label="Workspace navigation"
         >
+          <Link href="/" className="sidebar-link focus-ring" title="Return to the EgoTECH Studio home page">
+            <House size={16} />
+            <span>Home</span>
+            <ArrowRight size={14} className="ml-auto text-slate-600" />
+          </Link>
           {/* Editor */}
           <button
             onClick={onOpenEditor}

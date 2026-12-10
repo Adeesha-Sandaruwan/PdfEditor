@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EgoTECH PDF Studio — Your PDF workspace",
+  title: "EgoTECH PDF Studio | Edit, organize and share PDFs",
   description:
-    "Open and explore PDF documents in a private, browser-based workspace. Your files stay on your device.",
+    "A clear, browser-based PDF editor by EgoTECHWORLD PVT LTD. Annotate, organize pages, choose a template and work with documents on your device.",
   applicationName: "EgoTECH PDF Studio",
   icons: { icon: "/icon.svg", shortcut: "/icon.svg" },
 };

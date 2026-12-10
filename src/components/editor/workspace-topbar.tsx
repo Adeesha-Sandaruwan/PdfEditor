@@ -1,10 +1,11 @@
-import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2, Trash2, Sun, Moon, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowDownToLine, Clock3, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2, Trash2, Sun, Moon, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { ReactNode } from "react";
 import { Brand } from "./brand";
 
 type WorkspaceTopbarProps = {
   fileName: string | null;
   onOpen: () => void;
+  onRecent: () => void;
   onExport: () => void;
   onSaveProject: () => void;
   hasEdits: boolean;
@@ -23,7 +24,7 @@ type WorkspaceTopbarProps = {
   onToggleFocus: () => void;
 };
 
-export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, sidebarCollapsed, onToggleSidebarCollapsed, onOcr, onDeleteDocument, deleteLabel, theme, onToggleTheme, collaboration, focusCanvas, onToggleFocus }: WorkspaceTopbarProps) {
+export function WorkspaceTopbar({ fileName, onOpen, onRecent, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, sidebarCollapsed, onToggleSidebarCollapsed, onOcr, onDeleteDocument, deleteLabel, theme, onToggleTheme, collaboration, focusCanvas, onToggleFocus }: WorkspaceTopbarProps) {
   return (
     <header className="app-topbar glass-panel">
       <div className="flex min-w-0 items-center gap-3">
@@ -41,6 +42,7 @@ export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, has
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="connection-pill hidden sm:inline-flex"><span /> On device</div>
+        <button onClick={onRecent} aria-label="Open recent documents" title="Recent documents" className="focus-ring topbar-project-button"><Clock3 size={14}/><span className="hidden md:inline">Recent</span></button>
         {collaboration}
         {fileName && <button onClick={onToggleFocus} title={focusCanvas ? "Exit focused canvas" : "Focus on page"} aria-label={focusCanvas ? "Exit focused canvas" : "Focus on page"} aria-pressed={focusCanvas} className="focus-ring topbar-icon-button"><span className="sr-only">{focusCanvas ? "Exit focus" : "Focus canvas"}</span>{focusCanvas ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>}
         <button onClick={onToggleTheme} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} className="focus-ring topbar-icon-button"><span className="sr-only">{theme === "dark" ? <Sun size={15}/> : <Moon size={15}/>}</span>{theme === "dark" ? <Sun size={15}/> : <Moon size={15}/>}</button>

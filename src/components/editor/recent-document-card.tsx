@@ -18,15 +18,16 @@ type Props = {
   cloudDocument?: SharedDocument;
   onClick: () => void;
   disabled: boolean;
+  instanceId?: string;
 };
 
-export function RecentDocumentCard({ draft, cloudDocument, onClick, disabled }: Props) {
+export function RecentDocumentCard({ draft, cloudDocument, onClick, disabled, instanceId = "welcome" }: Props) {
   const [visible, setVisible] = useState(false);
   const [preview, setPreview] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
   const file = draft?.file;
   const sourceId = cloudDocument?.id ?? draft?.id ?? "recent-document";
-  const elementId = `recent-document-${encodeURIComponent(sourceId)}`;
+  const elementId = `recent-document-${encodeURIComponent(sourceId)}-${instanceId}`;
   const title = cloudDocument?.title ?? file?.name ?? "PDF document";
   const editCount = cloudDocument?.annotations.length ?? 0;
   const savedAt = cloudDocument?.updated_at ?? (draft ? new Date(draft.savedAt).toISOString() : "");

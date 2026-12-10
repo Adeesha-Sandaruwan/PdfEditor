@@ -241,7 +241,7 @@ export default function OcrDemo() {
       <header className="space-y-5">
 
 <div className="flex flex-wrap items-center justify-between gap-3"><Link
-  href="/"
+  href="/workspace"
   prefetch={false}
   className="inline-flex items-center gap-2 rounded-xl
              border border-white/10 bg-white/5

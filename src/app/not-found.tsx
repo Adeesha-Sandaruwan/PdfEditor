@@ -11,7 +11,7 @@ export default function NotFound() {
         <p className="eyebrow">That page went missing</p>
         <h1 className="mt-3 text-2xl font-semibold tracking-[-.04em] text-white">Let’s get you back to work.</h1>
         <p className="mt-3 text-sm leading-6 text-slate-400">The address may be outdated, or the page may have moved.</p>
-        <Link href="/" className="focus-ring primary-button mx-auto mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold text-white"><ArrowLeft size={15} /> Back to your workspace</Link>
+        <Link href="/workspace" className="focus-ring primary-button mx-auto mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold text-white"><ArrowLeft size={15} /> Back to your workspace</Link>
       </div>
     </main>
   );
