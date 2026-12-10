@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowLeft, Download, FilePlus2, LayoutTemplate, Search, Save, Trash2, Plus } from "lucide-react";
 import { templates } from "@/lib/design/templates";
@@ -66,7 +67,7 @@ export default function DesignStudio({onUseTemplate,onClose}:DesignStudioProps){
   function remove(item:SavedDesign){if(!window.confirm(`Delete ${item.name}?`))return;try{writeSaved(saved.filter(x=>x.id!==item.id));setStatus("Saved design deleted.");setError("");}catch{setError("Unable to delete saved design.");}}
   async function exportPdf(){if(busy)return;setBusy(true);setError("");setStatus("");try{const bytes=await createTemplatePdf(template,draft);downloadPdf(bytes,`${template.id}.pdf`);setStatus("PDF download started.");}catch(e){setError(e instanceof Error?e.message:"Unable to generate PDF.");}finally{setBusy(false);}}
   async function useTemplate(){if(busy||!onUseTemplate)return;setBusy(true);setError("");setStatus("");try{const bytes=await createTemplatePdf(template,draft);const safeName=template.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"designed-document";onUseTemplate(new File([bytes.buffer as ArrayBuffer],`${safeName}.pdf`,{type:"application/pdf"}));}catch(e){setError(e instanceof Error?e.message:"Unable to open this template in the workspace.");}finally{setBusy(false);}}
-  return <main className={`min-h-dvh p-4 md:p-8 ${theme==="light"?"bg-slate-100 text-slate-900":"bg-[#101018] text-white"}`}>
+  return <main className={`design-studio-view min-h-dvh p-4 md:p-8 ${theme==="light"?"bg-slate-100 text-slate-900":"bg-[#101018] text-white"}`}>
     <div className="mx-auto max-w-[1500px] space-y-6">
       {onClose?<button type="button" onClick={onClose} className={button}><ArrowLeft size={16}/> Back to Workspace</button>:<Link href="/" prefetch={false} className={button}><ArrowLeft size={16}/> Back to Workspace</Link>}
       <header className="flex flex-wrap items-center gap-4"><div className="rounded-2xl bg-violet-700 p-4 text-white"><LayoutTemplate size={28}/></div><div><p className="text-xs font-semibold tracking-widest text-violet-500">EGOTECH PDF STUDIO</p><h1 className="text-3xl font-bold">Design Studio</h1><p className={`text-sm ${muted}`}>Create, customize and reuse your page designs.</p></div></header>
@@ -74,9 +75,9 @@ export default function DesignStudio({onUseTemplate,onClose}:DesignStudioProps){
         <section className={`${surface} space-y-4`} aria-label="Template library">
           <h2 className="text-lg font-semibold">Templates</h2>
           <div className="relative"><Search size={16} className="pointer-events-none absolute left-3 top-3"/><input type="search" aria-label="Search templates" className={`${control} pl-9`} placeholder="Search templates" value={search} onChange={e=>setSearch(e.target.value)}/></div>
-          <div className="flex flex-wrap gap-1.5">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} className={category===c?primary:button} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{categories.map(c=><motion.button key={c} type="button" whileHover={{y:-1}} whileTap={{scale:.97}} aria-pressed={category===c} className={category===c?primary:button} onClick={()=>setCategory(c)}>{c}</motion.button>)}</div>
           <p className={`text-xs ${muted}`}>{filtered.length} templates</p>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">{filtered.map(t=><button type="button" key={t.id} aria-pressed={t.id===template.id} onClick={()=>choose(t)} className={`min-w-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-violet-500 ${t.id===template.id?"border-violet-500 bg-violet-500/10":"border-current/15"}`}><div className="mx-auto mb-3 flex h-36 w-full max-w-[170px] items-center justify-center overflow-hidden [&>svg]:h-full [&>svg]:w-full"><Preview template={t} draft={{...createDraft(t.id),accent:draft.accent}}/></div><p className="text-sm font-semibold">{t.name}</p><p className={`mt-1 text-xs ${muted}`}>{t.category}</p></button>)}</div>
+          <div className="template-library-grid grid grid-cols-2 gap-3 xl:grid-cols-1">{filtered.map(t=><motion.button type="button" key={t.id} whileHover={{y:-3,scale:1.015}} whileTap={{scale:.985}} aria-pressed={t.id===template.id} onClick={()=>choose(t)} className={`template-library-card min-w-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-violet-500 ${t.id===template.id?"border-violet-500 bg-violet-500/10":"border-current/15"}`}><div className="mx-auto mb-3 flex h-36 w-full max-w-[170px] items-center justify-center overflow-hidden [&>svg]:h-full [&>svg]:w-full"><Preview template={t} draft={{...createDraft(t.id),accent:draft.accent}}/></div><p className="text-sm font-semibold">{t.name}</p><p className={`mt-1 text-xs ${muted}`}>{t.category}</p></motion.button>)}</div>
           {!filtered.length&&<p className={muted}>No matching templates.</p>}
         </section>
         <section className={`${surface} min-w-0 space-y-4 xl:self-start`} aria-label="Design preview">
@@ -84,8 +85,8 @@ export default function DesignStudio({onUseTemplate,onClose}:DesignStudioProps){
           <div className="mx-auto max-w-[700px] rounded-lg bg-slate-500/15 p-3 md:p-5"><Preview template={template} draft={draft}/></div>
           <p className={`text-xs ${muted}`}>Preview uses the same design geometry as the PDF. Font rendering may differ slightly. Added elements are drawn above template content.</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {onUseTemplate&&<button type="button" className={`${primary} w-full`} onClick={()=>void useTemplate()} disabled={busy}><FilePlus2 size={18}/>{busy?"Opening template…":"Use this template"}</button>}
-            <button type="button" className={`${button} w-full ${onUseTemplate?"":"col-span-full"}`} onClick={()=>void exportPdf()} disabled={busy}><Download size={18}/>{busy?"Generating PDF...":"Download PDF"}</button>
+            {onUseTemplate&&<motion.button type="button" whileHover={{y:-2,scale:1.01}} whileTap={{scale:.98}} className={`${primary} template-use-button w-full`} onClick={()=>void useTemplate()} disabled={busy}><FilePlus2 size={18}/>{busy?"Opening template…":"Use this template"}</motion.button>}
+            <motion.button type="button" whileHover={{y:-1}} whileTap={{scale:.98}} className={`${button} w-full ${onUseTemplate?"":"col-span-full"}`} onClick={()=>void exportPdf()} disabled={busy}><Download size={18}/>{busy?"Generating PDF...":"Download PDF"}</motion.button>
           </div>
           {status&&<p role="status" className="text-sm text-emerald-600">{status}</p>}{error&&<p role="alert" className={`text-sm ${theme==="light"?"text-red-700":"text-red-300"}`}>{error}</p>}
         </section>
