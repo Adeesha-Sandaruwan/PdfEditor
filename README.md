@@ -3,14 +3,17 @@
 <div align="center">
 
 <img width="1672" height="941" alt="EgoTech PDF Studio Hero" src="https://github.com/user-attachments/assets/5cbc05be-5350-49c7-b7ed-c441790e38c2" />
-<a
-  href="https://pdf-editor-nu-five.vercel.app/"
-  target="_blank"
-  rel="noopener noreferrer"
-  style="display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font:600 16px/1.2 Arial,sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(109,40,217,.32);transition:transform .2s ease,box-shadow .2s ease"
->
-  ✨ Explore the live demo <span aria-hidden="true">↗</span>
+
+<br />
+<br />
+
+<a href="https://pdf-editor-nu-five.vercel.app/" target="_blank" rel="noopener noreferrer">
+  <img height="48" alt="Open Live Demo" src="https://img.shields.io/badge/%E2%9C%A8_OPEN_LIVE_DEMO_%E2%86%97-6D28D9?style=for-the-badge" />
 </a>
+
+<br />
+<br />
+
 **A calm, powerful PDF workspace for the way you actually work.**
 
 Open, edit, organize, annotate, OCR, design and share PDFs — right from your browser.
