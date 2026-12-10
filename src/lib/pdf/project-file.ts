@@ -30,7 +30,7 @@ function isFiniteBounded(value: unknown, min: number, max: number): value is num
 function validateAnnotations(value: unknown): TextAnnotation[] {
   if (!Array.isArray(value) || value.length > MAX_ANNOTATIONS) throw new Error(`This project contains more than ${MAX_ANNOTATIONS} edits.`);
   const kinds = new Set(["text", "rectangle", "ellipse", "line", "arrow", "highlight", "image", "link", "ink", "note", "stamp"]);
-  const fonts = new Set(["Helvetica", "TimesRoman", "Courier"]);
+  const fonts = new Set(["Helvetica", "Arial", "ArialNarrow", "Verdana", "Tahoma", "TrebuchetMS", "TimesRoman", "Georgia", "Palatino", "Garamond", "Courier", "ComicSansMS", "Impact"]);
   const ids = new Set<string>();
   return value.map((item) => {
     if (!isPlainRecord(item) || typeof item.id !== "string" || item.id.length > 100 || !Number.isInteger(item.pageIndex) || !isFiniteBounded(item.pageIndex, 0, 10000) || !isFiniteBounded(item.x, -100000, 100000) || !isFiniteBounded(item.y, -100000, 100000) || typeof item.text !== "string" || item.text.length > 10000 || !fonts.has(String(item.fontFamily)) || !isFiniteBounded(item.fontSize, 1, 512) || typeof item.color !== "string" || !/^#[\da-f]{6}$/i.test(item.color) || typeof item.bold !== "boolean" || typeof item.italic !== "boolean") {

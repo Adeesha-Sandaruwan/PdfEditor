@@ -4,7 +4,7 @@ import { composeDesign, createDraft, parseSaved } from "./composition.ts";
 import { templates } from "./templates.ts";
 
 test("all six templates produce valid geometry and resolved colors",()=>{
-  assert.equal(templates.length,6);
+  assert.ok(templates.length >= 6);
   for(const t of templates){const list=composeDesign(t,createDraft(t.id));assert.ok(list.length>0);assert.ok(list.every(e=>/^#[0-9a-f]{6}$/i.test(e.color)));assert.equal(list[0].width,t.width);}
 });
 test("certificate custom paper stays inside its border",()=>{

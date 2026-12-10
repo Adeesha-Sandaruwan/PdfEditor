@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import { motion } from "motion/react";
 
 import {
   ArrowRight,
@@ -7,6 +8,7 @@ import {
   FilePlus2,
   Files,
   FolderOpen,
+  House,
   LayoutGrid,
   LockKeyhole,
   Plus,
@@ -19,7 +21,7 @@ import {
 
 import { Brand } from "./brand";
 
-export type WorkspacePanel = "editor" | "organize" | "annotate";
+export type WorkspacePanel = "editor" | "organize" | "annotate" | "templates";
 
 type WorkspaceSidebarProps = {
   openFile: () => void;
@@ -27,6 +29,7 @@ type WorkspaceSidebarProps = {
   onOpenEditor: () => void;
   onOpenOrganizer: () => void;
   onOpenAnnotate: () => void;
+  onOpenTemplates: () => void;
   activePanel: WorkspacePanel;
   hasDocument: boolean;
   onHelp: () => void;
@@ -40,6 +43,7 @@ export function WorkspaceSidebar({
   onOpenEditor,
   onOpenOrganizer,
   onOpenAnnotate,
+  onOpenTemplates,
   activePanel,
   hasDocument,
   onHelp,
@@ -76,6 +80,11 @@ export function WorkspaceSidebar({
           className="mt-2 grid gap-1"
           aria-label="Workspace navigation"
         >
+          <Link href="/" className="sidebar-link focus-ring" title="Return to the EgoTECH Studio home page">
+            <House size={16} />
+            <span>Home</span>
+            <ArrowRight size={14} className="ml-auto text-slate-600" />
+          </Link>
           {/* Editor */}
           <button
             onClick={onOpenEditor}
@@ -140,21 +149,16 @@ export function WorkspaceSidebar({
               </span>
             )}
           </Link>
-          <Link
-  href="/design-studio"
-  prefetch={false}
-  target={hasDocument ? "_blank" : undefined}
-  rel={hasDocument ? "noopener noreferrer" : undefined}
-  className="sidebar-link focus-ring"
-  title="Open Design Studio"
->
-  <LayoutTemplate size={16} />
-  <span>Design Studio</span>
-  <ArrowRight
-    size={14}
-    className="ml-auto text-slate-600"
-  />
-</Link>
+          <button
+            type="button"
+            onClick={onOpenTemplates}
+            className={`sidebar-link focus-ring ${activePanel === "templates" ? "sidebar-link-active" : ""}`}
+            title="Browse templates and open one in your PDF workspace"
+          >
+            <LayoutTemplate size={16} />
+            <span>Design Studio</span>
+            {activePanel === "templates" ? <span className="nav-pip" /> : <ArrowRight size={14} className="ml-auto text-slate-600" />}
+          </button>
         </nav>
       </div>
 
@@ -226,14 +230,14 @@ export function WorkspaceSidebar({
             {isSignedIn ? "Account sync available" : "Local processing"}
           </div>
 
-          <button onClick={onClearLocalData} className="mt-3 inline-flex items-center gap-1.5 text-[9px] text-slate-500 hover:text-slate-300">
-            <Trash2 size={11}/> Clear saved copies on this device
-          </button>
+          <motion.button type="button" whileHover={{ y: -1, scale: 1.01 }} whileTap={{ scale: .97 }} onClick={onClearLocalData} className="focus-ring sidebar-clear-button mt-3">
+            <Trash2 size={12}/> <span>Clear saved copies</span>
+          </motion.button>
 
         </div>
 
         {/* Help and Feedback */}
-        <button onClick={onHelp} className="sidebar-link mt-3">
+        <motion.button type="button" whileHover={{ x: 2 }} whileTap={{ scale: .98 }} onClick={onHelp} className="sidebar-link sidebar-help-button mt-3">
 
           <CircleHelp size={16} />
 
@@ -244,7 +248,7 @@ export function WorkspaceSidebar({
             className="ml-auto text-slate-600"
           />
 
-        </button>
+        </motion.button>
 
         {/* Workspace Profile */}
         <div className="sidebar-profile">

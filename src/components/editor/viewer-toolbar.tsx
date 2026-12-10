@@ -1,4 +1,4 @@
-import { CaseSensitive, ChevronLeft, ChevronRight, Circle, Highlighter, ImagePlus, Minus, Plus, Redo2, Ruler, Search, Square, TextCursorInput, Undo2, Waypoints, Scan } from "lucide-react";
+import { CaseSensitive, ChevronLeft, ChevronRight, Circle, Highlighter, ImagePlus, Minus, Plus, Redo2, Ruler, Search, Square, TextCursorInput, Undo2, Waypoints, Scan, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { PdfEditorTool } from "@/lib/pdf/types";
 
 type ViewerToolbarProps = {
@@ -19,9 +19,11 @@ type ViewerToolbarProps = {
   rulersEnabled: boolean;
   onToggleRulers: () => void;
   onFitPage: () => void;
+  pageStripVisible: boolean;
+  onTogglePageStrip: () => void;
 };
 
-export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onToggleSearch, isSearchOpen, onChooseImage, rulersEnabled, onToggleRulers, onFitPage }: ViewerToolbarProps) {
+export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onToggleSearch, isSearchOpen, onChooseImage, rulersEnabled, onToggleRulers, onFitPage, pageStripVisible, onTogglePageStrip }: ViewerToolbarProps) {
   return (
     <div className="viewer-toolbar">
       <div className="flex items-center gap-1">
@@ -36,6 +38,7 @@ export function ViewerToolbar({ activePage, pageCount, zoom, tool, canUndo, canR
         <button onClick={onChooseImage} aria-label="Add image" className="focus-ring viewer-icon-button" title="Add image"><ImagePlus size={14} /></button>
         <button onClick={onToggleSearch} aria-label="Search this PDF" aria-pressed={isSearchOpen} className={`focus-ring viewer-icon-button ${isSearchOpen ? "viewer-icon-button-active" : ""}`} title="Search this PDF (Ctrl/⌘+F)"><Search size={15} /></button>
         <button onClick={onToggleRulers} aria-label={rulersEnabled ? "Hide rulers and guides" : "Show rulers and guides"} aria-pressed={rulersEnabled} className={`focus-ring viewer-icon-button ${rulersEnabled ? "viewer-icon-button-active" : ""}`} title="Toggle rulers and alignment guides"><Ruler size={15}/></button>
+        <button onClick={onTogglePageStrip} aria-label={pageStripVisible ? "Hide page thumbnails" : "Show page thumbnails"} aria-pressed={pageStripVisible} className={`focus-ring viewer-icon-button ${pageStripVisible ? "" : "viewer-icon-button-active"}`} title={pageStripVisible ? "Hide page thumbnails" : "Show page thumbnails"}>{pageStripVisible ? <PanelLeftClose size={15}/> : <PanelLeftOpen size={15}/>}</button>
         <span className="toolbar-separator" />
         <button onClick={() => onPageChange(activePage - 1)} disabled={activePage <= 1} className="focus-ring viewer-icon-button" aria-label="Previous page"><ChevronLeft size={16} /></button>
         <label className="page-indicator"><input aria-label="Current page" inputMode="numeric" value={activePage} onChange={(event) => { const number = Number(event.target.value); if (Number.isFinite(number) && number > 0) onPageChange(number); }} /> <span>/ {pageCount}</span></label>

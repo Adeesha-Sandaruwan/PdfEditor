@@ -33,6 +33,8 @@ import { ExportDialog } from "./export-dialog";
 import { flattenAnnotatedPdf } from "@/lib/pdf/flatten-pdf";
 import { HelpFeedbackDialog } from "./help-feedback-dialog";
 import { CollaborationHub } from "@/components/collaboration/collaboration-hub";
+import DesignStudio from "@/components/design/design-studio";
+import { RecentDocumentsDialog } from "./recent-documents-dialog";
 import type { SharedDocument } from "@/lib/collaboration/types";
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024;
@@ -51,7 +53,9 @@ export function PdfWorkspace() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [focusCanvas, setFocusCanvas] = useState(true);
+  const [pageStripVisible, setPageStripVisible] = useState(true);
   const [workspacePanel, setWorkspacePanel] = useState<WorkspacePanel>("editor");
   const [tool, setTool] = useState<PdfEditorTool>("select");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -76,6 +80,7 @@ export function PdfWorkspace() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [exportOpen, setExportOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
   const [collaborationReadOnly, setCollaborationReadOnly] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [cloudDocumentContext, setCloudDocumentContext] = useState<{ id: string; isOwner: boolean } | null>(null);
@@ -84,6 +89,10 @@ export function PdfWorkspace() {
   const canUndo = canUndoText || canUndoPage;
   const canRedo = canRedoText || canRedoPage;
   const selectedAnnotation = annotations.find((annotation) => annotation.id === selectedId) ?? null;
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("panel") === "templates") setWorkspacePanel("templates");
+  }, []);
 
   const openSharedDocument = useCallback(async (file: File, sharedAnnotations: typeof annotations) => {
     const document = await loadPdf(file);
@@ -455,13 +464,13 @@ export function PdfWorkspace() {
 
   const toggleSearch = () => setSearchOpen((open) => !open);
 
-  const createText = (x: number, y: number) => {
+  const createText = (x: number, y: number, forceText = false) => {
     if (annotations.length >= MAX_ANNOTATIONS) {
       setError(`This preview supports up to ${MAX_ANNOTATIONS} added objects per document.`);
       return;
     }
     const id = crypto.randomUUID();
-    const kind = tool === "link" || tool === "note" || tool === "stamp" ? tool : "text";
+    const kind = !forceText && (tool === "link" || tool === "note" || tool === "stamp") ? tool : "text";
     let linkUrl: string | undefined;
     if (kind === "link") {
       const inputUrl = window.prompt("Enter the web address for this link:", "https://")?.trim();
@@ -470,7 +479,8 @@ export function PdfWorkspace() {
     }
     const objectText = kind === "note" ? "Add your note…" : kind === "stamp" ? (window.prompt("Choose a stamp label:", "APPROVED") ?? "APPROVED").trim().slice(0, 32) : kind === "link" ? "Link" : DEFAULT_TEXT_ANNOTATION.text;
     if (kind === "stamp" && !objectText) return;
-    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, text: objectText, kind, width: kind === "link" ? 150 : kind === "note" ? 180 : kind === "stamp" ? 130 : 120, height: kind === "link" ? 32 : kind === "note" ? 100 : 56, fillColor: kind === "note" ? "#fef3c7" : kind === "stamp" ? "#16a34a" : "#8b5cf6", opacity: kind === "note" || kind === "stamp" ? .95 : .2, linkUrl });
+    const textWidth = Math.min(360, Math.max(90, (page?.view[2] ?? 595) - x - 20));
+    add({ id, pageIndex: activePage - 1, x, y, ...DEFAULT_TEXT_ANNOTATION, text: objectText, kind, width: kind === "link" ? 150 : kind === "note" ? 180 : kind === "stamp" ? 130 : textWidth, height: kind === "link" ? 32 : kind === "note" ? 100 : 56, fillColor: kind === "note" ? "#fef3c7" : kind === "stamp" ? "#16a34a" : "#8b5cf6", opacity: kind === "note" || kind === "stamp" ? .95 : .2, linkUrl });
     setSelectedId(id);
     setTool(kind === "text" ? "select" : kind);
   };
@@ -681,22 +691,27 @@ export function PdfWorkspace() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="app-backdrop" aria-hidden="true" />
-      <div className={`app-frame relative z-[1] flex min-h-dvh w-full ${focusCanvas && openPdf ? "app-frame-canvas" : ""}`} data-theme={theme} onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={(event) => event.preventDefault()} onDrop={handleDropOnApp}>
+      <div className={`app-frame relative z-[1] flex min-h-dvh w-full ${focusCanvas && openPdf ? "app-frame-canvas" : ""} ${sidebarCollapsed ? "app-frame-sidebar-collapsed" : ""}`} data-theme={theme} onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={(event) => event.preventDefault()} onDrop={handleDropOnApp}>
         <input ref={inputRef} type="file" accept="application/pdf,.pdf,.egopdf,application/vnd.egotech.pdf-project" className="sr-only" aria-label="Choose a PDF or EgoTECH project from your device" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void openFile(file); event.currentTarget.value = ""; }} />
         <input ref={imageInputRef} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Choose an image to add to the PDF" onChange={(event) => { const file = event.currentTarget.files?.item(0); if (file) void addImage(file); event.currentTarget.value = ""; }} />
         <AnimatePresence>
           {sidebarOpen && <motion.button aria-label="Close navigation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSidebarOpen(false)} className="mobile-scrim fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden" />}
         </AnimatePresence>
-        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} onClearLocalData={() => { if (window.confirm("Clear all saved local recovery copies and recent document tiles from this device? Open PDF files will remain on your computer.")) void clearSavedData(); }} isSignedIn={isSignedIn} /></aside>
+        <aside className={`app-sidebar glass-panel ${sidebarOpen ? "app-sidebar-open" : ""}`}><WorkspaceSidebar openFile={() => inputRef.current?.click()} onAddText={() => { setWorkspacePanel("annotate"); setTool("text"); setSelectedId(null); setSidebarOpen(false); }} onOpenEditor={() => { setWorkspacePanel("editor"); setSidebarOpen(false); }} onOpenOrganizer={() => { setWorkspacePanel("organize"); setSidebarOpen(false); }} onOpenAnnotate={() => { setWorkspacePanel("annotate"); setTool("select"); setSidebarOpen(false); }} onOpenTemplates={() => { setWorkspacePanel("templates"); setSidebarOpen(false); }} activePanel={workspacePanel} hasDocument={Boolean(openPdf)} onHelp={() => { setHelpOpen(true); setSidebarOpen(false); }} onClearLocalData={() => { if (window.confirm("Clear all saved local recovery copies and recent document tiles from this device? Open PDF files will remain on your computer.")) void clearSavedData(); }} isSignedIn={isSignedIn} /></aside>
         <main className="app-main min-w-0 flex-1">
           {helpOpen && <HelpFeedbackDialog onClose={() => setHelpOpen(false)} />}
-          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} focusCanvas={focusCanvas && Boolean(openPdf)} onToggleFocus={() => setFocusCanvas((value) => !value)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onDeleteDocument={deleteCurrentDocument} deleteLabel={cloudDocumentContext ? cloudDocumentContext.isOwner ? "Delete shared cloud document" : "Close shared document" : "Delete document from workspace"} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} onReadOnlyChange={setCollaborationReadOnly} onDocumentsChange={setCloudRecentDocuments} onSignedInChange={setIsSignedIn} onCloudDocumentChange={setCloudDocumentContext} onCloseWorkspace={clearWorkspaceDocument} onDeleteCloudLocalCopy={removeDeletedCloudLocalCopy} />} />
+          <WorkspaceTopbar fileName={openPdf?.file.name ?? null} onOpen={() => inputRef.current?.click()} onRecent={() => setRecentOpen(true)} onExport={() => setExportOpen(true)} onSaveProject={saveProject} hasEdits={annotations.length > 0} isExporting={isExporting} isSavingProject={isSavingProject} onToggleSidebar={() => setSidebarOpen(true)} sidebarCollapsed={sidebarCollapsed} onToggleSidebarCollapsed={() => { if (focusCanvas && openPdf) { setFocusCanvas(false); setSidebarCollapsed(false); } else setSidebarCollapsed((collapsed) => !collapsed); }} focusCanvas={focusCanvas && Boolean(openPdf)} onToggleFocus={() => setFocusCanvas((value) => !value)} onOcr={() => { if (!page) setError("Wait for the selected page to finish loading before starting OCR."); else setOcrOpen(true); }} onDeleteDocument={deleteCurrentDocument} deleteLabel={cloudDocumentContext ? cloudDocumentContext.isOwner ? "Delete shared cloud document" : "Close shared document" : "Delete document from workspace"} theme={theme} onToggleTheme={toggleTheme} collaboration={<CollaborationHub file={openPdf?.file ?? null} annotations={annotations} pageNumber={activePage} onOpenDocument={openSharedDocument} onRemoteAnnotations={applyRemoteAnnotations} onReadOnlyChange={setCollaborationReadOnly} onDocumentsChange={setCloudRecentDocuments} onSignedInChange={setIsSignedIn} onCloudDocumentChange={setCloudDocumentContext} onCloseWorkspace={clearWorkspaceDocument} onDeleteCloudLocalCopy={removeDeletedCloudLocalCopy} />} />
+          {recentOpen && <RecentDocumentsDialog local={localRecentDocuments} cloud={cloudRecentDocuments} busy={isLoading || isExporting || isSavingProject || isPageProcessing} onClose={() => setRecentOpen(false)} onOpenLocal={(draft) => void openFile(draft.file, draft)} onOpenCloud={(id) => { if ((annotations.length > 0 || canUndoPage) && !window.confirm("Opening a cloud document will replace this document and its current edits. Continue?")) return; window.dispatchEvent(new CustomEvent("egotech:open-cloud-document", { detail: id })); }} onNew={() => inputRef.current?.click()} />}
           {exportOpen && <ExportDialog busy={isExporting || isSavingProject} progress={flattenProgress} onClose={() => setExportOpen(false)} onCancel={() => flattenController.current?.abort()} onPreserve={() => void exportPdf()} onFlatten={() => void exportFlattened()} onProject={() => { setExportOpen(false); void saveProject(); }} />}
           {ocrOpen && page && <PageOcrDialog page={page} pageNumber={activePage} remaining={MAX_ANNOTATIONS - annotations.length} onClose={() => setOcrOpen(false)} onAccept={acceptOcrWords} />}
           {recoveryCandidate && <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="recovery-title" className="glass-panel w-full max-w-md rounded-2xl border border-white/10 bg-[#14151f] p-5 shadow-2xl"><h2 id="recovery-title" className="text-base font-semibold text-white">Recover your last document?</h2><p className="mt-2 text-sm leading-6 text-slate-400"><strong className="text-slate-200">{recoveryCandidate.file.name}</strong> · {recoveryCandidate.annotations.length} edits · saved {new Date(recoveryCandidate.savedAt).toLocaleString()}</p><p className="mt-2 text-xs leading-5 text-slate-500">This recovery copy is stored in this browser on this device.</p><div className="mt-5 flex justify-end gap-2"><button disabled={recoveryBusy} onClick={() => void discardRecovery()} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300">Discard</button><button disabled={recoveryBusy} onClick={() => void restoreRecovery()} className="rounded-lg bg-violet-500 px-3 py-2 text-xs font-medium text-white">{recoveryBusy ? "Working…" : "Restore document"}</button></div></section></div>}
-          <div className="workspace-content">
+          <div className={`workspace-content ${workspacePanel === "templates" ? "workspace-content-templates" : ""}`}>
             <AnimatePresence mode="wait" initial={false}>
-              {openPdf ? (
+              {workspacePanel === "templates" ? (
+                <motion.div key="templates" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .2 }} className="design-studio-embedded">
+                  <DesignStudio onClose={() => setWorkspacePanel("editor")} onUseTemplate={(file) => { setWorkspacePanel("editor"); void openFile(file); }} />
+                </motion.div>
+              ) : openPdf ? (
                 <motion.section key="document" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .24, ease: "easeOut" }} className="document-workspace" aria-label="PDF preview workspace">
                   <div className="document-meta-row">
                     <div className="flex min-w-0 items-center gap-2"><span className="file-icon-tile"><FileText size={15} /></span><div className="min-w-0"><p className="truncate text-[12px] font-medium text-slate-200">{openPdf.file.name}</p><p className="mt-0.5 text-[10px] text-slate-500">{formatFileSize(openPdf.file.size)} <span className="px-1 text-slate-700">·</span> {openPdf.pageCount} {openPdf.pageCount === 1 ? "page" : "pages"}</p></div>{annotations.length > 0 && <span className="unsaved-chip">{annotations.length} text edit{annotations.length === 1 ? "" : "s"}</span>}</div>
@@ -743,6 +758,7 @@ export function PdfWorkspace() {
                     onUndo={collaborationReadOnly ? () => undefined : handleUndo}
                     onRedo={collaborationReadOnly ? () => undefined : handleRedo}
                     onCreateText={collaborationReadOnly ? () => undefined : createText}
+                    onDoubleClickText={collaborationReadOnly ? () => undefined : (x, y) => createText(x, y, true)}
                     onCreateInk={collaborationReadOnly ? () => undefined : createInk}
                     onCreateShape={collaborationReadOnly ? () => undefined : createShape}
                     onSelectAnnotation={setSelectedId}
@@ -773,9 +789,11 @@ export function PdfWorkspace() {
                     isPageProcessing={isPageProcessing}
                     onChooseImage={() => { if (!collaborationReadOnly) imageInputRef.current?.click(); }}
                     annotationMode={workspacePanel === "annotate" && !collaborationReadOnly}
+                    pageStripVisible={pageStripVisible}
+                    onTogglePageStrip={() => setPageStripVisible((visible) => !visible)}
                   />}
                 </motion.section>
-              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} localRecent={localRecentDocuments} cloudRecent={cloudRecentDocuments} onOpenLocalRecent={(draft) => void openFile(draft.file, draft)} onOpenCloudRecent={(documentId) => window.dispatchEvent(new CustomEvent("egotech:open-cloud-document", { detail: documentId }))} />}
+              ) : <WelcomeView error={error} isDragging={isDragging} isLoading={isLoading} onBrowse={() => inputRef.current?.click()} onDrop={handleDrop} onDismissError={() => setError("")} onCreateBlank={(pageSize) => void createBlankDocument(pageSize)} onOpenTemplates={() => setWorkspacePanel("templates")} localRecent={localRecentDocuments} cloudRecent={cloudRecentDocuments} onOpenLocalRecent={(draft) => void openFile(draft.file, draft)} onOpenCloudRecent={(documentId) => window.dispatchEvent(new CustomEvent("egotech:open-cloud-document", { detail: documentId }))} />}
             </AnimatePresence>
           </div>
           {isDragging && <div className="drop-overlay" aria-live="polite"><div className="drop-overlay-card"><FilePlus2 size={24} /><span>Drop your PDF to open it</span></div></div>}

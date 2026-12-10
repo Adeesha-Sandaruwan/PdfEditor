@@ -1,3 +1,10 @@
+export const PDF_FONT_FAMILIES = [
+  "Helvetica", "Arial", "ArialNarrow", "Verdana", "Tahoma", "TrebuchetMS",
+  "TimesRoman", "Georgia", "Palatino", "Garamond", "Courier", "ComicSansMS", "Impact",
+] as const;
+
+export type PdfFontFamily = (typeof PDF_FONT_FAMILIES)[number];
+
 export type TextAnnotation = {
   id: string;
   pageIndex: number;
@@ -6,7 +13,7 @@ export type TextAnnotation = {
   /** Text baseline in PDF user-space points. */
   y: number;
   text: string;
-  fontFamily: "Helvetica" | "TimesRoman" | "Courier";
+  fontFamily: PdfFontFamily;
   fontSize: number;
   color: string;
   bold: boolean;

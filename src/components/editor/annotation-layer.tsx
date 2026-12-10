@@ -15,6 +15,7 @@ type AnnotationLayerProps = {
   tool: PdfEditorTool;
   onCreate: (x: number, y: number) => void;
   onSelect: (id: string) => void;
+  onTextChange: (id: string, text: string, width: number) => void;
   onMove: (id: string, x: number, y: number) => void;
   onMoveStart: () => void;
   onMoveEnd: () => void;
@@ -31,7 +32,7 @@ type DragStart = {
   rect: DOMRect;
 };
 
-export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedId, tool, onCreate, onSelect, onMove, onMoveStart, onMoveEnd, onCreateInk, onCreateShape }: AnnotationLayerProps) {
+export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedId, tool, onCreate, onSelect, onTextChange, onMove, onMoveStart, onMoveEnd, onCreateInk, onCreateShape }: AnnotationLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<DragStart | null>(null);
   const [layerSize, setLayerSize] = useState<{ width: number; height: number } | null>(null);
@@ -96,7 +97,8 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
     onMoveEnd();
   };
 
-  const startDrag = (event: PointerEvent<HTMLButtonElement>, annotation: TextAnnotation) => {
+  const startDrag = (event: PointerEvent<HTMLDivElement>, annotation: TextAnnotation) => {
+    if (event.target instanceof HTMLInputElement) return;
     event.preventDefault();
     event.stopPropagation();
     const rect = layerRef.current?.getBoundingClientRect();
@@ -108,7 +110,7 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
     onMoveStart();
   };
 
-  const move = (event: PointerEvent<HTMLButtonElement>) => {
+  const move = (event: PointerEvent<HTMLDivElement>) => {
     const start = dragStart.current;
     if (!start) return;
     const viewX = start.viewX + (event.clientX - start.clientX) * (viewport.width / start.rect.width);
@@ -151,23 +153,23 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
         const shapeWidth = kind === "ink" ? Math.max(24, (Math.max(...inkPoints.map(([x]) => x)) - inkLeft) * scaleX) : (annotation.width ?? 120) * scale * scaleX;
         const shapeHeight = kind === "ink" ? Math.max(24, (Math.max(...inkPoints.map(([, y]) => y)) - inkTop) * scaleY) : (annotation.height ?? 56) * scale * scaleY;
         return (
-          <button
+          <div
             key={annotation.id}
-            type="button"
+            role="group"
             aria-label={kind === "ink" ? "Drawing annotation. Select and drag to move." : `${kind === "text" ? "Text" : kind}: ${annotation.text || "empty"}. Drag to move.`}
-            aria-pressed={selectedId === annotation.id}
+            tabIndex={-1}
             onPointerDown={(event) => startDrag(event, annotation)}
             onPointerMove={move}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
-            className={`annotation-text ${selectedId === annotation.id ? "annotation-text-selected" : ""}`}
+            className={`annotation-text ${selectedId === annotation.id ? "annotation-text-selected" : ""} ${isText && selectedId === annotation.id ? "annotation-text-editing" : ""}`}
             style={{
               left: `${(kind === "ink" ? inkLeft : viewX) * scaleX}px`,
               top: `${(kind === "ink" ? inkTop : viewY - (isText ? annotation.fontSize * scale * 0.88 : (annotation.height ?? 56) * scale)) * scaleY}px`,
               width: isText ? undefined : `${shapeWidth}px`,
               height: isText ? undefined : `${shapeHeight}px`,
               fontSize: `${annotation.fontSize * scale * scaleY}px`,
-              fontFamily: annotation.fontFamily === "TimesRoman" ? '"Times New Roman",serif' : annotation.fontFamily === "Courier" ? '"Courier New",monospace' : "Arial,Helvetica,sans-serif",
+              fontFamily: annotation.fontFamily === "TimesRoman" ? '"Times New Roman",serif' : annotation.fontFamily === "Georgia" ? 'Georgia,serif' : annotation.fontFamily === "Palatino" ? '"Palatino Linotype",Palatino,serif' : annotation.fontFamily === "Garamond" ? 'Garamond,"Times New Roman",serif' : annotation.fontFamily === "Courier" ? '"Courier New",monospace' : annotation.fontFamily === "ArialNarrow" ? '"Arial Narrow",Arial,sans-serif' : annotation.fontFamily === "Verdana" ? 'Verdana,sans-serif' : annotation.fontFamily === "Tahoma" ? 'Tahoma,sans-serif' : annotation.fontFamily === "TrebuchetMS" ? '"Trebuchet MS",sans-serif' : annotation.fontFamily === "ComicSansMS" ? '"Comic Sans MS",cursive' : annotation.fontFamily === "Impact" ? 'Impact,sans-serif' : annotation.fontFamily === "Arial" ? 'Arial,sans-serif' : 'Helvetica,Arial,sans-serif',
               fontWeight: annotation.bold ? 700 : 400,
               fontStyle: annotation.italic ? "italic" : "normal",
               textDecoration: [annotation.underline ? "underline" : "", annotation.strikethrough ? "line-through" : ""].filter(Boolean).join(" ") || "none",
@@ -177,8 +179,8 @@ export function AnnotationLayer({ page, scale, pageIndex, annotations, selectedI
               color: annotation.color,
             }}
           >
-            {isText ? annotation.text || " " : kind === "image" && annotation.imageDataUrl ? <span className="annotation-added-image" role="img" aria-label="Added image" style={{ backgroundImage: `url("${annotation.imageDataUrl}")` }} /> : kind === "note" ? <span className="annotation-note-visual">{annotation.text}</span> : kind === "stamp" ? <span className="annotation-stamp-visual">{annotation.text}</span> : kind === "link" ? <span className="annotation-shape-visual annotation-shape-link">Link ↗</span> : kind === "arrow" ? <svg className="annotation-arrow-visual" viewBox={`0 0 ${annotation.width ?? 120} ${annotation.height ?? 56}`} aria-hidden="true"><line x1="1" y1={(annotation.height ?? 56) - 1} x2={(annotation.width ?? 120) - 9} y2="9" stroke={annotation.fillColor ?? "#8b5cf6"} strokeWidth="2" /><path d={`M${(annotation.width ?? 120) - 22} 9 H${(annotation.width ?? 120) - 9} V22`} fill="none" stroke={annotation.fillColor ?? "#8b5cf6"} strokeWidth="2" /></svg> : <span className={`annotation-shape-visual annotation-shape-${kind}`} style={{ backgroundColor: kind === "line" ? "transparent" : annotation.fillColor ?? "#8b5cf6", borderColor: annotation.fillColor ?? "#8b5cf6", opacity: annotation.opacity ?? .25 }} />}
-          </button>
+            {isText && selectedId === annotation.id ? <textarea autoFocus rows={Math.max(1, annotation.text.split("\n").length)} aria-label="Edit text directly on the PDF page" value={annotation.text} onFocus={(event) => { onMoveStart(); event.currentTarget.select(); }} onBlur={onMoveEnd} onPointerDown={(event) => event.stopPropagation()} onChange={(event) => { const input = event.currentTarget; const available = Math.max(30, (viewport.width - viewX - 10) * scaleX); const context = window.document.createElement("canvas").getContext("2d"); if (context) context.font = window.getComputedStyle(input).font; const measured = context ? Math.max(...input.value.split("\n").map((line) => context.measureText(line).width)) + 12 : input.scrollWidth; const nextWidth = Math.min(available / (scale * scaleX), Math.max(annotation.width ?? 30, measured / (scale * scaleX))); onTextChange(annotation.id, input.value, nextWidth); }} className="annotation-inline-input" style={{ width: "100%", font: "inherit", color: "inherit", textAlign: "inherit" }} /> : isText ? annotation.text || " " : kind === "image" && annotation.imageDataUrl ? <span className="annotation-added-image" role="img" aria-label="Added image" style={{ backgroundImage: `url("${annotation.imageDataUrl}")` }} /> : kind === "note" ? <span className="annotation-note-visual">{annotation.text}</span> : kind === "stamp" ? <span className="annotation-stamp-visual">{annotation.text}</span> : kind === "link" ? <span className="annotation-shape-visual annotation-shape-link">Link ↗</span> : kind === "arrow" ? <svg className="annotation-arrow-visual" viewBox={`0 0 ${annotation.width ?? 120} ${annotation.height ?? 56}`} aria-hidden="true"><line x1="1" y1={(annotation.height ?? 56) - 1} x2={(annotation.width ?? 120) - 9} y2="9" stroke={annotation.fillColor ?? "#8b5cf6"} strokeWidth="2" /><path d={`M${(annotation.width ?? 120) - 22} 9 H${(annotation.width ?? 120) - 9} V22`} fill="none" stroke={annotation.fillColor ?? "#8b5cf6"} strokeWidth="2" /></svg> : <span className={`annotation-shape-visual annotation-shape-${kind}`} style={{ backgroundColor: kind === "line" ? "transparent" : annotation.fillColor ?? "#8b5cf6", borderColor: annotation.fillColor ?? "#8b5cf6", opacity: annotation.opacity ?? .25 }} />}
+          </div>
         );
       })}
     </div>

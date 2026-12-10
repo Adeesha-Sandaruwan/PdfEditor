@@ -1,4 +1,5 @@
 import type { PDFPageProxy } from "pdfjs-dist";
+import type { PdfFontFamily } from "./annotations";
 import { isPdfTextItem, type PdfTextItem } from "./search";
 
 export type PdfTextBlock = {
@@ -10,7 +11,7 @@ export type PdfTextBlock = {
   width: number;
   height: number;
   fontSize: number;
-  fontFamily: "Helvetica" | "TimesRoman" | "Courier";
+  fontFamily: PdfFontFamily;
   sourceFontName: string;
   sourceFontFamily: string;
   bold: boolean;
@@ -34,7 +35,17 @@ type StyledItem = PdfTextItem & {
 
 function fontFamilyFromName(name: string): PdfTextBlock["fontFamily"] {
   if (/courier|mono/i.test(name)) return "Courier";
-  if (/times|serif/i.test(name)) return "TimesRoman";
+  if (/georgia/i.test(name)) return "Georgia";
+  if (/palatino/i.test(name)) return "Palatino";
+  if (/garamond/i.test(name)) return "Garamond";
+  if (/times|(?:^|[^-])serif(?:$|[^-])/i.test(name)) return "TimesRoman";
+  if (/verdana/i.test(name)) return "Verdana";
+  if (/tahoma/i.test(name)) return "Tahoma";
+  if (/trebuchet/i.test(name)) return "TrebuchetMS";
+  if (/comic/i.test(name)) return "ComicSansMS";
+  if (/impact/i.test(name)) return "Impact";
+  if (/narrow/i.test(name)) return "ArialNarrow";
+  if (/arial/i.test(name)) return "Arial";
   return "Helvetica";
 }
 

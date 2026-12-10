@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, CaseSensitive, Italic, List, ListOrdered, Strikethrough, Trash2, Underline, X } from "lucide-react";
-import type { TextAnnotation } from "@/lib/pdf/annotations";
+import { PDF_FONT_FAMILIES, type TextAnnotation } from "@/lib/pdf/annotations";
 import { normalizeSafePdfLink } from "@/lib/pdf/safe-link";
 
 type TextPropertiesPanelProps = {
@@ -42,19 +42,13 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
     onChange({ text: nextText });
     requestAnimationFrame(() => { textarea.focus(); textarea.setSelectionRange(start, start + nextLines.join("\n").length); });
   };
-  useEffect(() => {
-    if (!hasEditableText) return;
-    textareaRef.current?.focus({ preventScroll: true });
-    textareaRef.current?.select();
-  }, [annotation.id, hasEditableText]);
-
   return (
     <aside className="text-properties glass-panel" aria-label="Text properties">
       <div className="properties-header">
         <div className="flex items-center gap-2"><span className="properties-icon"><CaseSensitive size={16} /></span><div><p className="text-[11px] font-semibold text-slate-200">{annotation.sourceText ? "Replace existing text" : kind === "text" ? "Text properties" : `${kind[0].toUpperCase()}${kind.slice(1)} properties`}</p><p className="mt-0.5 text-[9px] text-slate-500">Page {annotation.pageIndex + 1}</p></div></div>
         <button onClick={onClose} className="focus-ring properties-close" aria-label="Close properties"><X size={15} /></button>
       </div>
-      {hasEditableText && <><label className="property-label" htmlFor="annotation-copy">{kind === "note" ? "Note text" : kind === "stamp" ? "Stamp label" : "Text"}</label>
+      {hasEditableText && !annotation.sourceText && <><label className="property-label" htmlFor="annotation-copy">{kind === "note" ? "Note text" : kind === "stamp" ? "Stamp label" : "Text"}</label>
       <textarea
         ref={textareaRef}
         id="annotation-copy"
@@ -67,8 +61,10 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         className="property-textarea focus-ring"
         placeholder="Type your text…"
       />
-      <div className="flex justify-between text-[9px] text-slate-600"><span>{annotation.sourceText ? "Replacement text" : "New text overlay"}</span><span>{annotation.text.length}/{maxTextLength}</span></div>
+      <div className="flex justify-between text-[9px] text-slate-600"><span>New text overlay</span><span>{annotation.text.length}/{maxTextLength}</span></div>
       </>}
+
+      {annotation.sourceText && <div className="inline-edit-hint" role="status"><strong>Type directly on the page</strong><span>The selected words are ready to replace. Start typing on the PDF; your text stays on that line.</span></div>}
 
       {annotation.sourceText && <div className="source-text-preview"><span>Original text</span><p>{annotation.sourceText}</p></div>}
       {annotation.sourceText && <div className="source-font-info"><span>Detected source style</span><strong>{annotation.sourceFontFamily || annotation.fontFamily} · {Number(annotation.fontSize.toFixed(2))} pt</strong>{annotation.sourceFontName && <small>PDF font resource: {annotation.sourceFontName}</small>}</div>}
@@ -84,10 +80,9 @@ export function TextPropertiesPanel({ annotation, onChange, onDelete, onClose, o
         onBlur={onEditEnd}
         className="property-select focus-ring"
       >
-        <option value="Helvetica">Helvetica</option>
-        <option value="TimesRoman">Times Roman</option>
-        <option value="Courier">Courier</option>
+        {PDF_FONT_FAMILIES.map((font) => <option key={font} value={font}>{font === "TimesRoman" ? "Times New Roman" : font === "TrebuchetMS" ? "Trebuchet MS" : font === "ComicSansMS" ? "Comic Sans MS" : font === "ArialNarrow" ? "Arial Narrow" : font}</option>)}
       </select>
+      <p className="property-note">PDFs can use embedded or licensed fonts that cannot always be reused. Export embeds standard PDF fonts; some choices use the closest built-in equivalent.</p>
       <div className="format-toggle-row">
         <button type="button" aria-label="Bold" aria-pressed={annotation.bold} onClick={() => { onEditStart(); onChange({ bold: !annotation.bold }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.bold ? "format-toggle-active" : ""}`}><Bold size={15} /><span>Bold</span></button>
         <button type="button" aria-label="Italic" aria-pressed={annotation.italic} onClick={() => { onEditStart(); onChange({ italic: !annotation.italic }); onEditEnd(); }} className={`focus-ring format-toggle ${annotation.italic ? "format-toggle-active" : ""}`}><Italic size={15} /><span>Italic</span></button>
