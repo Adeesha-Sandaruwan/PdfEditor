@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ShieldCheck } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
@@ -64,9 +64,11 @@ type PdfViewerProps = {
   isPageProcessing: boolean;
   onChooseImage: () => void;
   annotationMode: boolean;
+  pageStripVisible: boolean;
+  onTogglePageStrip: () => void;
 };
 
-export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onCreateInk, onCreateShape, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode }: PdfViewerProps) {
+export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, annotations, selectedAnnotation, canUndo, canRedo, onPageChange, onZoomChange, onToolChange, onUndo, onRedo, onCreateText, onCreateInk, onCreateShape, onSelectAnnotation, onMoveAnnotation, onAnnotationChange, onAnnotationDelete, onEditStart, onEditEnd, onCloseProperties, searchOpen, searchMatches, activeSearchMatchId, searchProgress, isSearchIndexing, isSearchIndexed, searchError, onSearch, onSearchIndex, onSearchNavigate, onToggleSearch, onSelectExistingText, onReorderPages, onRotatePage, onDuplicatePage, onDeletePage, onExtractPage, onInsertBlankPage, isPageProcessing, onChooseImage, annotationMode, pageStripVisible, onTogglePageStrip }: PdfViewerProps) {
   const [rulersEnabled, setRulersEnabled] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const fitPage = () => {
@@ -75,13 +77,31 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
     const availableWidth = Math.max(240, stageRef.current.clientWidth - 72);
     onZoomChange(Math.max(.5, Math.min(1.65, Number((availableWidth / pageWidth).toFixed(2)))));
   };
+  useEffect(() => {
+    if (!page || !stageRef.current) return;
+    let frame = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const stage = stageRef.current;
+        if (!stage) return;
+        const width = page.getViewport({ scale: 1 }).width;
+        const available = Math.max(240, stage.clientWidth - 72);
+        onZoomChange(Math.max(.5, Math.min(1.65, Number((available / width).toFixed(2)))));
+      });
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(stageRef.current);
+    fit();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [page, onZoomChange]);
   return (
     <div className="viewer-shell glass-panel">
-      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} onFitPage={fitPage} />
+      <ViewerToolbar activePage={activePage} pageCount={pageCount} zoom={zoom} tool={tool} canUndo={canUndo} canRedo={canRedo} onPageChange={onPageChange} onZoomChange={onZoomChange} onToolChange={onToolChange} onUndo={onUndo} onRedo={onRedo} onToggleSearch={onToggleSearch} isSearchOpen={searchOpen} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} onFitPage={fitPage} pageStripVisible={pageStripVisible} onTogglePageStrip={onTogglePageStrip} />
       {searchOpen && <PdfSearchPanel matches={searchMatches} activeMatchId={activeSearchMatchId} progress={searchProgress} isIndexing={isSearchIndexing} isIndexed={isSearchIndexed} error={searchError} onSearch={onSearch} onIndex={onSearchIndex} onNavigate={onSearchNavigate} onClose={onToggleSearch} />}
       {annotationMode && <AnnotationToolTray activeTool={tool} onSelectTool={onToolChange} onChooseImage={onChooseImage} rulersEnabled={rulersEnabled} onToggleRulers={() => setRulersEnabled((active) => !active)} />}
-      <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""}`}>
-        <PageStrip document={document} pageCount={pageCount} activePage={activePage} canDelete={pageCount > 1} isProcessing={isPageProcessing} onSelect={onPageChange} onReorder={onReorderPages} onRotate={onRotatePage} onDuplicate={onDuplicatePage} onDelete={onDeletePage} onExtract={onExtractPage} onInsertBlank={onInsertBlankPage} />
+      <div className={`viewer-body ${selectedAnnotation ? "viewer-body-inspector" : ""} ${pageStripVisible ? "" : "viewer-body-page-strip-hidden"}`}>
+        {pageStripVisible && <PageStrip document={document} pageCount={pageCount} activePage={activePage} canDelete={pageCount > 1} isProcessing={isPageProcessing} onSelect={onPageChange} onReorder={onReorderPages} onRotate={onRotatePage} onDuplicate={onDuplicatePage} onDelete={onDeletePage} onExtract={onExtractPage} onInsertBlank={onInsertBlankPage} />}
         <div ref={stageRef} className="pdf-stage custom-scrollbar">
           <div className="pdf-stage-note"><span className={`h-1.5 w-1.5 rounded-full ${tool === "replace" ? "bg-violet-300" : "bg-emerald-300"}`} /> {tool === "replace" ? "Click selectable text to replace it" : "Private preview"} <span className="text-slate-700">·</span> page {activePage} of {pageCount}</div>
           {tool === "replace" && <p className="replace-mode-note" role="status">Click selectable text to add a visual replacement. Scanned pages need OCR first; rotated or vertical text may not be selectable. Original PDF text remains underneath and this is not secure redaction.</p>}
@@ -101,6 +121,7 @@ export function PdfViewer({ document, page, pageCount, activePage, zoom, tool, a
                   onCreateInk={onCreateInk}
                   onCreateShape={onCreateShape}
                   onSelectAnnotation={onSelectAnnotation}
+                  onAnnotationTextChange={(id, text, width) => onAnnotationChange(id, { text, width })}
                   onMoveAnnotation={(id, x, y) => onMoveAnnotation(id, x, y)}
                   onMoveStart={onEditStart}
                   onMoveEnd={onEditEnd}

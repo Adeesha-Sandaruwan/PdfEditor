@@ -1,4 +1,4 @@
-import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2, Trash2, Sun, Moon, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowDownToLine, FolderDown, LoaderCircle, Menu, Plus, ScanText, Settings2, Trash2, Sun, Moon, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { ReactNode } from "react";
 import { Brand } from "./brand";
 
@@ -11,6 +11,8 @@ type WorkspaceTopbarProps = {
   isExporting: boolean;
   isSavingProject: boolean;
   onToggleSidebar: () => void;
+  sidebarCollapsed: boolean;
+  onToggleSidebarCollapsed: () => void;
   onOcr: () => void;
   onDeleteDocument: () => void;
   deleteLabel: string;
@@ -21,11 +23,12 @@ type WorkspaceTopbarProps = {
   onToggleFocus: () => void;
 };
 
-export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, onOcr, onDeleteDocument, deleteLabel, theme, onToggleTheme, collaboration, focusCanvas, onToggleFocus }: WorkspaceTopbarProps) {
+export function WorkspaceTopbar({ fileName, onOpen, onExport, onSaveProject, hasEdits, isExporting, isSavingProject, onToggleSidebar, sidebarCollapsed, onToggleSidebarCollapsed, onOcr, onDeleteDocument, deleteLabel, theme, onToggleTheme, collaboration, focusCanvas, onToggleFocus }: WorkspaceTopbarProps) {
   return (
     <header className="app-topbar glass-panel">
       <div className="flex min-w-0 items-center gap-3">
         <button className="focus-ring mobile-menu-button" onClick={onToggleSidebar} aria-label="Open navigation"><Menu size={18} /></button>
+        <button className="focus-ring desktop-sidebar-toggle" onClick={onToggleSidebarCollapsed} aria-label={sidebarCollapsed ? "Show navigation sidebar" : "Hide navigation sidebar"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "Show navigation sidebar" : "Hide navigation sidebar"}>{sidebarCollapsed ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}</button>
         <div className="topbar-brand-mobile"><Brand compact /></div>
         <span className="topbar-divider hidden sm:block" />
         <div className="min-w-0">

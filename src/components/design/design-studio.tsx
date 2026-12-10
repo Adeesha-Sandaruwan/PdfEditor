@@ -71,8 +71,8 @@ export default function DesignStudio({onUseTemplate,onClose}:DesignStudioProps){
     <div className="mx-auto max-w-[1500px] space-y-6">
       {onClose?<button type="button" onClick={onClose} className={button}><ArrowLeft size={16}/> Back to Workspace</button>:<Link href="/" prefetch={false} className={button}><ArrowLeft size={16}/> Back to Workspace</Link>}
       <header className="flex flex-wrap items-center gap-4"><div className="rounded-2xl bg-violet-700 p-4 text-white"><LayoutTemplate size={28}/></div><div><p className="text-xs font-semibold tracking-widest text-violet-500">EGOTECH PDF STUDIO</p><h1 className="text-3xl font-bold">Design Studio</h1><p className={`text-sm ${muted}`}>Create, customize and reuse your page designs.</p></div></header>
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[280px_minmax(0,1fr)_340px]">
-        <section className={`${surface} space-y-4`} aria-label="Template library">
+      <div className="design-studio-grid grid min-w-0 gap-5 xl:grid-cols-[280px_minmax(0,1fr)_340px]">
+        <section className={`design-studio-library ${surface} space-y-4`} aria-label="Template library">
           <h2 className="text-lg font-semibold">Templates</h2>
           <div className="relative"><Search size={16} className="pointer-events-none absolute left-3 top-3"/><input type="search" aria-label="Search templates" className={`${control} pl-9`} placeholder="Search templates" value={search} onChange={e=>setSearch(e.target.value)}/></div>
           <div className="flex flex-wrap gap-1.5">{categories.map(c=><motion.button key={c} type="button" whileHover={{y:-1}} whileTap={{scale:.97}} aria-pressed={category===c} className={category===c?primary:button} onClick={()=>setCategory(c)}>{c}</motion.button>)}</div>
@@ -80,7 +80,7 @@ export default function DesignStudio({onUseTemplate,onClose}:DesignStudioProps){
           <div className="template-library-grid grid grid-cols-2 gap-3 xl:grid-cols-1">{filtered.map(t=><motion.button type="button" key={t.id} whileHover={{y:-3,scale:1.015}} whileTap={{scale:.985}} aria-pressed={t.id===template.id} onClick={()=>choose(t)} className={`template-library-card min-w-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-violet-500 ${t.id===template.id?"border-violet-500 bg-violet-500/10":"border-current/15"}`}><div className="mx-auto mb-3 flex h-36 w-full max-w-[170px] items-center justify-center overflow-hidden [&>svg]:h-full [&>svg]:w-full"><Preview template={t} draft={{...createDraft(t.id),accent:draft.accent}}/></div><p className="text-sm font-semibold">{t.name}</p><p className={`mt-1 text-xs ${muted}`}>{t.category}</p></motion.button>)}</div>
           {!filtered.length&&<p className={muted}>No matching templates.</p>}
         </section>
-        <section className={`${surface} min-w-0 space-y-4 xl:self-start`} aria-label="Design preview">
+        <section className={`design-studio-preview ${surface} min-w-0 space-y-4 xl:self-start`} aria-label="Design preview">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">{template.name}</h2><p className={`text-xs ${muted}`}>A4 · {template.width>template.height?"Landscape":"Portrait"}</p></div><button type="button" className={button} onClick={()=>{if(window.confirm("Reset this design?")){setDraft(createDraft(template.id));setSelectedId(null);setError("");setStatus("");}}}>Reset design</button></div>
           <div className="mx-auto max-w-[700px] rounded-lg bg-slate-500/15 p-3 md:p-5"><Preview template={template} draft={draft}/></div>
           <p className={`text-xs ${muted}`}>Preview uses the same design geometry as the PDF. Font rendering may differ slightly. Added elements are drawn above template content.</p>
@@ -90,7 +90,7 @@ export default function DesignStudio({onUseTemplate,onClose}:DesignStudioProps){
           </div>
           {status&&<p role="status" className="text-sm text-emerald-600">{status}</p>}{error&&<p role="alert" className={`text-sm ${theme==="light"?"text-red-700":"text-red-300"}`}>{error}</p>}
         </section>
-        <aside className={`${surface} min-w-0 space-y-5 xl:self-start`} aria-label="Design customization">
+        <aside className={`design-studio-customize ${surface} min-w-0 space-y-5 xl:self-start`} aria-label="Design customization">
           <h2 className="text-lg font-semibold">Customize</h2>
           <div className="space-y-2"><h3 className="text-sm font-medium">Accent color</h3><div className="flex flex-wrap gap-2">{accents.map(c=><button type="button" key={c} aria-label={`Accent ${c}`} aria-pressed={draft.accent===c} onClick={()=>update({accent:c})} className={`h-9 w-9 rounded-full border border-current/20 ${draft.accent===c?"ring-2 ring-violet-500 ring-offset-2":""}`} style={{backgroundColor:c}}/>)}</div><label className="flex items-center gap-3 text-sm"><input type="color" value={draft.accent} onChange={e=>update({accent:e.target.value})} className="h-9 w-12 cursor-pointer"/> Custom accent</label></div>
           <div className="grid grid-cols-2 gap-2">{([ ["background","Backgrounds"],["elements","Elements"],["text","Edit text"],["saved","My designs"] ] as const).map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} className={tab===key?primary:button} onClick={()=>setTab(key)}>{label}</button>)}</div>

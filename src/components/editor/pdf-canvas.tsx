@@ -22,6 +22,7 @@ type PdfCanvasProps = {
   tool?: PdfEditorTool;
   onCreateText?: (x: number, y: number) => void;
   onSelectAnnotation?: (id: string) => void;
+  onAnnotationTextChange?: (id: string, text: string, width: number) => void;
   onMoveAnnotation?: (id: string, x: number, y: number) => void;
   onMoveStart?: () => void;
   onMoveEnd?: () => void;
@@ -33,7 +34,7 @@ type PdfCanvasProps = {
   onSelectExistingText?: (block: PdfTextBlock, coverColor?: string) => void;
 };
 
-export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onMoveAnnotation, onMoveStart, onMoveEnd, onCreateInk, onCreateShape, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
+export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annotations = [], selectedId = null, tool = "select", onCreateText, onSelectAnnotation, onAnnotationTextChange, onMoveAnnotation, onMoveStart, onMoveEnd, onCreateInk, onCreateShape, searchMatches = [], activeSearchMatchId = null, selectedSourceBlockId = null, onSelectExistingText }: PdfCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
 
@@ -83,6 +84,7 @@ export function PdfCanvas({ page, scale, label, className, pageIndex = 0, annota
           tool={tool}
           onCreate={onCreateText ?? (() => undefined)}
           onSelect={onSelectAnnotation ?? (() => undefined)}
+          onTextChange={onAnnotationTextChange ?? (() => undefined)}
           onMove={onMoveAnnotation ?? (() => undefined)}
           onMoveStart={onMoveStart ?? (() => undefined)}
           onMoveEnd={onMoveEnd ?? (() => undefined)}
