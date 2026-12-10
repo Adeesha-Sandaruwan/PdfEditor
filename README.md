@@ -2,6 +2,8 @@
 
 <div align="center">
 
+<img width="1672" height="941" alt="EgoTech PDF Studio Hero" src="https://github.com/user-attachments/assets/5cbc05be-5350-49c7-b7ed-c441790e38c2" />
+
 **A calm, powerful PDF workspace for the way you actually work.**
 
 Open, edit, organize, annotate, OCR, design and share PDFs — right from your browser.
