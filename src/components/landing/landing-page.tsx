@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MotionConfig, motion, useScroll, useTransform } from "motion/react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, FileCheck2, FileText, Files, Highlighter, LockKeyhole, Menu, MousePointer2, PenLine, Play, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, FileCheck2, FilePlus2, FileText, Files, Highlighter, LockKeyhole, Menu, MousePointer2, PenLine, Play, ShieldCheck, Sparkles, X } from "lucide-react";
 import { templates } from "@/lib/design/templates";
 import { composeDesign, createDraft } from "@/lib/design/composition";
 
